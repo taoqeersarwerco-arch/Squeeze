@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowUp, Check, FileText, GraduationCap, Image as ImageIcon } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Check, FileText, GraduationCap, Image as ImageIcon } from 'lucide-react';
 import type { SupportedFormat } from '@/lib/types';
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { useMotionPhysics } from '@/components/motion/SmoothScrollProvider';
@@ -33,17 +34,17 @@ const STAGES: WorkflowStage[] = [
   {
     id: 'pdf',
     tabLabel: 'PDF Tools',
-    badge: 'Coming next · Phase 4',
-    statusTone: 'upcoming',
+    badge: 'Ready to use right now',
+    statusTone: 'live',
     title: 'Fix oversized PDFs and messy page scans',
     description:
-      'Shrink reports to fit upload limits, join essays and cover sheets together, or pull out just the pages you need—without uploading classwork.',
+      'Shrink reports to fit upload limits, join essays and cover sheets together, rotate sideways scans, or pull out just the pages you need.',
     bullets: [
-      'Target portal caps like under 500 KB, 1 MB, or 2 MB',
+      'Compress under 200 KB, 500 KB, 1 MB, or 2 MB limits',
       'Merge PDFs and phone photos in any page order',
-      'Rotate sideways pages, annotate answers, or sign forms',
+      'Split chapters, rotate crooked pages, and swap PDF ↔ Images',
     ],
-    ctaLabel: 'See all PDF tools',
+    ctaLabel: 'Open Compress PDF',
     paperHeader: 'Biology_Lab_Report_Final.pdf',
     paperRows: [
       { left: 'Original scan size', right: '4.8 MB' },
@@ -224,18 +225,28 @@ export function WorkflowShowcase({
               </ul>
 
               <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={handleStageAction}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold active:scale-[0.98] transition-colors shadow-sm"
-                >
-                  <span>{currentStage.ctaLabel}</span>
-                  {currentStage.id === 'image' ? (
-                    <ArrowUp className="w-3.5 h-3.5" />
-                  ) : (
-                    <ArrowDown className="w-3.5 h-3.5" />
-                  )}
-                </button>
+                {currentStage.id === 'pdf' ? (
+                  <Link
+                    href="/pdf/compress"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold active:scale-[0.98] transition-colors shadow-sm"
+                  >
+                    <span>{currentStage.ctaLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleStageAction}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold active:scale-[0.98] transition-colors shadow-sm"
+                  >
+                    <span>{currentStage.ctaLabel}</span>
+                    {currentStage.id === 'image' ? (
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                )}
               </div>
             </div>
 

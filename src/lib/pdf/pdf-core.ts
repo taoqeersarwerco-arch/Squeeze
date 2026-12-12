@@ -1,0 +1,266 @@
+import { computeImagePagePlacement, type PagePaperPreset } from './page-ranges';
+
+export type MergeSourceItem =
+  | {
+      kind: 'pdf';
+      name: string;
+      bytes: Uint8Array;
+    }
+  | {
+      kind: 'image';
+      name: string;
+      bytes: Uint8Array;
+      isPng: boolean;
+      width: number;
+      height: number;
+    };
+
+export type OrganizedPageOp =
+  | {
+      type: 'page';
+      sourceIndex: number;
+      rotationDelta: number;
+    }
+  | {
+      type: 'blank';
+      width: number;
+      height: number;
+    };
+
+async function getPdfLib() {
+  return import('pdf-lib');
+}
+
+export async function getPdfPageCount(bytes: ArrayBuffer | Uint8Array): Promise<number> {
+  const { PDFDocument } = await getPdfLib();
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: false });
+  return doc.getPageCount();
+}
+
+export async function extractPdfPages(
+  bytes: ArrayBuffer | Uint8Array,
+  oneBasedPages: number[]
+): Promise<Uint8Array> {
+  const { PDFDocument } = await getPdfLib();
+  const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: false });
+  const total = srcDoc.getPageCount();
+  const validIndices = oneBasedPages
+    .filter((p) => Number.isInteger(p) && p >= 1 && p <= total)
+    .map((p) => p - 1);
+
+  if (validIndices.length === 0) {
+    throw new Error('No valid pages selected.');
+  }
+
+  const outDoc = await PDFDocument.create();
+  const copied = await outDoc.copyPages(srcDoc, validIndices);
+  for (const page of copied) {
+    outDoc.addPage(page);
+  }
+  return outDoc.save({ useObjectStreams: true });
+}
+
+export async function splitPdfIntoGroups(
+  bytes: ArrayBuffer | Uint8Array,
+  groups: number[][]
+): Promise<Uint8Array[]> {
+  const { PDFDocument } = await getPdfLib();
+  const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: false });
+  const total = srcDoc.getPageCount();
+  const outputs: Uint8Array[] = [];
+
+  for (const group of groups) {
+    const validIndices = group
+      .filter((p) => Number.isInteger(p) && p >= 1 && p <= total)
+      .map((p) => p - 1);
+    if (validIndices.length === 0) continue;
+
+    const chunkDoc = await PDFDocument.create();
+    const copied = await chunkDoc.copyPages(srcDoc, validIndices);
+    for (const page of copied) {
+      chunkDoc.addPage(page);
+    }
+    outputs.push(await chunkDoc.save({ useObjectStreams: true }));
+  }
+
+  return outputs;
+}
+
+export async function rebuildPdfWithPageOps(
+  bytes: ArrayBuffer | Uint8Array,
+  ops: OrganizedPageOp[]
+): Promise<Uint8Array> {
+  if (ops.length === 0) {
+    throw new Error('Add at least one page before saving.');
+  }
+
+  const { PDFDocument, degrees } = await getPdfLib();
+  const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: false });
+  const total = srcDoc.getPageCount();
+  const outDoc = await PDFDocument.create();
+
+  for (const op of ops) {
+    if (op.type === 'blank') {
+      outDoc.addPage([Math.max(72, op.width), Math.max(72, op.height)]);
+      continue;
+    }
+
+    if (op.sourceIndex < 0 || op.sourceIndex >= total) continue;
+    const [copied] = await outDoc.copyPages(srcDoc, [op.sourceIndex]);
+    const currentAngle = copied.getRotation().angle;
+    const normalized = (((currentAngle + op.rotationDelta) % 360) + 360) % 360;
+    copied.setRotation(degrees(normalized));
+    outDoc.addPage(copied);
+  }
+
+  if (outDoc.getPageCount() === 0) {
+    throw new Error('No pages remained after edits.');
+  }
+
+  return outDoc.save({ useObjectStreams: true });
+}
+
+export async function mergeInputsToPdf(
+  items: MergeSourceItem[],
+  paperPreset: PagePaperPreset = 'a4'
+): Promise<Uint8Array> {
+  if (items.length === 0) {
+    throw new Error('Add at least one PDF or photo to combine.');
+  }
+
+  const { PDFDocument } = await getPdfLib();
+  const outDoc = await PDFDocument.create();
+
+  for (const item of items) {
+    if (item.kind === 'pdf') {
+      const srcDoc = await PDFDocument.load(item.bytes, { ignoreEncryption: false });
+      const copied = await outDoc.copyPages(srcDoc, srcDoc.getPageIndices());
+      for (const page of copied) {
+        outDoc.addPage(page);
+      }
+      continue;
+    }
+
+    const embedded = item.isPng
+      ? await outDoc.embedPng(item.bytes)
+      : await outDoc.embedJpg(item.bytes);
+
+    const w = item.width > 0 ? item.width : embedded.width;
+    const h = item.height > 0 ? item.height : embedded.height;
+    const placement = computeImagePagePlacement(w, h, paperPreset);
+    const page = outDoc.addPage([placement.pageWidth, placement.pageHeight]);
+    page.drawImage(embedded, {
+      x: placement.drawX,
+      y: placement.drawY,
+      width: placement.drawWidth,
+      height: placement.drawHeight,
+    });
+  }
+
+  return outDoc.save({ useObjectStreams: true });
+}
+
+export async function imagesToPdf(
+  images: { bytes: Uint8Array; isPng: boolean; width: number; height: number }[],
+  paperPreset: PagePaperPreset = 'a4',
+  marginPt = 24
+): Promise<Uint8Array> {
+  if (images.length === 0) {
+    throw new Error('Choose at least one image first.');
+  }
+
+  const { PDFDocument } = await getPdfLib();
+  const outDoc = await PDFDocument.create();
+
+  for (const img of images) {
+    const embedded = img.isPng
+      ? await outDoc.embedPng(img.bytes)
+      : await outDoc.embedJpg(img.bytes);
+    const w = img.width > 0 ? img.width : embedded.width;
+    const h = img.height > 0 ? img.height : embedded.height;
+    const placement = computeImagePagePlacement(w, h, paperPreset, marginPt);
+    const page = outDoc.addPage([placement.pageWidth, placement.pageHeight]);
+    page.drawImage(embedded, {
+      x: placement.drawX,
+      y: placement.drawY,
+      width: placement.drawWidth,
+      height: placement.drawHeight,
+    });
+  }
+
+  return outDoc.save({ useObjectStreams: true });
+}
+
+export async function structurallyOptimizePdf(
+  bytes: ArrayBuffer | Uint8Array,
+  stripMetadata = true
+): Promise<Uint8Array> {
+  const { PDFDocument } = await getPdfLib();
+  const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: false });
+  const outDoc = await PDFDocument.create();
+  const copied = await outDoc.copyPages(srcDoc, srcDoc.getPageIndices());
+  for (const page of copied) {
+    outDoc.addPage(page);
+  }
+
+  if (stripMetadata) {
+    outDoc.setTitle('');
+    outDoc.setAuthor('');
+    outDoc.setSubject('');
+    outDoc.setCreator('');
+    outDoc.setProducer('');
+    outDoc.setKeywords([]);
+  }
+
+  return outDoc.save({ useObjectStreams: true, addDefaultPage: false });
+}
+
+/**
+ * Browser helper: converts any browser-decodable image File (JPG, PNG, WebP, etc.)
+ * into clean JPEG or PNG bytes ready for pdf-lib embedding.
+ */
+export async function normalizeImageFileForPdf(file: File): Promise<{
+  bytes: Uint8Array;
+  isPng: boolean;
+  width: number;
+  height: number;
+}> {
+  const type = file.type.toLowerCase();
+  const raw = new Uint8Array(await file.arrayBuffer());
+
+  // Measure dimensions via createImageBitmap
+  const bitmap = await createImageBitmap(file);
+  const width = bitmap.width;
+  const height = bitmap.height;
+
+  if (type === 'image/jpeg' || type === 'image/jpg') {
+    bitmap.close();
+    return { bytes: raw, isPng: false, width, height };
+  }
+
+  if (type === 'image/png') {
+    bitmap.close();
+    return { bytes: raw, isPng: true, width, height };
+  }
+
+  // Convert WebP / GIF / BMP / etc. cleanly to PNG via offscreen/DOM canvas
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    bitmap.close();
+    throw new Error('Could not prepare image for PDF embedding.');
+  }
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
+
+  const pngBlob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/png')
+  );
+  if (!pngBlob) {
+    throw new Error(`Could not convert ${file.name} into PDF image bytes.`);
+  }
+  const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+  return { bytes: pngBytes, isPng: true, width, height };
+}

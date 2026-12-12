@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
     agentUpgrade: "security",
   },
   turbopack: {
+    resolveAlias: {
+      canvas: "./src/lib/empty-module.ts",
+      "@napi-rs/canvas": "./src/lib/empty-module.ts",
+    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

@@ -69,23 +69,23 @@ export function Footer() {
                 </p>
                 <ul className="space-y-2 text-ink-muted">
                   <li>
-                    <Link href="/compress/jpg" className="hover:text-ink transition-colors">
-                      Shrink JPG Photos
+                    <Link href="/pdf/compress" className="hover:text-ink transition-colors">
+                      Compress PDF
                     </Link>
                   </li>
                   <li>
-                    <Link href="/compress/png" className="hover:text-ink transition-colors">
-                      Shrink PNG Graphics
+                    <Link href="/pdf/merge" className="hover:text-ink transition-colors">
+                      Merge PDFs
                     </Link>
                   </li>
                   <li>
-                    <Link href="/convert/webp-to-jpg" className="hover:text-ink transition-colors">
-                      WebP to JPG
+                    <Link href="/pdf/split" className="hover:text-ink transition-colors">
+                      Split &amp; Reorder PDF
                     </Link>
                   </li>
                   <li>
-                    <Link href="/#tools" className="hover:text-ink transition-colors">
-                      All PDF &amp; Image Tools
+                    <Link href="/tools/image-to-pdf" className="hover:text-ink transition-colors">
+                      Images to PDF
                     </Link>
                   </li>
                 </ul>

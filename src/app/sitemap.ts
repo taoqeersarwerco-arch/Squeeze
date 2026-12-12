@@ -9,6 +9,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const staticRoutes = [
     '',
+    '/pdf/compress',
+    '/pdf/merge',
+    '/pdf/split',
+    '/pdf/organize',
+    '/pdf/to-image',
+    '/tools/image-to-pdf',
     '/learn',
     '/about',
     '/contact',

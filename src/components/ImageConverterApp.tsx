@@ -516,9 +516,9 @@ export function ImageConverterApp({
                     <button
                       type="button"
                       onClick={() => jumpToTools('pdf')}
-                      className="px-3 py-1 rounded-full bg-surface hover:bg-surface-strong border border-edge text-ink font-semibold active:scale-[0.98] transition-colors"
+                      className="px-3 py-1 rounded-full bg-accent-soft border border-accent-border text-accent font-semibold active:scale-[0.98] transition-colors"
                     >
-                      PDF Tools <span className="text-primary font-normal">· Next</span>
+                      PDF Tools · 6 Ready
                     </button>
                     <button
                       type="button"
