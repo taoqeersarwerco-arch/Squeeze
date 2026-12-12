@@ -1,51 +1,57 @@
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = 'dark' | 'light';
 
 export const THEME_STORAGE_KEY = 'squeeze-theme';
-export const DEFAULT_THEME_MODE: ThemeMode = 'light';
+export const DEFAULT_THEME_MODE: ThemeMode = 'dark';
 
 /**
- * Centralized brand theme configuration.
- * Keep CSS variables in `src/app/globals.css` aligned with these values;
- * server-rendered assets (icon, apple-icon, opengraph-image, manifest, viewport)
- * import directly from here so the entire app shares one source of truth.
+ * Centralized Squeeze Studio theme configuration.
+ * Dark-mode-first Graphite + Signal Amber + Hardware Olive palette
+ * with warm tactile Paper tokens for document previews and optional Light mode.
  */
 export const THEME_TOKENS = {
   fonts: {
-    sans: 'Inter',
+    display: 'Space Grotesk',
+    sans: 'Plus Jakarta Sans',
     mono: 'JetBrains Mono',
   },
-  light: {
-    name: 'Paper Academic Studio',
-    background: '#FBF9F5',
-    surface: '#FFFFFF',
-    surfaceRaised: '#F3EFE6',
-    ink: '#14171F',
-    inkMuted: '#475569',
-    inkSubtle: '#64748B',
-    primary: '#254EDB',
-    primaryHover: '#1D3FB8',
-    primaryForeground: '#FFFFFF',
-    secondary: '#0F766E',
-    secondaryHover: '#0D5E58',
-    secondaryForeground: '#FFFFFF',
-    border: 'rgba(20, 23, 31, 0.10)',
-    borderStrong: 'rgba(20, 23, 31, 0.18)',
-  },
   dark: {
-    name: 'Obsidian Academic Studio',
-    background: '#0B0D12',
-    surface: '#12151E',
-    surfaceRaised: '#191D29',
-    ink: '#F4F5F7',
-    inkMuted: '#9AA5B8',
-    inkSubtle: '#6B768B',
-    primary: '#5B82FF',
-    primaryHover: '#7596FF',
-    primaryForeground: '#080B14',
-    secondary: '#2DD4BF',
-    secondaryHover: '#5EEAD4',
-    secondaryForeground: '#042F2E',
-    border: 'rgba(255, 255, 255, 0.09)',
-    borderStrong: 'rgba(255, 255, 255, 0.18)',
+    name: 'Graphite Signal Studio',
+    background: '#0C0D10',
+    surface: '#14171E',
+    surfaceRaised: '#1A1E27',
+    ink: '#F7F4EC',
+    inkMuted: '#A6ABB6',
+    inkSubtle: '#6E7482',
+    primary: '#E89B3C',
+    primaryHover: '#F3B463',
+    primaryForeground: '#120F0A',
+    secondary: '#97B86E',
+    secondaryHover: '#A9CA82',
+    secondaryForeground: '#0E1409',
+    paperFront: '#F7F3EA',
+    paperBack: '#E8E1D3',
+    paperInk: '#181A20',
+    border: '#262A35',
+    borderStrong: '#363C4C',
+  },
+  light: {
+    name: 'Warm Paper Studio',
+    background: '#F7F3EA',
+    surface: '#FFFDF9',
+    surfaceRaised: '#EFE9DB',
+    ink: '#181A20',
+    inkMuted: '#545966',
+    inkSubtle: '#737885',
+    primary: '#C8791B',
+    primaryHover: '#B06612',
+    primaryForeground: '#FFFDF9',
+    secondary: '#4E6B2E',
+    secondaryHover: '#3F5824',
+    secondaryForeground: '#FFFDF9',
+    paperFront: '#FFFDF9',
+    paperBack: '#EFE9DB',
+    paperInk: '#181A20',
+    border: 'rgba(24, 26, 32, 0.11)',
+    borderStrong: 'rgba(24, 26, 32, 0.20)',
   },
 } as const;

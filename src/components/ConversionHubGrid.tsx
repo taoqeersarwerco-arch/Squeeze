@@ -24,6 +24,13 @@ export function ConversionHubGrid({
     }
   };
 
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
+
   return (
     <section className="pt-8 pb-4 space-y-6">
       {/* Section Header */}
@@ -33,7 +40,7 @@ export function ConversionHubGrid({
             All Conversion &amp; Compression Tools
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-ink-muted">
-            Choose an option below to immediately configure the converter or visit its dedicated tool.
+            Choose an option below to immediately configure the studio or open its dedicated route.
           </p>
         </div>
 
@@ -75,7 +82,8 @@ export function ConversionHubGrid({
             return (
               <div
                 key={`${pair.from}-${pair.to}`}
-                className={`group relative flex flex-col justify-between p-4 rounded-xl border backdrop-blur-xl transition-all duration-200 ${
+                onPointerMove={handleCardPointerMove}
+                className={`spotlight-card group relative flex flex-col justify-between p-4 rounded-xl border backdrop-blur-xl transition-all duration-200 ${
                   isCurrent
                     ? 'border-primary-border bg-primary-soft'
                     : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong hover:bg-surface-hover'
@@ -83,7 +91,6 @@ export function ConversionHubGrid({
                 style={{ boxShadow: 'var(--glass-inset), var(--glass-shadow)' }}
               >
                 <div>
-                  {/* Badges */}
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-1.5 font-mono text-xs">
                       <span className="rounded-md border border-edge bg-surface-raised px-2 py-0.5 font-semibold uppercase text-ink-muted">
@@ -102,14 +109,12 @@ export function ConversionHubGrid({
                     )}
                   </div>
 
-                  {/* Title & Desc */}
                   <h3 className="text-sm font-semibold text-ink mb-1">{pair.title}</h3>
                   <p className="text-xs text-ink-muted line-clamp-2 leading-relaxed mb-4">
                     {pair.desc}
                   </p>
                 </div>
 
-                {/* Actions */}
                 <div className="flex items-center gap-2 pt-2 border-t border-edge">
                   <button
                     type="button"
@@ -138,7 +143,8 @@ export function ConversionHubGrid({
             return (
               <div
                 key={cf.format}
-                className={`group relative flex flex-col justify-between p-5 rounded-xl border backdrop-blur-xl transition-all duration-200 ${
+                onPointerMove={handleCardPointerMove}
+                className={`spotlight-card group relative flex flex-col justify-between p-5 rounded-xl border backdrop-blur-xl transition-all duration-200 ${
                   isCurrent
                     ? 'border-primary-border bg-primary-soft'
                     : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong hover:bg-surface-hover'
@@ -220,7 +226,7 @@ export function ConversionHubGrid({
             href="/learn"
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:text-primary-hover ml-1 transition"
           >
-            <span>All 28 Guides</span>
+            <span>All Guides</span>
             <ArrowRight className="h-3 w-3" />
           </Link>
         </div>

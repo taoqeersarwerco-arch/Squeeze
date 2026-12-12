@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { THEME_TOKENS } from '@/lib/theme';
 
-export const alt = 'Squeeze - Free In-Browser Image Converter & Compressor';
+export const alt = 'Squeeze - Zero-Upload In-Browser Student File Studio';
 export const size = {
   width: 1200,
   height: 630,
@@ -9,7 +9,7 @@ export const size = {
 export const contentType = 'image/png';
 
 export default async function Image() {
-  const palette = THEME_TOKENS.light;
+  const palette = THEME_TOKENS.dark;
 
   return new ImageResponse(
     (
@@ -23,7 +23,7 @@ export default async function Image() {
           justifyContent: 'center',
           backgroundColor: palette.background,
           backgroundImage:
-            'radial-gradient(circle at 50% 20%, rgba(37, 78, 219, 0.12), transparent 60%), radial-gradient(circle at 80% 80%, rgba(15, 118, 110, 0.10), transparent 50%)',
+            'radial-gradient(circle at 65% 25%, rgba(232, 155, 60, 0.22), transparent 55%), radial-gradient(circle at 20% 85%, rgba(151, 184, 110, 0.16), transparent 50%)',
           color: palette.ink,
           fontFamily: 'sans-serif',
           padding: '60px',
@@ -31,18 +31,16 @@ export default async function Image() {
           position: 'relative',
         }}
       >
-        {/* Border frame */}
         <div
           style={{
             position: 'absolute',
             inset: '24px',
-            border: '1px solid rgba(20, 23, 31, 0.12)',
+            border: '1px solid rgba(232, 155, 60, 0.24)',
             borderRadius: '24px',
             display: 'flex',
           }}
         />
 
-        {/* Brand Badge */}
         <div
           style={{
             display: 'flex',
@@ -50,8 +48,8 @@ export default async function Image() {
             gap: '12px',
             padding: '8px 20px',
             borderRadius: '999px',
-            backgroundColor: 'rgba(15, 118, 110, 0.10)',
-            border: '1px solid rgba(15, 118, 110, 0.24)',
+            backgroundColor: 'rgba(151, 184, 110, 0.14)',
+            border: '1px solid rgba(151, 184, 110, 0.32)',
             marginBottom: '28px',
           }}
         >
@@ -64,18 +62,17 @@ export default async function Image() {
             }}
           />
           <span style={{ fontSize: '18px', fontWeight: 600, color: palette.secondary }}>
-            100% In-Browser • Zero-Upload Privacy
+            On-Device Studio • Zero-Upload Privacy
           </span>
         </div>
 
-        {/* Main Title */}
         <div
           style={{
-            fontSize: '64px',
+            fontSize: '68px',
             fontWeight: 800,
             textAlign: 'center',
             letterSpacing: '-0.03em',
-            lineHeight: 1.1,
+            lineHeight: 1.08,
             marginBottom: '20px',
             color: palette.ink,
           }}
@@ -83,7 +80,6 @@ export default async function Image() {
           Squeeze
         </div>
 
-        {/* Subtitle */}
         <div
           style={{
             fontSize: '28px',
@@ -94,10 +90,9 @@ export default async function Image() {
             marginBottom: '40px',
           }}
         >
-          Convert &amp; Compress JPG, PNG, WebP, SVG, and ICO instantly on your device.
+          Prep, compress, split &amp; convert student files 100% locally in your browser.
         </div>
 
-        {/* Supported Format Pills */}
         <div
           style={{
             display: 'flex',
@@ -111,7 +106,7 @@ export default async function Image() {
                 padding: '8px 20px',
                 borderRadius: '12px',
                 backgroundColor: palette.surface,
-                border: '1px solid rgba(20, 23, 31, 0.12)',
+                border: `1px solid ${palette.borderStrong}`,
                 fontSize: '18px',
                 fontWeight: 700,
                 color: palette.primary,

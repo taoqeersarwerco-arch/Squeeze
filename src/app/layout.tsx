@@ -5,12 +5,20 @@ import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 import { LiquidBackground } from '@/components/LiquidBackground';
 import { ThemeProvider } from '@/components/ThemeProvider';
+import { SmoothScrollProvider } from '@/components/motion/SmoothScrollProvider';
 import { DEFAULT_THEME_MODE, THEME_STORAGE_KEY, THEME_TOKENS } from '@/lib/theme';
 
-const inter = localFont({
-  src: './fonts/inter-var.woff2',
-  variable: '--font-inter',
-  weight: '100 900',
+const spaceGrotesk = localFont({
+  src: './fonts/space-grotesk-var.woff2',
+  variable: '--font-space-grotesk',
+  weight: '400 700',
+  display: 'swap',
+});
+
+const plusJakartaSans = localFont({
+  src: './fonts/plus-jakarta-sans-var.woff2',
+  variable: '--font-plus-jakarta-sans',
+  weight: '400 700',
   display: 'swap',
 });
 
@@ -22,7 +30,7 @@ const jetbrainsMono = localFont({
 });
 
 export const viewport: Viewport = {
-  themeColor: THEME_TOKENS.light.background,
+  themeColor: THEME_TOKENS.dark.background,
   width: 'device-width',
   initialScale: 1,
 };
@@ -33,11 +41,11 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   title: {
-    default: 'Free Image Converter & Compressor (100% In-Browser) | Squeeze',
+    default: 'Squeeze — Zero-Upload Student File & Image Studio',
     template: '%s | Squeeze',
   },
   description:
-    'Convert and compress JPG, PNG, WebP, SVG, and ICO images 100% in your browser. Zero file uploads, complete privacy, instant downloads, and $0 cost.',
+    'Prep, compress, convert, and package images and student files 100% in your browser. Zero file uploads, perceptual SSIM quality protection, and instant downloads.',
   keywords: [
     'free image converter online',
     'in-browser image compressor',
@@ -61,7 +69,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Converter & Compressor (100% In-Browser) | Squeeze',
+    title: 'Squeeze — Zero-Upload Student File & Image Studio',
     description:
       'Convert and compress JPG, PNG, WebP, SVG, and ICO images 100% in your browser. Zero file uploads, complete privacy, and instant downloads.',
     type: 'website',
@@ -71,7 +79,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Converter & Compressor (100% In-Browser) | Squeeze',
+    title: 'Squeeze — Zero-Upload Student File & Image Studio',
     description:
       'Convert and compress JPG, PNG, WebP, SVG, and ICO images 100% in your browser. Zero file uploads, complete privacy, and instant downloads.',
   },
@@ -105,7 +113,7 @@ export default function RootLayout({
       lang="en"
       data-theme={DEFAULT_THEME_MODE}
       suppressHydrationWarning
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
@@ -121,8 +129,10 @@ export default function RootLayout({
           />
         )}
         <ThemeProvider>
-          <LiquidBackground />
-          {children}
+          <SmoothScrollProvider>
+            <LiquidBackground />
+            {children}
+          </SmoothScrollProvider>
         </ThemeProvider>
         <Analytics />
       </body>

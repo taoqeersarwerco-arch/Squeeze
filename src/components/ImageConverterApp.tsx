@@ -13,6 +13,7 @@ import { AdBanner } from './AdBanner';
 import { FaqSection } from './FaqSection';
 import { Footer } from './Footer';
 import { ConversionHubGrid } from './ConversionHubGrid';
+import { ScrollSwapShowcase } from './ScrollSwapShowcase';
 
 interface ImageConverterAppProps {
   initialTargetFormat?: SupportedFormat;
@@ -37,7 +38,6 @@ export function ImageConverterApp({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const activeUrlsRef = useRef<Set<string>>(new Set());
 
-  // Adjust target format during render if prop changes (React recommended pattern)
   if (initialTargetFormat !== prevTargetFormat) {
     setPrevTargetFormat(initialTargetFormat);
     setSettings((prev) => ({
@@ -46,7 +46,6 @@ export function ImageConverterApp({
     }));
   }
 
-  // Clean up object URLs on component unmount ONLY
   useEffect(() => {
     const urls = activeUrlsRef.current;
     return () => {
@@ -61,7 +60,6 @@ export function ImageConverterApp({
     };
   }, []);
 
-  // Process a single item
   const processItem = useCallback(
     async (item: ImageItem, activeSettings: ConversionSettings) => {
       setItems((prev) =>
@@ -86,10 +84,6 @@ export function ImageConverterApp({
         let outBlob = new Blob([res.outBlobData], { type: res.outMime || 'application/octet-stream' });
         let outSize = res.outSize || outBlob.size;
 
-        // Smart Same-Format Bloat Guard:
-        // If the source format matches the target format, no dimension resizing occurred,
-        // and browser canvas re-encode produced a larger file than the original (e.g. uncompressed PNG),
-        // preserve the original file bytes with 100% fidelity to prevent accidental size inflation.
         const noResize = !activeSettings.maxEdge || activeSettings.maxEdge <= 0;
         const isSameFormat = item.sourceFormat === activeSettings.targetFormat;
         if (isSameFormat && noResize && outSize > item.file.size) {
@@ -139,7 +133,6 @@ export function ImageConverterApp({
     []
   );
 
-  // Add new files from DropZone / paste
   const handleFilesSelected = useCallback(
     (files: File[]) => {
       const newItems: ImageItem[] = [];
@@ -152,7 +145,6 @@ export function ImageConverterApp({
         const origUrl = URL.createObjectURL(file);
         activeUrlsRef.current.add(origUrl);
 
-        // Prioritize explicit route target format, otherwise active settings format
         const targetFmt = initialTargetFormat || settings.targetFormat;
 
         const item: ImageItem = {
@@ -184,10 +176,9 @@ export function ImageConverterApp({
         });
       }
     },
-    [settings, processItem]
+    [initialTargetFormat, settings, processItem]
   );
 
-  // Remove single item
   const handleRemoveItem = useCallback((id: string) => {
     setItems((prev) => {
       const target = prev.find((i) => i.id === id);
@@ -209,7 +200,6 @@ export function ImageConverterApp({
     });
   }, []);
 
-  // Update target format for single item
   const handleUpdateTargetFormat = useCallback(
     (id: string, newFormat: SupportedFormat) => {
       setItems((prev) =>
@@ -223,7 +213,6 @@ export function ImageConverterApp({
     [items, settings, processItem]
   );
 
-  // Reapply settings to all items
   const handleReapply = useCallback(
     (customSettings?: ConversionSettings) => {
       const active = customSettings || settings;
@@ -234,7 +223,6 @@ export function ImageConverterApp({
     [items, settings, processItem]
   );
 
-  // Reset to default settings
   const handleResetDefaults = useCallback(() => {
     const reset: ConversionSettings = {
       ...DEFAULT_SETTINGS,
@@ -248,7 +236,6 @@ export function ImageConverterApp({
     }
   }, [initialTargetFormat, items, processItem]);
 
-  // Clear all items
   const handleClearAll = useCallback(() => {
     activeUrlsRef.current.forEach((url) => {
       try {
@@ -259,76 +246,35 @@ export function ImageConverterApp({
     setItems([]);
   }, []);
 
+  const applyFormatAndGoal = useCallback(
+    (newFormat: SupportedFormat, goalOverride?: 'size' | 'quality') => {
+      const nextSettings: ConversionSettings = {
+        ...settings,
+        targetFormat: newFormat,
+        ...(goalOverride ? { goal: goalOverride } : {}),
+      };
+      setSettings(nextSettings);
+      setItems((prev) => prev.map((item) => ({ ...item, targetFormat: newFormat })));
+      if (items.length > 0) {
+        items.forEach((item) => {
+          processItem(item, nextSettings);
+        });
+      }
+    },
+    [items, processItem, settings]
+  );
+
   const hasItems = items.length > 0;
 
   return (
     <div className="relative min-h-[100dvh] flex flex-col bg-transparent text-ink overflow-x-hidden">
-      {/* Navbar */}
-      <Navbar onOpenSettings={() => setIsSettingsOpen(true)} />
+      <Navbar
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onSelectFormat={(fmt) => applyFormatAndGoal(fmt)}
+      />
 
       <main className="relative z-10 flex-1 pb-36">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-8 sm:pt-14 space-y-8">
-          {/* Hero Header */}
-          <div className="text-center max-w-2xl mx-auto pt-4 pb-2">
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight leading-[1.15] text-ink">
-              {pageTitle || 'Convert and Compress Images'}
-            </h1>
-
-            <p className="mt-4 text-[15px] text-ink-muted max-w-lg mx-auto leading-relaxed">
-              {pageSubtitle ||
-                'Private, instant, and runs entirely in your browser. Supports JPG, PNG, WebP, SVG, and ICO.'}
-            </p>
-          </div>
-
-          {/* Quick Format Selector OR Dedicated Pair Route Badge */}
-          {initialTargetFormat ? (
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs">
-              <span className="inline-flex items-center gap-2 rounded-full border border-edge bg-[var(--glass-surface)] px-3.5 py-1.5 text-ink-muted shadow-xs">
-                <span className="h-2 w-2 rounded-full bg-secondary" />
-                Target output: <strong className="font-semibold text-ink uppercase">{settings.targetFormat}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-[var(--glass-surface)] px-3.5 py-1.5 text-ink-muted hover:text-ink hover:border-edge-strong transition cursor-pointer"
-              >
-                <span>Tune Quality &amp; Settings</span>
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-              <span className="text-[11px] font-medium text-ink-subtle mr-1 hidden sm:inline">
-                Convert to:
-              </span>
-              {Object.values(FORMATS).map((fmt) => {
-                const isSelected = settings.targetFormat === fmt.id;
-                return (
-                  <button
-                    key={fmt.id}
-                    type="button"
-                    onClick={() => {
-                      const newFmt = fmt.id;
-                      setSettings((prev) => ({ ...prev, targetFormat: newFmt }));
-                      setItems((prev) => prev.map((item) => ({ ...item, targetFormat: newFmt })));
-                      if (items.length > 0) {
-                        items.forEach((item) => {
-                          processItem(item, { ...settings, targetFormat: newFmt });
-                        });
-                      }
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase transition cursor-pointer border ${
-                      isSelected
-                        ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                        : 'border-edge bg-[var(--glass-surface)] text-ink-muted hover:text-ink hover:bg-surface-hover hover:border-edge-strong'
-                    }`}
-                  >
-                    {fmt.id}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-8 sm:pt-12 space-y-10">
           {/* Active Custom Settings Bar */}
           {(() => {
             const isCustom =
@@ -343,9 +289,9 @@ export function ImageConverterApp({
             if (!isCustom) return null;
 
             return (
-              <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl border border-edge bg-[var(--glass-surface)] backdrop-blur-md text-xs">
-                <div className="flex items-center gap-2 text-ink-muted">
-                  <span className="flex h-2 w-2 rounded-full bg-warning animate-pulse" />
+              <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl border border-primary-border bg-primary-soft backdrop-blur-md text-xs">
+                <div className="flex items-center gap-2 text-ink">
+                  <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse" />
                   <span>
                     Custom settings active: {settings.goal === 'quality' ? 'Quality-first' : `${settings.targetRatio}x compression`}
                     {settings.maxEdge > 0 && ` • Max ${settings.maxEdge}px`}
@@ -362,7 +308,7 @@ export function ImageConverterApp({
                   <button
                     type="button"
                     onClick={handleResetDefaults}
-                    className="text-ink-subtle hover:text-ink transition cursor-pointer"
+                    className="text-ink-muted hover:text-ink transition cursor-pointer"
                   >
                     Reset
                   </button>
@@ -371,40 +317,212 @@ export function ImageConverterApp({
             );
           })()}
 
-          {/* DropZone */}
-          <DropZone
-            onFilesSelected={handleFilesSelected}
-            hasItems={hasItems}
-            presetTargetFormat={initialTargetFormat}
-          />
+          {/* Cockpit Hero Stage: Asymmetric Split when empty, Focused Queue when active */}
+          {!hasItems ? (
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center pt-2 sm:pt-6">
+              {/* Left 5 Cols: Editorial Identity + Visual Quick-Preset Micro-Tiles */}
+              <div className="lg:col-span-5 space-y-6 text-left">
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-primary">
+                    <span className="w-4 h-px bg-primary" />
+                    <span>Zero-Upload Workspace</span>
+                  </div>
 
-          {/* Active Conversion Queue */}
-          {hasItems && (
-            <div className="pt-2">
+                  <h1 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.08] text-ink text-balance">
+                    {pageTitle ? (
+                      pageTitle
+                    ) : (
+                      <>
+                        Prep, squeeze &amp; convert{' '}
+                        <span className="text-primary">any file locally.</span>
+                      </>
+                    )}
+                  </h1>
+
+                  <p className="text-sm sm:text-[15px] text-ink-muted max-w-md leading-relaxed">
+                    {pageSubtitle ||
+                      'Turn heavy photos, vectors, and student assets into submission-ready files inside your browser.'}
+                  </p>
+                </div>
+
+                {/* Preset Micro-Tiles OR Dedicated Pair Route Badge */}
+                {initialTargetFormat ? (
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-secondary-border bg-secondary-soft px-3.5 py-1.5 text-secondary font-medium">
+                      <span className="h-2 w-2 rounded-full bg-secondary" />
+                      Target output:{' '}
+                      <strong className="font-bold uppercase">{settings.targetFormat}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsSettingsOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-[var(--glass-surface)] px-3.5 py-1.5 text-ink-muted hover:text-ink hover:border-edge-strong transition cursor-pointer"
+                    >
+                      <span>Tune Quality &amp; Settings</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => applyFormatAndGoal('webp', 'size')}
+                        className={`text-left p-3 rounded-xl border transition-all cursor-pointer space-y-1.5 ${
+                          settings.targetFormat === 'webp'
+                            ? 'border-primary bg-primary-soft'
+                            : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong hover:bg-surface-hover'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-ink">WebP · Smallest</span>
+                          <span className="w-2 h-2 rounded-full bg-primary" />
+                        </div>
+                        <div className="w-full h-1 rounded-full bg-surface-raised overflow-hidden">
+                          <div className="h-full w-3/4 rounded-full bg-secondary" />
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => applyFormatAndGoal('jpg', 'size')}
+                        className={`text-left p-3 rounded-xl border transition-all cursor-pointer space-y-1 ${
+                          settings.targetFormat === 'jpg'
+                            ? 'border-primary bg-primary-soft'
+                            : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong hover:bg-surface-hover'
+                        }`}
+                      >
+                        <span className="block text-xs font-semibold text-ink">Portal JPG</span>
+                        <span className="block text-[11px] text-ink-muted">Forms &amp; photos</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => applyFormatAndGoal('png', 'quality')}
+                        className={`text-left p-3 rounded-xl border transition-all cursor-pointer space-y-1 ${
+                          settings.targetFormat === 'png'
+                            ? 'border-primary bg-primary-soft'
+                            : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong hover:bg-surface-hover'
+                        }`}
+                      >
+                        <span className="block text-xs font-semibold text-ink">Lossless PNG</span>
+                        <span className="block text-[11px] text-ink-muted">Alpha transparency</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => applyFormatAndGoal('ico', 'quality')}
+                        className={`text-left p-3 rounded-xl border transition-all cursor-pointer space-y-1 ${
+                          settings.targetFormat === 'ico'
+                            ? 'border-primary bg-primary-soft'
+                            : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong hover:bg-surface-hover'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-ink">Favicon ICO</span>
+                          <span className="grid grid-cols-2 gap-0.5 w-2.5 h-2.5">
+                            <span className="rounded-[1px] bg-secondary" />
+                            <span className="rounded-[1px] bg-secondary" />
+                            <span className="rounded-[1px] bg-secondary" />
+                            <span className="rounded-[1px] bg-secondary" />
+                          </span>
+                        </div>
+                        <span className="block text-[11px] text-ink-muted">16–256px pack</span>
+                      </button>
+                    </div>
+
+                    {/* Full Target Format Pills */}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="text-[11px] font-mono text-ink-subtle mr-1">Target:</span>
+                      {Object.values(FORMATS).map((fmt) => {
+                        const isSelected = settings.targetFormat === fmt.id;
+                        return (
+                          <button
+                            key={fmt.id}
+                            type="button"
+                            onClick={() => applyFormatAndGoal(fmt.id)}
+                            className={`px-2.5 py-1 rounded-md font-mono text-[11px] font-semibold uppercase transition cursor-pointer border ${
+                              isSelected
+                                ? 'border-primary bg-primary text-primary-foreground'
+                                : 'border-edge bg-surface-subtle text-ink-muted hover:text-ink hover:border-edge-strong'
+                            }`}
+                          >
+                            {fmt.id}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Right 7 Cols: Double-Bezel Tactile DropZone */}
+              <div className="lg:col-span-7">
+                <DropZone
+                  onFilesSelected={handleFilesSelected}
+                  hasItems={false}
+                  presetTargetFormat={initialTargetFormat}
+                />
+              </div>
+            </section>
+          ) : (
+            <section className="space-y-6 pt-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+                    {pageTitle || 'Active Studio Queue'}
+                  </h1>
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    Processed locally via Web Workers &bull; Zero uploads
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {Object.values(FORMATS).map((fmt) => {
+                    const isSelected = settings.targetFormat === fmt.id;
+                    return (
+                      <button
+                        key={fmt.id}
+                        type="button"
+                        onClick={() => applyFormatAndGoal(fmt.id)}
+                        className={`px-2.5 py-1 rounded-md font-mono text-[11px] font-semibold uppercase transition cursor-pointer border ${
+                          isSelected
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-edge bg-surface-subtle text-ink-muted hover:text-ink hover:border-edge-strong'
+                        }`}
+                      >
+                        {fmt.id}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <DropZone
+                onFilesSelected={handleFilesSelected}
+                hasItems={true}
+                presetTargetFormat={initialTargetFormat}
+              />
+
               <ConversionQueue
                 items={items}
                 onRemoveItem={handleRemoveItem}
                 onUpdateTargetFormat={handleUpdateTargetFormat}
                 slugifyNames={settings.slugifyNames}
               />
-            </div>
+            </section>
           )}
 
           {/* Below-fold Ad Slot */}
           <AdBanner slot="infeed" className="my-6" />
 
+          {/* Interactive Scroll-Swap Studio Showcase on Homepage */}
+          {!initialTargetFormat && (
+            <ScrollSwapShowcase onSelectFormat={(fmt) => applyFormatAndGoal(fmt)} />
+          )}
+
           {/* All Conversion & Compression Options Grid */}
           <ConversionHubGrid
             currentTargetFormat={settings.targetFormat}
-            onSelectFormat={(newFormat) => {
-              setSettings((prev) => ({ ...prev, targetFormat: newFormat }));
-              setItems((prev) => prev.map((item) => ({ ...item, targetFormat: newFormat })));
-              if (items.length > 0) {
-                items.forEach((item) => {
-                  processItem(item, { ...settings, targetFormat: newFormat });
-                });
-              }
-            }}
+            onSelectFormat={(newFormat) => applyFormatAndGoal(newFormat)}
           />
 
           {/* Page-Specific Content / How-To Guides */}
@@ -415,14 +533,12 @@ export function ImageConverterApp({
         </div>
       </main>
 
-      {/* Floating Batch Dock */}
       <BatchDock
         items={items}
         onClearAll={handleClearAll}
         slugifyNames={settings.slugifyNames}
       />
 
-      {/* Global Settings Modal */}
       <GlobalSettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
@@ -433,7 +549,6 @@ export function ImageConverterApp({
         hasItems={hasItems}
       />
 
-      {/* Footer */}
       <Footer />
     </div>
   );

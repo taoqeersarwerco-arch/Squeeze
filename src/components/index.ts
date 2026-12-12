@@ -8,5 +8,7 @@ export { BatchDock } from './BatchDock';
 export { GlobalSettingsModal } from './GlobalSettingsModal';
 export { ImageConverterApp } from './ImageConverterApp';
 export { ConversionHubGrid } from './ConversionHubGrid';
+export { ScrollSwapShowcase } from './ScrollSwapShowcase';
+export { CommandPaletteModal } from './CommandPaletteModal';
 export { FaqSection } from './FaqSection';
 export { AdBanner } from './AdBanner';
