@@ -1,5 +1,6 @@
 export { Navbar } from './Navbar';
 export { Footer } from './Footer';
+export { ThemeProvider, useTheme } from './ThemeProvider';
 export { LiquidBackground } from './LiquidBackground';
 export { DropZone } from './DropZone';
 export { ConversionQueue } from './ConversionQueue';
@@ -7,10 +8,5 @@ export { BatchDock } from './BatchDock';
 export { GlobalSettingsModal } from './GlobalSettingsModal';
 export { ImageConverterApp } from './ImageConverterApp';
 export { ConversionHubGrid } from './ConversionHubGrid';
-export { DeveloperRequestForm } from './DeveloperRequestForm';
-export { DeveloperCodePlayground } from './DeveloperCodePlayground';
-export { DeveloperApiTester } from './DeveloperApiTester';
-export { DeveloperConsole } from './DeveloperConsole';
-export { DeveloperHubClient } from './DeveloperHubClient';
 export { FaqSection } from './FaqSection';
 export { AdBanner } from './AdBanner';

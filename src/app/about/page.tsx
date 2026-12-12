@@ -188,7 +188,7 @@ export default function AboutPage() {
   };
 
   return (
-    <div className="relative min-h-[100dvh] flex flex-col bg-transparent text-zinc-100">
+    <div className="relative min-h-[100dvh] flex flex-col bg-transparent text-ink">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -198,17 +198,17 @@ export default function AboutPage() {
 
       <main className="relative z-10 flex-1 py-12 sm:py-20 px-4 sm:px-6">
         <article
-          className="mx-auto max-w-4xl sm:max-w-5xl rounded-2xl border border-white/[0.08] bg-white/[0.02] backdrop-blur-2xl p-6 sm:p-12 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.7)] space-y-12 sm:space-y-16 text-sm leading-relaxed text-zinc-300"
+          className="mx-auto max-w-4xl sm:max-w-5xl rounded-2xl border border-edge bg-[var(--glass-surface)] backdrop-blur-2xl p-6 sm:p-12 shadow-[var(--glass-shadow-strong)] space-y-12 sm:space-y-16 text-sm leading-relaxed text-ink-muted"
           style={{ boxShadow: 'var(--glass-inset)' }}
         >
           {/* Hero Header */}
-          <header className="border-b border-white/[0.06] pb-8 sm:pb-10 space-y-4">
+          <header className="border-b border-edge pb-8 sm:pb-10 space-y-4">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-secondary-soft border border-secondary-border text-secondary">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 100% Client-Side Engine
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-white/[0.04] border border-white/[0.08] text-zinc-400">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-surface-raised border border-edge text-ink-muted">
                 <Lock className="h-3.5 w-3.5" />
                 Zero Server Uploads
               </span>
@@ -216,14 +216,14 @@ export default function AboutPage() {
                 href="https://github.com/taoqeersarwerco-arch/Squeeze"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-white/[0.04] border border-white/[0.08] text-zinc-300 hover:text-white hover:border-white/[0.16] transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-surface-raised border border-edge text-ink-muted hover:text-ink hover:border-edge-strong transition"
               >
                 <GithubIcon className="h-3.5 w-3.5" />
                 Open Source
               </a>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-ink leading-tight">
               About Squeeze
             </h1>
             <p className="text-base sm:text-lg text-[var(--text-secondary)] max-w-3xl leading-relaxed">
@@ -234,25 +234,25 @@ export default function AboutPage() {
 
             {/* Quick Metrics Bar - Monochromatic Precision */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-4">
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-center">
-                <p className="text-xl sm:text-2xl font-bold text-white tabular-nums tracking-tight">0 B</p>
-                <p className="text-[11px] text-zinc-500 uppercase tracking-wider mt-0.5">Uploaded</p>
+              <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-3 text-center">
+                <p className="text-xl sm:text-2xl font-bold text-ink tabular-nums tracking-tight">0 B</p>
+                <p className="text-[11px] text-ink-subtle uppercase tracking-wider mt-0.5">Uploaded</p>
               </div>
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-center">
-                <p className="text-xl sm:text-2xl font-bold text-white tabular-nums tracking-tight">100%</p>
-                <p className="text-[11px] text-zinc-500 uppercase tracking-wider mt-0.5">In-Browser</p>
+              <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-3 text-center">
+                <p className="text-xl sm:text-2xl font-bold text-ink tabular-nums tracking-tight">100%</p>
+                <p className="text-[11px] text-ink-subtle uppercase tracking-wider mt-0.5">In-Browser</p>
               </div>
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-center">
-                <p className="text-xl sm:text-2xl font-bold text-white tabular-nums tracking-tight">18+</p>
-                <p className="text-[11px] text-zinc-500 uppercase tracking-wider mt-0.5">Tool Pairs</p>
+              <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-3 text-center">
+                <p className="text-xl sm:text-2xl font-bold text-ink tabular-nums tracking-tight">18+</p>
+                <p className="text-[11px] text-ink-subtle uppercase tracking-wider mt-0.5">Tool Pairs</p>
               </div>
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-center">
-                <p className="text-xl sm:text-2xl font-bold text-white tabular-nums tracking-tight">28+</p>
-                <p className="text-[11px] text-zinc-500 uppercase tracking-wider mt-0.5">Learn Specs</p>
+              <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-3 text-center">
+                <p className="text-xl sm:text-2xl font-bold text-ink tabular-nums tracking-tight">28+</p>
+                <p className="text-[11px] text-ink-subtle uppercase tracking-wider mt-0.5">Learn Specs</p>
               </div>
-              <div className="col-span-2 sm:col-span-1 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-center">
-                <p className="text-xl sm:text-2xl font-bold text-white tabular-nums tracking-tight">0 ms</p>
-                <p className="text-[11px] text-zinc-500 uppercase tracking-wider mt-0.5">Queue Wait</p>
+              <div className="col-span-2 sm:col-span-1 rounded-xl border border-edge bg-[var(--glass-surface)] p-3 text-center">
+                <p className="text-xl sm:text-2xl font-bold text-ink tabular-nums tracking-tight">0 ms</p>
+                <p className="text-[11px] text-ink-subtle uppercase tracking-wider mt-0.5">Queue Wait</p>
               </div>
             </div>
           </header>
@@ -260,22 +260,22 @@ export default function AboutPage() {
           {/* Section 1: Answer Island & Executive Summary (AEO / GEO target) */}
           <section className="space-y-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-zinc-400" />
-              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+              <Sparkles className="h-4 w-4 text-ink-muted" />
+              <h2 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
                 What is Squeeze?
               </h2>
             </div>
 
             <div
-              className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 sm:p-6 text-zinc-200 leading-relaxed space-y-3"
+              className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 sm:p-6 text-ink leading-relaxed space-y-3"
               style={{ boxShadow: 'var(--glass-inset)' }}
             >
-              <p className="text-base font-medium text-white">
+              <p className="text-base font-medium text-ink">
                 <strong>Squeeze</strong> is a free, open-source client-side image processing platform
                 and developer engine that converts, compresses, packages, and vectorizes images entirely
                 on the client device.
               </p>
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm text-ink-muted">
                 Unlike traditional online file converters that upload user files to remote servers,
                 Squeeze executes all raster rendering, perceptual SSIM optimization, binary Windows ICO packing,
                 and SVG vector tracing locally using modern web standards including HTML5 Canvas,
@@ -288,13 +288,13 @@ export default function AboutPage() {
           {/* Section 2: The Mission & Why We Built Squeeze */}
           <section className="space-y-4">
             <div className="flex items-center gap-2">
-              <Zap className="h-4 w-4 text-zinc-400" />
-              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+              <Zap className="h-4 w-4 text-ink-muted" />
+              <h2 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
                 The Mission: Rebuilding Image Processing for the Modern Web
               </h2>
             </div>
 
-            <div className="space-y-3.5 text-zinc-300 text-sm leading-relaxed">
+            <div className="space-y-3.5 text-ink-muted text-sm leading-relaxed">
               <p>
                 For over two decades, converting an image online meant accepting a flawed compromise:
                 users had to upload their private photos, company logos, sensitive financial receipts,
@@ -309,8 +309,8 @@ export default function AboutPage() {
                 environmentally wasteful, and security-compromising relic.
               </p>
               <p>
-                <strong className="text-white">Squeeze was built to reset that standard.</strong> Our mission
-                is simple: <em className="text-zinc-200">your images belong on your device</em>. We deliver
+                <strong className="text-ink">Squeeze was built to reset that standard.</strong> Our mission
+                is simple: <em className="text-ink">your images belong on your device</em>. We deliver
                 maximum processing speed, zero-trust privacy, and studio-grade perceptual fidelity without
                 charging subscription fees, demanding sign-ups, or placing watermarks on your work.
               </p>
@@ -320,8 +320,8 @@ export default function AboutPage() {
           {/* Section 3: Technical Architecture & Core Innovations */}
           <section className="space-y-6">
             <div className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-zinc-400" />
-              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+              <Cpu className="h-4 w-4 text-ink-muted" />
+              <h2 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
                 Under the Hood: How the Squeeze Engine Works
               </h2>
             </div>
@@ -332,11 +332,11 @@ export default function AboutPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div
-                className="rounded-xl border border-white/[0.08] p-5 bg-white/[0.02] space-y-2.5"
+                className="rounded-xl border border-edge p-5 bg-[var(--glass-surface)] space-y-2.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                  <Workflow className="h-4 w-4 text-zinc-400" />
+                <div className="flex items-center gap-2 text-ink font-semibold text-sm">
+                  <Workflow className="h-4 w-4 text-ink-muted" />
                   <span>Multi-Threaded Web Worker Pipeline</span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -347,11 +347,11 @@ export default function AboutPage() {
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.08] p-5 bg-white/[0.02] space-y-2.5"
+                className="rounded-xl border border-edge p-5 bg-[var(--glass-surface)] space-y-2.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                  <Gauge className="h-4 w-4 text-zinc-400" />
+                <div className="flex items-center gap-2 text-ink font-semibold text-sm">
+                  <Gauge className="h-4 w-4 text-ink-muted" />
                   <span>Perceptual SSIM Quality Preservation</span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -362,11 +362,11 @@ export default function AboutPage() {
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.08] p-5 bg-white/[0.02] space-y-2.5"
+                className="rounded-xl border border-edge p-5 bg-[var(--glass-surface)] space-y-2.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                  <Layers className="h-4 w-4 text-zinc-400" />
+                <div className="flex items-center gap-2 text-ink font-semibold text-sm">
+                  <Layers className="h-4 w-4 text-ink-muted" />
                   <span>Binary Windows ICO Struct Packing</span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -377,11 +377,11 @@ export default function AboutPage() {
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.08] p-5 bg-white/[0.02] space-y-2.5"
+                className="rounded-xl border border-edge p-5 bg-[var(--glass-surface)] space-y-2.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                  <FileCode className="h-4 w-4 text-zinc-400" />
+                <div className="flex items-center gap-2 text-ink font-semibold text-sm">
+                  <FileCode className="h-4 w-4 text-ink-muted" />
                   <span>Marching-Squares Vector Shape Tracing</span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -392,11 +392,11 @@ export default function AboutPage() {
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.08] p-5 bg-white/[0.02] space-y-2.5"
+                className="rounded-xl border border-edge p-5 bg-[var(--glass-surface)] space-y-2.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                  <EyeOff className="h-4 w-4 text-zinc-400" />
+                <div className="flex items-center gap-2 text-ink font-semibold text-sm">
+                  <EyeOff className="h-4 w-4 text-ink-muted" />
                   <span>EXIF Privacy Sanitization</span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -407,11 +407,11 @@ export default function AboutPage() {
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.08] p-5 bg-white/[0.02] space-y-2.5"
+                className="rounded-xl border border-edge p-5 bg-[var(--glass-surface)] space-y-2.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                  <Archive className="h-4 w-4 text-zinc-400" />
+                <div className="flex items-center gap-2 text-ink font-semibold text-sm">
+                  <Archive className="h-4 w-4 text-ink-muted" />
                   <span>Streaming Client-Side ZIP Packaging</span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -426,8 +426,8 @@ export default function AboutPage() {
           {/* Section 4: Architectural Comparison Table (Information Gain for SEO/LLMs) */}
           <section className="space-y-4">
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-zinc-400" />
-              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+              <Layers className="h-4 w-4 text-ink-muted" />
+              <h2 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
                 Architectural Comparison: Squeeze vs. Legacy Solutions
               </h2>
             </div>
@@ -435,68 +435,68 @@ export default function AboutPage() {
               How Squeeze compares directly with cloud-based conversion utilities and heavy desktop software.
             </p>
 
-            <div className="overflow-x-auto rounded-xl border border-white/[0.08] bg-white/[0.02]">
+            <div className="overflow-x-auto rounded-xl border border-edge bg-[var(--glass-surface)]">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-white/[0.08] bg-white/[0.03] text-zinc-300 font-semibold">
+                  <tr className="border-b border-edge bg-surface-subtle text-ink-muted font-semibold">
                     <th className="p-3.5 sm:p-4">Key Criteria</th>
-                    <th className="p-3.5 sm:p-4 text-white font-bold">Squeeze (In-Browser)</th>
-                    <th className="p-3.5 sm:p-4 text-zinc-400 font-medium">Legacy Cloud Converters</th>
-                    <th className="p-3.5 sm:p-4 text-zinc-400 font-medium">Desktop Software</th>
+                    <th className="p-3.5 sm:p-4 text-ink font-bold">Squeeze (In-Browser)</th>
+                    <th className="p-3.5 sm:p-4 text-ink-muted font-medium">Legacy Cloud Converters</th>
+                    <th className="p-3.5 sm:p-4 text-ink-muted font-medium">Desktop Software</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.06] text-zinc-300">
+                <tbody className="divide-y divide-edge text-ink-muted">
                   <tr>
-                    <td className="p-3.5 sm:p-4 font-medium text-white">Server File Uploads</td>
-                    <td className="p-3.5 sm:p-4 text-emerald-400 font-medium flex items-center gap-1.5">
+                    <td className="p-3.5 sm:p-4 font-medium text-ink">Server File Uploads</td>
+                    <td className="p-3.5 sm:p-4 text-secondary font-medium flex items-center gap-1.5">
                       <CheckCircle2 className="h-4 w-4 shrink-0" /> Zero (100% Local)
                     </td>
-                    <td className="p-3.5 sm:p-4 text-zinc-400 flex items-center gap-1.5">
-                      <XCircle className="h-4 w-4 shrink-0 text-zinc-500" /> Mandatory Upload
+                    <td className="p-3.5 sm:p-4 text-ink-muted flex items-center gap-1.5">
+                      <XCircle className="h-4 w-4 shrink-0 text-ink-subtle" /> Mandatory Upload
                     </td>
-                    <td className="p-3.5 sm:p-4 text-zinc-300">Zero (Local)</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Zero (Local)</td>
                   </tr>
                   <tr>
-                    <td className="p-3.5 sm:p-4 font-medium text-white">Privacy Guarantee</td>
-                    <td className="p-3.5 sm:p-4 text-emerald-400 font-medium">Cryptographic / Zero-Trust</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-400">Cloud Storage Exposure</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-300">Local Only</td>
+                    <td className="p-3.5 sm:p-4 font-medium text-ink">Privacy Guarantee</td>
+                    <td className="p-3.5 sm:p-4 text-secondary font-medium">Cryptographic / Zero-Trust</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Cloud Storage Exposure</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Local Only</td>
                   </tr>
                   <tr>
-                    <td className="p-3.5 sm:p-4 font-medium text-white">Network Bandwidth Needed</td>
-                    <td className="p-3.5 sm:p-4 text-white font-medium">0 MB (Zero Transfer)</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-400">2x File Size (Upload + Download)</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-300">0 MB</td>
+                    <td className="p-3.5 sm:p-4 font-medium text-ink">Network Bandwidth Needed</td>
+                    <td className="p-3.5 sm:p-4 text-ink font-medium">0 MB (Zero Transfer)</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">2x File Size (Upload + Download)</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">0 MB</td>
                   </tr>
                   <tr>
-                    <td className="p-3.5 sm:p-4 font-medium text-white">Processing Latency</td>
-                    <td className="p-3.5 sm:p-4 text-white font-medium">Instant (Local CPU/GPU)</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-400">Upload Time + Queue Lag</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-300">Instant (Local)</td>
+                    <td className="p-3.5 sm:p-4 font-medium text-ink">Processing Latency</td>
+                    <td className="p-3.5 sm:p-4 text-ink font-medium">Instant (Local CPU/GPU)</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Upload Time + Queue Lag</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Instant (Local)</td>
                   </tr>
                   <tr>
-                    <td className="p-3.5 sm:p-4 font-medium text-white">Installation &amp; Setup</td>
-                    <td className="p-3.5 sm:p-4 text-white font-medium">Instant Web Access</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-300">Instant Web Access</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-400">Heavy GBs Download &amp; Install</td>
+                    <td className="p-3.5 sm:p-4 font-medium text-ink">Installation &amp; Setup</td>
+                    <td className="p-3.5 sm:p-4 text-ink font-medium">Instant Web Access</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Instant Web Access</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Heavy GBs Download &amp; Install</td>
                   </tr>
                   <tr>
-                    <td className="p-3.5 sm:p-4 font-medium text-white">Usage Limits &amp; Cost</td>
-                    <td className="p-3.5 sm:p-4 text-emerald-400 font-medium">100% Free / Unlimited</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-400">Daily Caps / Subscriptions</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-400">Costly Monthly Licenses</td>
+                    <td className="p-3.5 sm:p-4 font-medium text-ink">Usage Limits &amp; Cost</td>
+                    <td className="p-3.5 sm:p-4 text-secondary font-medium">100% Free / Unlimited</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Daily Caps / Subscriptions</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Costly Monthly Licenses</td>
                   </tr>
                   <tr>
-                    <td className="p-3.5 sm:p-4 font-medium text-white">Works Completely Offline</td>
-                    <td className="p-3.5 sm:p-4 text-emerald-400 font-medium">Yes (PWA &amp; Cache Ready)</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-400">No (Requires Connection)</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-300">Yes</td>
+                    <td className="p-3.5 sm:p-4 font-medium text-ink">Works Completely Offline</td>
+                    <td className="p-3.5 sm:p-4 text-secondary font-medium">Yes (PWA &amp; Cache Ready)</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">No (Requires Connection)</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Yes</td>
                   </tr>
                   <tr>
-                    <td className="p-3.5 sm:p-4 font-medium text-white">Open Source Code</td>
-                    <td className="p-3.5 sm:p-4 text-white font-medium">Yes (MIT License on GitHub)</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-400">Proprietary / Closed</td>
-                    <td className="p-3.5 sm:p-4 text-zinc-400">Proprietary / Closed</td>
+                    <td className="p-3.5 sm:p-4 font-medium text-ink">Open Source Code</td>
+                    <td className="p-3.5 sm:p-4 text-ink font-medium">Yes (MIT License on GitHub)</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Proprietary / Closed</td>
+                    <td className="p-3.5 sm:p-4 text-ink-muted">Proprietary / Closed</td>
                   </tr>
                 </tbody>
               </table>
@@ -506,8 +506,8 @@ export default function AboutPage() {
           {/* Section 5: The Squeeze Ecosystem (Connecting Everything We Built) */}
           <section className="space-y-6">
             <div className="flex items-center gap-2">
-              <Code2 className="h-4 w-4 text-zinc-400" />
-              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+              <Code2 className="h-4 w-4 text-ink-muted" />
+              <h2 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
                 The Squeeze Ecosystem
               </h2>
             </div>
@@ -519,15 +519,15 @@ export default function AboutPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Link
                 href="/"
-                className="group rounded-xl border border-white/[0.08] p-5 bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/[0.14] transition space-y-2"
+                className="group rounded-xl border border-edge p-5 bg-[var(--glass-surface)] hover:bg-surface-hover hover:border-edge-strong transition space-y-2"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <div className="flex items-center justify-between text-white font-semibold text-sm">
+                <div className="flex items-center justify-between text-ink font-semibold text-sm">
                   <div className="flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-zinc-400 group-hover:text-white transition-colors" />
+                    <Zap className="h-4 w-4 text-ink-muted group-hover:text-ink transition-colors" />
                     <span>In-Browser Converter &amp; Batch Dock</span>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-zinc-500 group-hover:text-white group-hover:translate-x-0.5 transition" />
+                  <ArrowRight className="h-4 w-4 text-ink-subtle group-hover:text-ink group-hover:translate-x-0.5 transition" />
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   Drag-and-drop batch image converter supporting PNG, JPG, WebP, SVG, and ICO with real-time
@@ -536,34 +536,33 @@ export default function AboutPage() {
               </Link>
 
               <Link
-                href="/developers"
-                className="group rounded-xl border border-white/[0.08] p-5 bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/[0.14] transition space-y-2"
+                href="/security"
+                className="group rounded-xl border border-edge p-5 bg-[var(--glass-surface)] hover:bg-surface-hover hover:border-edge-strong transition space-y-2"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <div className="flex items-center justify-between text-white font-semibold text-sm">
+                <div className="flex items-center justify-between text-ink font-semibold text-sm">
                   <div className="flex items-center gap-2">
-                    <Code2 className="h-4 w-4 text-zinc-400 group-hover:text-white transition-colors" />
-                    <span>Developer Hub &amp; API Sandbox</span>
+                    <ShieldCheck className="h-4 w-4 text-ink-muted group-hover:text-ink transition-colors" />
+                    <span>Security &amp; Zero-Upload Guarantee</span>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-zinc-500 group-hover:text-white group-hover:translate-x-0.5 transition" />
+                  <ArrowRight className="h-4 w-4 text-ink-subtle group-hover:text-ink group-hover:translate-x-0.5 transition" />
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Client-side Web Worker SDK and headless REST API specifications. Generate instant sandbox keys,
-                  test multipart endpoints, and copy ready-to-run snippets in TypeScript, Python, cURL, and Go.
+                  Review our client-side privacy architecture, EXIF metadata sanitization, and zero-server-transmission verification.
                 </p>
               </Link>
 
               <Link
                 href="/learn"
-                className="group rounded-xl border border-white/[0.08] p-5 bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/[0.14] transition space-y-2"
+                className="group rounded-xl border border-edge p-5 bg-[var(--glass-surface)] hover:bg-surface-hover hover:border-edge-strong transition space-y-2"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <div className="flex items-center justify-between text-white font-semibold text-sm">
+                <div className="flex items-center justify-between text-ink font-semibold text-sm">
                   <div className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-zinc-400 group-hover:text-white transition-colors" />
+                    <BookOpen className="h-4 w-4 text-ink-muted group-hover:text-ink transition-colors" />
                     <span>Engineering Knowledge Base (28+ Guides)</span>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-zinc-500 group-hover:text-white group-hover:translate-x-0.5 transition" />
+                  <ArrowRight className="h-4 w-4 text-ink-subtle group-hover:text-ink group-hover:translate-x-0.5 transition" />
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   Comprehensive educational guides exploring image compression algorithms, WebP vs AVIF,
@@ -575,15 +574,15 @@ export default function AboutPage() {
                 href="https://github.com/taoqeersarwerco-arch/Squeeze"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group rounded-xl border border-white/[0.08] p-5 bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/[0.14] transition space-y-2"
+                className="group rounded-xl border border-edge p-5 bg-[var(--glass-surface)] hover:bg-surface-hover hover:border-edge-strong transition space-y-2"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <div className="flex items-center justify-between text-white font-semibold text-sm">
+                <div className="flex items-center justify-between text-ink font-semibold text-sm">
                   <div className="flex items-center gap-2">
-                    <GithubIcon className="h-4 w-4 text-zinc-400 group-hover:text-white transition-colors" />
+                    <GithubIcon className="h-4 w-4 text-ink-muted group-hover:text-ink transition-colors" />
                     <span>Open-Source Repository on GitHub</span>
                   </div>
-                  <ExternalLink className="h-4 w-4 text-zinc-500 group-hover:text-white group-hover:translate-x-0.5 transition" />
+                  <ExternalLink className="h-4 w-4 text-ink-subtle group-hover:text-ink group-hover:translate-x-0.5 transition" />
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   Review the code, audit the Web Worker implementation, report issues, and contribute
@@ -596,8 +595,8 @@ export default function AboutPage() {
           {/* Section 6: Supported Formats Matrix - Subtle Monochromatic Badges */}
           <section className="space-y-4">
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-zinc-400" />
-              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+              <Layers className="h-4 w-4 text-ink-muted" />
+              <h2 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
                 Supported Image Formats &amp; Capabilities
               </h2>
             </div>
@@ -607,91 +606,91 @@ export default function AboutPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
               <div
-                className="rounded-xl border border-white/[0.06] p-4 bg-white/[0.02] space-y-1.5"
+                className="rounded-xl border border-edge p-4 bg-[var(--glass-surface)] space-y-1.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white text-sm">PNG</span>
-                  <span className="text-[10px] uppercase font-semibold text-zinc-300 bg-white/[0.04] border border-white/[0.08] px-2 py-0.5 rounded">
+                  <span className="font-bold text-ink text-sm">PNG</span>
+                  <span className="text-[10px] uppercase font-semibold text-ink-muted bg-surface-raised border border-edge px-2 py-0.5 rounded">
                     Lossless
                   </span>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   Preserves pristine 8-bit alpha transparency and pixel-perfect edges. Ideal for logos, UI icons, and technical diagrams.
                 </p>
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.06] p-4 bg-white/[0.02] space-y-1.5"
+                className="rounded-xl border border-edge p-4 bg-[var(--glass-surface)] space-y-1.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white text-sm">JPG / JPEG</span>
-                  <span className="text-[10px] uppercase font-semibold text-zinc-300 bg-white/[0.04] border border-white/[0.08] px-2 py-0.5 rounded">
+                  <span className="font-bold text-ink text-sm">JPG / JPEG</span>
+                  <span className="text-[10px] uppercase font-semibold text-ink-muted bg-surface-raised border border-edge px-2 py-0.5 rounded">
                     Lossy
                   </span>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   Discrete cosine transform (DCT) quantization optimized for photographs and complex scenery with zero alpha overhead.
                 </p>
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.06] p-4 bg-white/[0.02] space-y-1.5"
+                className="rounded-xl border border-edge p-4 bg-[var(--glass-surface)] space-y-1.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white text-sm">WebP</span>
-                  <span className="text-[10px] uppercase font-semibold text-zinc-300 bg-white/[0.04] border border-white/[0.08] px-2 py-0.5 rounded">
+                  <span className="font-bold text-ink text-sm">WebP</span>
+                  <span className="text-[10px] uppercase font-semibold text-ink-muted bg-surface-raised border border-edge px-2 py-0.5 rounded">
                     Modern Web
                   </span>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   Modern web standard delivering 25–34% smaller file sizes than PNG/JPEG while supporting full alpha transparency.
                 </p>
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.06] p-4 bg-white/[0.02] space-y-1.5"
+                className="rounded-xl border border-edge p-4 bg-[var(--glass-surface)] space-y-1.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white text-sm">SVG</span>
-                  <span className="text-[10px] uppercase font-semibold text-zinc-300 bg-white/[0.04] border border-white/[0.08] px-2 py-0.5 rounded">
+                  <span className="font-bold text-ink text-sm">SVG</span>
+                  <span className="text-[10px] uppercase font-semibold text-ink-muted bg-surface-raised border border-edge px-2 py-0.5 rounded">
                     Vector
                   </span>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   Infinitely scalable XML vector path geometries. Traced cleanly from raster bitmaps without pixelation on Retina displays.
                 </p>
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.06] p-4 bg-white/[0.02] space-y-1.5"
+                className="rounded-xl border border-edge p-4 bg-[var(--glass-surface)] space-y-1.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white text-sm">ICO</span>
-                  <span className="text-[10px] uppercase font-semibold text-zinc-300 bg-white/[0.04] border border-white/[0.08] px-2 py-0.5 rounded">
+                  <span className="font-bold text-ink text-sm">ICO</span>
+                  <span className="text-[10px] uppercase font-semibold text-ink-muted bg-surface-raised border border-edge px-2 py-0.5 rounded">
                     Favicon
                   </span>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   Multi-resolution binary Windows favicon bundles containing 16px, 32px, 48px, 64px, and 128px icon frames.
                 </p>
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.06] p-4 bg-white/[0.02] space-y-1.5"
+                className="rounded-xl border border-edge p-4 bg-[var(--glass-surface)] space-y-1.5"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white text-sm">ZIP</span>
-                  <span className="text-[10px] uppercase font-semibold text-zinc-300 bg-white/[0.04] border border-white/[0.08] px-2 py-0.5 rounded">
+                  <span className="font-bold text-ink text-sm">ZIP</span>
+                  <span className="text-[10px] uppercase font-semibold text-ink-muted bg-surface-raised border border-edge px-2 py-0.5 rounded">
                     Archive
                   </span>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   Fast in-browser archive generator allowing you to download dozens of converted assets in a single bundle.
                 </p>
               </div>
@@ -701,18 +700,18 @@ export default function AboutPage() {
           {/* Section 7: Frequently Asked Questions (FAQ Section) */}
           <section className="space-y-5">
             <div className="flex items-center gap-2">
-              <HelpCircle className="h-4 w-4 text-zinc-400" />
-              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+              <HelpCircle className="h-4 w-4 text-ink-muted" />
+              <h2 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
                 Frequently Asked Questions
               </h2>
             </div>
 
             <div className="space-y-3.5">
               <div
-                className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-2"
+                className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-2"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <h3 className="font-semibold text-white text-sm">
+                <h3 className="font-semibold text-ink text-sm">
                   How does Squeeze convert images without uploading them?
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -724,10 +723,10 @@ export default function AboutPage() {
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-2"
+                className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-2"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <h3 className="font-semibold text-white text-sm">
+                <h3 className="font-semibold text-ink text-sm">
                   Is Squeeze truly safe for sensitive, financial, or legal documents?
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -739,10 +738,10 @@ export default function AboutPage() {
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-2"
+                className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-2"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <h3 className="font-semibold text-white text-sm">
+                <h3 className="font-semibold text-ink text-sm">
                   Why is Squeeze completely free without paywalls or file size restrictions?
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -754,10 +753,10 @@ export default function AboutPage() {
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-2"
+                className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-2"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <h3 className="font-semibold text-white text-sm">
+                <h3 className="font-semibold text-ink text-sm">
                   Can Squeeze work completely offline?
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -768,10 +767,10 @@ export default function AboutPage() {
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-2"
+                className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-2"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <h3 className="font-semibold text-white text-sm">
+                <h3 className="font-semibold text-ink text-sm">
                   How does Squeeze achieve high compression ratios without noticeable degradation?
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -783,19 +782,23 @@ export default function AboutPage() {
               </div>
 
               <div
-                className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-2"
+                className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-2"
                 style={{ boxShadow: 'var(--glass-inset)' }}
               >
-                <h3 className="font-semibold text-white text-sm">
-                  How can developers integrate Squeeze into their own projects?
+                <h3 className="font-semibold text-ink text-sm">
+                  Can I use Squeeze on my own projects or offline?
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Developers can integrate our client-side Web Worker architecture into any React, Vue,
-                  or vanilla web app, or connect to our headless Cloud REST API for server workflows. Visit our{' '}
-                  <Link href="/developers" className="text-white underline underline-offset-2 hover:text-zinc-300">
-                    Developer Hub
-                  </Link>{' '}
-                  for typed TypeScript definitions, API sandboxes, and copyable snippets.
+                  Yes. Squeeze is MIT-licensed open-source software and publishes its core utilities via the{' '}
+                  <a
+                    href="https://www.npmjs.com/package/trysqueeze"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary underline underline-offset-2 hover:text-primary-hover"
+                  >
+                    trysqueeze
+                  </a>{' '}
+                  npm package and GitHub repository for transparent auditing and reuse.
                 </p>
               </div>
             </div>
@@ -803,10 +806,10 @@ export default function AboutPage() {
 
           {/* Section 8: Final Call to Action */}
           <section
-            className="rounded-xl border border-white/[0.08] bg-gradient-to-b from-white/[0.03] to-white/[0.01] p-6 sm:p-8 text-center space-y-4"
+            className="rounded-xl border border-edge bg-[var(--glass-surface)] p-6 sm:p-8 text-center space-y-4"
             style={{ boxShadow: 'var(--glass-inset)' }}
           >
-            <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
+            <h2 className="text-lg sm:text-xl font-bold text-ink tracking-tight">
               Ready to Experience Zero-Upload Image Processing?
             </h2>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-xl mx-auto leading-relaxed">
@@ -815,21 +818,14 @@ export default function AboutPage() {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-zinc-950 font-medium text-xs hover:bg-zinc-200 transition shadow-lg shadow-white/5"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-medium text-xs hover:bg-primary-hover transition shadow-lg shadow-sm"
               >
                 <Zap className="h-4 w-4" />
                 <span>Start Converting Images</span>
               </Link>
               <Link
-                href="/developers"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.03] text-zinc-200 font-medium text-xs hover:bg-white/[0.08] hover:text-white transition"
-              >
-                <Code2 className="h-4 w-4" />
-                <span>Developer Hub &amp; API</span>
-              </Link>
-              <Link
                 href="/learn"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.03] text-zinc-200 font-medium text-xs hover:bg-white/[0.08] hover:text-white transition"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-edge bg-surface-subtle text-ink font-medium text-xs hover:bg-surface-hover hover:text-ink transition"
               >
                 <BookOpen className="h-4 w-4" />
                 <span>Learn Hub (28 Guides)</span>

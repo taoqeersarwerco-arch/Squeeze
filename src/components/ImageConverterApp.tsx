@@ -262,7 +262,7 @@ export function ImageConverterApp({
   const hasItems = items.length > 0;
 
   return (
-    <div className="relative min-h-[100dvh] flex flex-col bg-transparent text-zinc-100 overflow-x-hidden">
+    <div className="relative min-h-[100dvh] flex flex-col bg-transparent text-ink overflow-x-hidden">
       {/* Navbar */}
       <Navbar onOpenSettings={() => setIsSettingsOpen(true)} />
 
@@ -270,11 +270,11 @@ export function ImageConverterApp({
         <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-8 sm:pt-14 space-y-8">
           {/* Hero Header */}
           <div className="text-center max-w-2xl mx-auto pt-4 pb-2">
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight leading-[1.15] text-white">
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight leading-[1.15] text-ink">
               {pageTitle || 'Convert and Compress Images'}
             </h1>
 
-            <p className="mt-4 text-[15px] text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed">
+            <p className="mt-4 text-[15px] text-ink-muted max-w-lg mx-auto leading-relaxed">
               {pageSubtitle ||
                 'Private, instant, and runs entirely in your browser. Supports JPG, PNG, WebP, SVG, and ICO.'}
             </p>
@@ -283,21 +283,21 @@ export function ImageConverterApp({
           {/* Quick Format Selector OR Dedicated Pair Route Badge */}
           {initialTargetFormat ? (
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3.5 py-1.5 text-zinc-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                Target output: <strong className="font-semibold text-white uppercase">{settings.targetFormat}</strong>
+              <span className="inline-flex items-center gap-2 rounded-full border border-edge bg-[var(--glass-surface)] px-3.5 py-1.5 text-ink-muted shadow-xs">
+                <span className="h-2 w-2 rounded-full bg-secondary" />
+                Target output: <strong className="font-semibold text-ink uppercase">{settings.targetFormat}</strong>
               </span>
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.02] px-3.5 py-1.5 text-zinc-400 hover:text-white hover:border-white/[0.14] transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-[var(--glass-surface)] px-3.5 py-1.5 text-ink-muted hover:text-ink hover:border-edge-strong transition cursor-pointer"
               >
-                <span>Tune Quality & Settings</span>
+                <span>Tune Quality &amp; Settings</span>
               </button>
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-              <span className="text-[11px] font-medium text-zinc-500 mr-1 hidden sm:inline">
+              <span className="text-[11px] font-medium text-ink-subtle mr-1 hidden sm:inline">
                 Convert to:
               </span>
               {Object.values(FORMATS).map((fmt) => {
@@ -318,8 +318,8 @@ export function ImageConverterApp({
                     }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase transition cursor-pointer border ${
                       isSelected
-                        ? 'border-white/25 bg-white text-zinc-900 shadow-md'
-                        : 'border-white/[0.08] bg-white/[0.02] text-zinc-400 hover:text-white hover:bg-white/[0.06] hover:border-white/[0.14]'
+                        ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                        : 'border-edge bg-[var(--glass-surface)] text-ink-muted hover:text-ink hover:bg-surface-hover hover:border-edge-strong'
                     }`}
                   >
                     {fmt.id}
@@ -343,9 +343,9 @@ export function ImageConverterApp({
             if (!isCustom) return null;
 
             return (
-              <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl border border-white/[0.08] bg-white/[0.03] backdrop-blur-md text-xs">
-                <div className="flex items-center gap-2 text-zinc-300">
-                  <span className="flex h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+              <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl border border-edge bg-[var(--glass-surface)] backdrop-blur-md text-xs">
+                <div className="flex items-center gap-2 text-ink-muted">
+                  <span className="flex h-2 w-2 rounded-full bg-warning animate-pulse" />
                   <span>
                     Custom settings active: {settings.goal === 'quality' ? 'Quality-first' : `${settings.targetRatio}x compression`}
                     {settings.maxEdge > 0 && ` • Max ${settings.maxEdge}px`}
@@ -355,14 +355,14 @@ export function ImageConverterApp({
                   <button
                     type="button"
                     onClick={() => setIsSettingsOpen(true)}
-                    className="text-zinc-400 hover:text-white transition cursor-pointer underline underline-offset-2"
+                    className="text-primary hover:text-primary-hover transition cursor-pointer underline underline-offset-2 font-medium"
                   >
                     Edit
                   </button>
                   <button
                     type="button"
                     onClick={handleResetDefaults}
-                    className="text-zinc-500 hover:text-zinc-300 transition cursor-pointer"
+                    className="text-ink-subtle hover:text-ink transition cursor-pointer"
                   >
                     Reset
                   </button>

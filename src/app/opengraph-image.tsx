@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { THEME_TOKENS } from '@/lib/theme';
 
 export const alt = 'Squeeze - Free In-Browser Image Converter & Compressor';
 export const size = {
@@ -8,6 +9,8 @@ export const size = {
 export const contentType = 'image/png';
 
 export default async function Image() {
+  const palette = THEME_TOKENS.light;
+
   return new ImageResponse(
     (
       <div
@@ -18,10 +21,10 @@ export default async function Image() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#08090B',
+          backgroundColor: palette.background,
           backgroundImage:
-            'radial-gradient(circle at 50% 20%, rgba(59, 130, 246, 0.15), transparent 60%), radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.10), transparent 50%)',
-          color: '#FFFFFF',
+            'radial-gradient(circle at 50% 20%, rgba(37, 78, 219, 0.12), transparent 60%), radial-gradient(circle at 80% 80%, rgba(15, 118, 110, 0.10), transparent 50%)',
+          color: palette.ink,
           fontFamily: 'sans-serif',
           padding: '60px',
           boxSizing: 'border-box',
@@ -33,7 +36,7 @@ export default async function Image() {
           style={{
             position: 'absolute',
             inset: '24px',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
+            border: '1px solid rgba(20, 23, 31, 0.12)',
             borderRadius: '24px',
             display: 'flex',
           }}
@@ -47,8 +50,8 @@ export default async function Image() {
             gap: '12px',
             padding: '8px 20px',
             borderRadius: '999px',
-            backgroundColor: 'rgba(255, 255, 255, 0.05)',
-            border: '1px solid rgba(255, 255, 255, 0.10)',
+            backgroundColor: 'rgba(15, 118, 110, 0.10)',
+            border: '1px solid rgba(15, 118, 110, 0.24)',
             marginBottom: '28px',
           }}
         >
@@ -57,10 +60,10 @@ export default async function Image() {
               width: '10px',
               height: '10px',
               borderRadius: '50%',
-              backgroundColor: '#10B981',
+              backgroundColor: palette.secondary,
             }}
           />
-          <span style={{ fontSize: '18px', fontWeight: 600, color: '#E4E4E7' }}>
+          <span style={{ fontSize: '18px', fontWeight: 600, color: palette.secondary }}>
             100% In-Browser • Zero-Upload Privacy
           </span>
         </div>
@@ -74,24 +77,24 @@ export default async function Image() {
             letterSpacing: '-0.03em',
             lineHeight: 1.1,
             marginBottom: '20px',
-            color: '#FFFFFF',
+            color: palette.ink,
           }}
         >
-          Squeeze ⚡
+          Squeeze
         </div>
 
         {/* Subtitle */}
         <div
           style={{
             fontSize: '28px',
-            color: '#A1A1AA',
+            color: palette.inkMuted,
             textAlign: 'center',
             maxWidth: '900px',
             lineHeight: 1.4,
             marginBottom: '40px',
           }}
         >
-          Convert & Compress JPG, PNG, WebP, SVG, and ICO instantly on your device.
+          Convert &amp; Compress JPG, PNG, WebP, SVG, and ICO instantly on your device.
         </div>
 
         {/* Supported Format Pills */}
@@ -107,11 +110,11 @@ export default async function Image() {
               style={{
                 padding: '8px 20px',
                 borderRadius: '12px',
-                backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
+                backgroundColor: palette.surface,
+                border: '1px solid rgba(20, 23, 31, 0.12)',
                 fontSize: '18px',
                 fontWeight: 700,
-                color: '#E4E4E7',
+                color: palette.primary,
               }}
             >
               {fmt}

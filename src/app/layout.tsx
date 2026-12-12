@@ -1,22 +1,28 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
-import { Geist, Geist_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 import { LiquidBackground } from '@/components/LiquidBackground';
+import { ThemeProvider } from '@/components/ThemeProvider';
+import { DEFAULT_THEME_MODE, THEME_STORAGE_KEY, THEME_TOKENS } from '@/lib/theme';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
+const inter = localFont({
+  src: './fonts/inter-var.woff2',
+  variable: '--font-inter',
+  weight: '100 900',
+  display: 'swap',
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
+const jetbrainsMono = localFont({
+  src: './fonts/jetbrains-mono-var.woff2',
+  variable: '--font-jetbrains-mono',
+  weight: '100 800',
+  display: 'swap',
 });
 
 export const viewport: Viewport = {
-  themeColor: '#08090B',
+  themeColor: THEME_TOKENS.light.background,
   width: 'device-width',
   initialScale: 1,
 };
@@ -74,6 +80,19 @@ export const metadata: Metadata = {
   },
 };
 
+const themeInitScript = `
+(function() {
+  try {
+    var stored = localStorage.getItem('${THEME_STORAGE_KEY}');
+    var mode = (stored === 'dark' || stored === 'light') ? stored : '${DEFAULT_THEME_MODE}';
+    var root = document.documentElement;
+    root.dataset.theme = mode;
+    if (mode === 'dark') root.classList.add('dark');
+    else root.classList.remove('dark');
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: {
@@ -84,9 +103,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-theme={DEFAULT_THEME_MODE}
+      suppressHydrationWarning
+      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="relative min-h-full flex flex-col font-sans bg-[#08090B] text-zinc-100 overflow-x-hidden">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="relative min-h-full flex flex-col font-sans bg-background text-ink overflow-x-hidden">
         {adClientId && (
           <Script
             id="adsbygoogle-init"
@@ -96,8 +120,10 @@ export default function RootLayout({
             strategy="lazyOnload"
           />
         )}
-        <LiquidBackground />
-        {children}
+        <ThemeProvider>
+          <LiquidBackground />
+          {children}
+        </ThemeProvider>
         <Analytics />
       </body>
     </html>

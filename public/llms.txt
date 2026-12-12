@@ -18,7 +18,6 @@ Platform: Modern Web Browsers (Chrome, Firefox, Safari, Edge)
 - [Compress JPG](https://www.trysqueeze.online/compress/jpg): Reduces JPEG byte weight via perceptual SSIM (Structural Similarity Index Measure) quality protection.
 - [Compress PNG](https://www.trysqueeze.online/compress/png): Optimizes PNG image weight without introducing edge distortion or color banding.
 - [Compress WebP](https://www.trysqueeze.online/compress/webp): Maximizes WebP compression for high-performance Core Web Vitals and LCP speed.
-- [Developer Hub & API Sandbox](https://www.trysqueeze.online/developers): Programmatic Web Worker SDK, Headless Cloud REST API, interactive in-browser request tester, multi-language code snippets (cURL, TS, Python, Go, Rust), and instant sandbox keys.
 
 ## Educational Guides & Format Engineering
 - [What is PNG?](https://www.trysqueeze.online/learn/what-is-png): Anatomy, chunks (IHDR/IDAT), 8-bit alpha transparency, and Deflate LZ77 compression math.

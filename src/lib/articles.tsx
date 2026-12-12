@@ -37,12 +37,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['what is png', 'png file format', 'png alpha transparency', 'png deflate compression', 'png vs webp'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • PNG Definition</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Portable Network Graphics (PNG)</strong> is a lossless raster image format engineered with Deflate compression, supporting indexed color, 24-bit truecolor, and 8-bit alpha channel transparency (256 levels of opacity). Standardized by the W3C under RFC 2083, PNG preserves exact pixel-by-pixel fidelity, making it the industry standard for UI graphics, logos, screenshots, and visual assets requiring crisp edges without compression artifacts.
           </p>
         </div>
@@ -148,12 +148,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['what is jpeg', 'how jpeg compression works', 'discrete cosine transform', 'chroma subsampling', 'jpeg artifacts'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • JPEG Definition</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Joint Photographic Experts Group (JPEG/JPG)</strong> is a standardized lossy raster image compression format created in 1992 (ISO/IEC 10918-1). JPEG compresses photographic images by converting RGB data into luminance and chrominance (YCbCr), subsampling human-insensitive color details (typically 4:2:0), and applying the Discrete Cosine Transform (DCT) to discard imperceptible high-frequency visual frequencies, shrinking file size by 80–90%.
           </p>
         </div>
@@ -244,12 +244,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['what is webp', 'webp compression', 'webp vs jpeg', 'webp vs png', 'google webp format'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • WebP Definition</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>WebP</strong> is a modern open image container developed by Google based on the VP8 video keyframe encoding system. It supports both lossy compression (averaging 25–34% smaller than comparable JPEGs) and lossless compression (26% smaller than PNGs), while providing full 8-bit alpha channel transparency across both modes. With 98.4%+ global browser compatibility, WebP is the recommended standard for web performance.
           </p>
         </div>
@@ -321,12 +321,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['what is svg', 'svg vector graphics', 'svg xml format', 'raster vs vector', 'convert png to svg'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • SVG Definition</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Scalable Vector Graphics (SVG)</strong> is an XML-based vector graphics file format defined by the W3C. Instead of saving a grid of fixed color pixels, an SVG describes geometric primitives—such as lines, paths, Bézier curves, polygons, and text—using mathematical coordinates. This allows SVGs to scale infinitely to any resolution or screen density without pixelation, while remaining scriptable and stylable via CSS.
           </p>
         </div>
@@ -394,12 +394,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['what is ico', 'favicon ico format', 'multi-resolution icon', 'create favicon ico', 'windows ico structure'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • ICO Definition</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>The ICO format</strong> is a binary container file structure created by Microsoft for Windows desktop icons and universally adopted by web browsers for site favicons. Unlike standard raster formats, a single <code>.ico</code> file stores a multi-resolution image directory containing multiple discrete bitmap or PNG frames (such as 16&times;16, 32&times;32, 48&times;48, and 256&times;256 pixels) allowing operating systems and browser tabs to select the exact pixel resolution without runtime scaling artifacts.
           </p>
         </div>
@@ -458,12 +458,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['why websites reject image formats', 'unsupported file type error', 'decompression bomb image', 'allowed image file types'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Format Gatekeeping</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             Websites enforce strict image format whitelists (such as PNG and JPEG only) primarily to mitigate security vulnerabilities (like XML-based XSS attacks in SVGs), protect servers against memory-exhaustion &quot;decompression bombs&quot;, eliminate expensive server-side transcoding latency, and control petabyte-scale CDN bandwidth storage costs.
           </p>
         </div>
@@ -517,12 +517,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['shopify image format', 'amazon product image requirements', 'ecommerce image optimization', 'best image format for shopify'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • E-Commerce Image Standards</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             Leading e-commerce platforms like Shopify and Amazon mandate WebP and highly optimized JPEGs because page load speed directly governs checkout conversion rates. A 100ms latency increase drops retail conversions by up to 1%. WebP reduces product catalog payload sizes by 30% while preserving microscopic fabric textures and color vibrancy required for zoomable product galleries.
           </p>
         </div>
@@ -570,12 +570,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['wordpress svg upload error', 'why wordpress blocks svg', 'svg security risks', 'svg xss attack', 'convert svg to png'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • WordPress SVG Security</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             WordPress and mainstream content management systems block native SVG uploads by default because SVGs are executable XML text documents rather than static pixel rasters. An untrusted SVG can harbor embedded <code>&lt;script&gt;</code> tags executing stored Cross-Site Scripting (XSS) attacks or XML External Entity (XXE) injections that expose server configuration files and compromise administrator sessions.
           </p>
         </div>
@@ -616,12 +616,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['why use favicon ico', 'google search favicon requirements', 'favicon ico vs png', 'blurry favicon fix'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Favicon Standards</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             Modern web browsers and search engine crawlers like Googlebot automatically query <code>/favicon.ico</code> at the web root before parsing HTML metadata. If a website only provides a single large PNG icon, Google Search often defaults to a generic gray globe icon, while browsers are forced to downscale high-resolution pixels to 16&times;16 in real time, causing visible antialiasing blur and color smearing in browser tabs.
           </p>
         </div>
@@ -667,12 +667,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['why discord compresses images', 'stop image compression discord', 'twitter photo compression', 'slack image quality blur'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Social Media Compression</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             Social messaging and social media platforms like Discord, Slack, and X (Twitter) handle hundreds of millions of media uploads every day. To limit petabyte-scale CDN bandwidth costs and optimize mobile data usage, their ingestion pipelines run aggressive lossy MozJPEG and WebP re-encoding passes that automatically downscale dimensions exceeding 2048px, discard high-frequency detail, and strip color profiles.
           </p>
         </div>
@@ -719,12 +719,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['lossless vs lossy compression', 'lossless image conversion', 'lossy compression artifacts', 'difference between lossy and lossless'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Compression Types</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Lossless compression</strong> reduces file weight by eliminating mathematical and statistical redundancy without altering a single pixel value (e.g., PNG, Lossless WebP). <strong>Lossy compression</strong> permanently discards high-frequency visual details that fall below human visual thresholds (e.g., JPEG, Lossy WebP), reducing file weight by 70% to 90% while maintaining perceived visual equivalence.
           </p>
         </div>
@@ -820,12 +820,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['what is ssim', 'structural similarity index measure', 'measure image compression quality', 'ssim vs psnr'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • SSIM Metric</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Structural Similarity Index Measure (SSIM)</strong> is an objective perceptual image quality assessment algorithm developed by Zhou Wang et al. (IEEE 2004). Unlike legacy metrics like Mean Squared Error (MSE) or Peak Signal-to-Noise Ratio (PSNR) that measure raw pixel variance, SSIM models the Human Visual System (HVS) by comparing luminance, contrast, and structural texture correlation across local 8&times;8 pixel windows, scoring quality from 0.0 to 1.0.
           </p>
         </div>
@@ -925,12 +925,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['raster vs vector graphics', 'difference between raster and vector', 'convert raster to vector', 'when to use vector graphics'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Raster vs. Vector</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Raster graphics</strong> (JPEG, PNG, WebP) map visual imagery onto fixed two-dimensional grids of colored pixels, excelling at capturing photographic textures, complex gradients, and real-world lighting. <strong>Vector graphics</strong> (SVG) define imagery through mathematical formulas, Bézier curves, and geometric coordinate primitives, enabling infinite resolution-independent scalability without file size penalties.
           </p>
         </div>
@@ -988,12 +988,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['png to jpg black background fix', 'image alpha channel transparency', 'matte color image conversion', 'fix transparent jpg background'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Transparency &amp; Matte</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             Converting transparent PNG files to JPEG creates a black background because JPEG is a 24-bit RGB format that completely lacks a fourth 8-bit alpha transparency channel. When an encoder encounters transparent pixels with zero alpha, uncomposited RGB color buffers default to binary zeroes (RGB 0, 0, 0), rendering as solid pitch-black unless a background matte color (such as pure white #FFFFFF) is composited first.
           </p>
         </div>
@@ -1061,12 +1061,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['exif data privacy risks', 'remove exif data from photos', 'strip image metadata online', 'what is exif metadata'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • EXIF Privacy</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>EXIF metadata</strong> (Exchangeable Image File Format) is an embedded technical specification inside digital photos that automatically records high-precision GPS coordinates, capture timestamps, camera serial numbers, and device models. Uploading raw photos to unverified online converters risks leaking residential addresses and identities. Squeeze strips all EXIF metadata in-browser during HTML5 canvas rasterization with zero server transmission.
           </p>
         </div>
@@ -1124,12 +1124,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['core web vitals image optimization', 'improve lcp with webp', 'reduce largest contentful paint', 'google ranking speed signals'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Core Web Vitals &amp; LCP</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Largest Contentful Paint (LCP)</strong> is a core Google search ranking metric measuring how quickly the largest visible element renders in the viewport. On 85% of websites, the LCP element is a hero photograph. Replacing unoptimized 1.5MB JPEGs with 250KB WebP images directly slashes LCP load durations below Google&apos;s 2.5-second &quot;Good&quot; threshold, lifting organic search rankings.
           </p>
         </div>
@@ -1190,12 +1190,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['how browser image conversion works', 'web worker image processing', 'offscreencanvas nextjs', 'client side image engine'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • In-Browser Architecture</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             Modern browsers can convert and compress images locally without server uploads by utilizing <strong>OffscreenCanvas</strong> and multi-threaded <strong>Web Workers</strong>. Web Workers execute heavy pixel calculations and SSIM algorithms asynchronously in background threads, keeping the browser UI completely responsive (60fps) while processing multi-file batch queues in device RAM.
           </p>
         </div>
@@ -1229,7 +1229,7 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
         <h2>Experience In-Browser Speed</h2>
         <ul>
           <li><Link href="/">Launch Squeeze In-Browser Converter</Link> and test batch processing.</li>
-          <li><Link href="/developers">View Squeeze Developer API &amp; SDK Architecture</Link>.</li>
+          <li><Link href="/">Launch Squeeze In-Browser Studio</Link> and test batch processing.</li>
         </ul>
 
         <h2>Authoritative References</h2>
@@ -1256,12 +1256,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['client side vs cloud image converter', 'safe private image converter', 'no upload image compressor', 'gdpr compliant image tool'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Security Comparison</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             Cloud-based image converters store uploaded files on remote servers, introducing security vulnerabilities like unauthorized data retention, third-party AI scraping, and exposure of confidential receipts or identity documents. <strong>Client-side converters</strong> like Squeeze execute entirely inside browser memory using Web Workers, ensuring 0 bytes ever leave your device.
           </p>
         </div>
@@ -1309,12 +1309,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['html picture tag webp fallback', 'responsive images srcset guide', 'deliver modern image formats html', 'nextjs image optimization'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Responsive Delivery</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             The HTML <code>&lt;picture&gt;</code> element and <code>srcset</code> attribute enable web browsers to negotiate image formats and resolutions automatically. By combining <code>&lt;source type=&quot;image/webp&quot;&gt;</code> with a fallback <code>&lt;img&gt;</code> pointing to JPEG or PNG, web developers can deliver next-gen lightweight formats to modern browsers while maintaining 100% backward compatibility for legacy clients.
           </p>
         </div>
@@ -1323,7 +1323,7 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
         <p>
           Here is the standard production pattern for delivering modern WebP imagery with universal JPEG fallbacks:
         </p>
-        <pre className="p-4 rounded-xl bg-black/40 border border-white/10 text-xs font-mono text-zinc-300 overflow-x-auto my-4">
+        <pre className="p-4 rounded-xl bg-surface-code border border-edge text-xs font-mono text-zinc-200 overflow-x-auto my-4">
 {`<picture>
   <!-- Modern browser: WebP -->
   <source srcset="/images/hero.webp" type="image/webp" />
@@ -1342,7 +1342,7 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
         <p>
           For mobile responsive design, combine format negotiation with width descriptors (<code>w</code>) and the <code>sizes</code> attribute:
         </p>
-        <pre className="p-4 rounded-xl bg-black/40 border border-white/10 text-xs font-mono text-zinc-300 overflow-x-auto my-4">
+        <pre className="p-4 rounded-xl bg-surface-code border border-edge text-xs font-mono text-zinc-200 overflow-x-auto my-4">
 {`<img
   srcset="/hero-400.webp 400w, /hero-800.webp 800w, /hero-1200.webp 1200w"
   sizes="(max-width: 600px) 100vw, (max-width: 1200px) 50vw, 1200px"
@@ -1381,12 +1381,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['retina display image optimization', 'high dpi image compression', '2x images webp', 'crisp images high resolution screens'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Retina Optimization</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             Retina displays pack 2&times; to 3&times; physical pixels per CSS pixel, making standard 1&times; images appear blurry. However, saving 2&times; images at 100% quality quadruples file size. The industry solution is <strong>High Dimensions + Lower Quality (Compressive Images)</strong>: export a 2&times; resolution image at 70–75% WebP quality. The high pixel density masks slight compression noise, delivering razor-sharp Retina clarity at 40% less byte weight than an uncompressed 1&times; asset.
           </p>
         </div>
@@ -1441,12 +1441,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['how image conversion works', 'in-browser image converter', 'html5 canvas conversion', 'web worker image processing'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Client-Side Conversion</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Client-Side Image Conversion</strong> processes graphic files directly inside the user&apos;s web browser without transmitting bytes to external servers. Using the HTML5 Canvas API and multi-threaded Web Workers, the browser decodes source binary formats into an uncompressed RGBA pixel buffer in device memory, applies formatting rules, and encodes the stream into target formats (WebP, PNG, JPG, ICO, SVG) instantly and securely.
           </p>
         </div>
@@ -1483,12 +1483,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['how image compression works', 'perceptual image optimization', 'ssim compression', 'lossy vs lossless'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Compression Science</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Image Compression</strong> reduces file weight by removing redundant data. Lossless compression reorganizes identical pixel values without changing visual output. Lossy compression discards subtle high-frequency color variations that the human eye cannot easily distinguish. Squeeze targets a Structural Similarity Index (SSIM) threshold &ge; 0.95, achieving up to 80% file size reduction with zero perceptible visual degradation.
           </p>
         </div>
@@ -1520,12 +1520,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['zero upload image converter', 'private image compressor', 'client side image privacy', 'safe image converter'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Privacy Guarantee</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Squeeze Zero-Upload Privacy</strong> guarantees that zero image bytes leave your local device. All image parsing, rasterization, color transformation, compression, and file container packaging occur inside your browser&apos;s sandboxed JavaScript memory using Web Workers. You can disconnect your internet connection entirely and Squeeze will continue converting images seamlessly.
           </p>
         </div>
@@ -1557,12 +1557,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['image converter data privacy', 'what happens to my images', 'secure image conversion', 'gdpr compliant image converter'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Data Handling Audit</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Data Handling Policy:</strong> Squeeze never logs, transmits, or persists user image data. Uploaded files exist solely as temporary Blob objects in your browser&apos;s transient RAM and are automatically garbage-collected when you close or refresh the tab. Squeeze requires no user accounts, requires no email registration, and stores zero tracking cookies.
           </p>
         </div>
@@ -1589,12 +1589,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     keywords: ['choosing the right image format', 'png vs jpg vs webp', 'best image format for website', 'when to use svg'],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Format Selection Matrix</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Format Selection Rule of Thumb:</strong> Choose <strong>WebP</strong> for 90% of web photography and graphics to maximize Core Web Vitals speed. Choose <strong>PNG</strong> when lossless transparency or pixel-precise screenshots are mandatory. Choose <strong>SVG</strong> for brand logos and icons requiring infinite vector scalability. Choose <strong>ICO</strong> for multi-resolution browser favicons. Choose <strong>JPEG</strong> for legacy email templates and strict marketplace forms.
           </p>
         </div>
@@ -1675,12 +1675,12 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
     ],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • In-Browser SDK Integration</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             <strong>Client-Side Image Processing</strong> executes image decoding, quantization, and re-encoding directly on user device hardware using HTML5 <code>OffscreenCanvas</code>, background Web Workers, and WebAssembly. By decoupling image manipulation from centralized backend servers, frontend applications eliminate network bandwidth egress costs, achieve instant zero-latency processing, and maintain strict data privacy compliance (GDPR and HIPAA) because user graphics never leave the local browser environment.
           </p>
         </div>
@@ -1711,8 +1711,8 @@ export const ARTICLES_MAP: Record<string, ArticleData> = {
           </li>
         </ol>
 
-        <div className="rounded-xl border border-white/[0.08] bg-black/60 p-4 font-mono text-xs overflow-x-auto my-6 text-zinc-300">
-          <pre className="text-emerald-400 font-semibold mb-2">{`// Standard Worker Message Dispatch with Transferable ArrayBuffer`}</pre>
+        <div className="rounded-xl border border-edge bg-surface-code p-4 font-mono text-xs overflow-x-auto my-6 text-zinc-200">
+          <pre className="text-secondary font-semibold mb-2">{`// Standard Worker Message Dispatch with Transferable ArrayBuffer`}</pre>
           <pre>{`// 1. Read source file into a zero-copy transferable buffer
 const buffer = await file.arrayBuffer();
 
@@ -1730,7 +1730,7 @@ worker.postMessage({
         <p>
           The simplest integration wraps worker communication in an asynchronous Promise interface:
         </p>
-        <div className="rounded-xl border border-white/[0.08] bg-black/60 p-4 font-mono text-xs overflow-x-auto my-6 text-zinc-300">
+        <div className="rounded-xl border border-edge bg-surface-code p-4 font-mono text-xs overflow-x-auto my-6 text-zinc-200">
           <pre>{`export async function convertClientSide(
   file: File,
   targetFormat: 'webp' | 'png' | 'jpg' | 'ico',
@@ -1764,7 +1764,7 @@ worker.postMessage({
         <p>
           For React, Next.js, or Remix applications, wrap the execution in a custom hook that tracks progress and provides memory cleanup:
         </p>
-        <div className="rounded-xl border border-white/[0.08] bg-black/60 p-4 font-mono text-xs overflow-x-auto my-6 text-zinc-300">
+        <div className="rounded-xl border border-edge bg-surface-code p-4 font-mono text-xs overflow-x-auto my-6 text-zinc-200">
           <pre>{`import { useState, useCallback } from 'react';
 
 export function useSqueezeConverter() {
@@ -1798,7 +1798,7 @@ export function useSqueezeConverter() {
 
         <h2>Next Steps for Developers</h2>
         <ul>
-          <li>Visit the <Link href="/developers">Squeeze Developer Hub &amp; Sandbox</Link> to test API snippets and generate a free API key.</li>
+          <li>Visit the <Link href="/">Squeeze In-Browser Studio</Link> to process files directly with Web Workers.</li>
           <li>Read about <Link href="/learn/how-in-browser-image-conversion-works">How In-Browser Image Conversion Works Under the Hood</Link>.</li>
           <li>Explore our <Link href="/privacy">Zero-Upload Privacy Policy</Link> for enterprise compliance documentation.</li>
         </ul>
@@ -1828,12 +1828,12 @@ export function useSqueezeConverter() {
     ],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Zero-Upload Architecture</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             A <strong>Zero-Upload Image Architecture</strong> is a software design pattern where media ingest, format conversion, EXIF sanitization, and compression occur strictly inside the client&apos;s browser memory before any data is stored or transmitted. By executing transformation logic client-side via WebAssembly and Web Workers, applications satisfy strict data privacy mandates (GDPR Article 25 &quot;Data Protection by Design&quot; and HIPAA de-identification) while eliminating cloud processing costs and server-side data breach attack surfaces.
           </p>
         </div>
@@ -1849,40 +1849,40 @@ export function useSqueezeConverter() {
         </ul>
 
         <h2>2. Architecture Blueprint: Comparing Traditional vs. Zero-Upload</h2>
-        <div className="rounded-xl border border-white/[0.08] bg-black/40 overflow-x-auto my-6 text-xs">
+        <div className="rounded-xl border border-edge bg-surface-raised overflow-x-auto my-6 text-xs">
           <table className="w-full text-left">
-            <thead className="border-b border-white/[0.08] text-zinc-400 bg-white/[0.02]">
+            <thead className="border-b border-edge text-ink-muted bg-[var(--glass-surface)]">
               <tr>
                 <th className="p-3">Attribute</th>
                 <th className="p-3">Traditional Cloud Pipeline</th>
                 <th className="p-3">Squeeze Zero-Upload Pipeline</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.04] text-zinc-300">
+            <tbody className="divide-y divide-edge text-ink-muted">
               <tr>
-                <td className="p-3 font-semibold text-white">Execution Location</td>
-                <td className="p-3 text-zinc-400">AWS Lambda / Cloud Microservice</td>
-                <td className="p-3 text-emerald-400 font-semibold">User Device Hardware (Client RAM)</td>
+                <td className="p-3 font-semibold text-ink">Execution Location</td>
+                <td className="p-3 text-ink-muted">AWS Lambda / Cloud Microservice</td>
+                <td className="p-3 text-secondary font-semibold">User Device Hardware (Client RAM)</td>
               </tr>
               <tr>
-                <td className="p-3 font-semibold text-white">Network Transmission</td>
-                <td className="p-3 text-rose-400">Full Raw File Sent Over Internet</td>
-                <td className="p-3 text-emerald-400 font-semibold">Zero Image Bytes Sent Across Network</td>
+                <td className="p-3 font-semibold text-ink">Network Transmission</td>
+                <td className="p-3 text-danger">Full Raw File Sent Over Internet</td>
+                <td className="p-3 text-secondary font-semibold">Zero Image Bytes Sent Across Network</td>
               </tr>
               <tr>
-                <td className="p-3 font-semibold text-white">Server Egress Cost</td>
-                <td className="p-3 text-zinc-400">$0.09 / GB bandwidth billing</td>
-                <td className="p-3 text-emerald-400 font-semibold">$0.00 (Zero hosting bandwidth)</td>
+                <td className="p-3 font-semibold text-ink">Server Egress Cost</td>
+                <td className="p-3 text-ink-muted">$0.09 / GB bandwidth billing</td>
+                <td className="p-3 text-secondary font-semibold">$0.00 (Zero hosting bandwidth)</td>
               </tr>
               <tr>
-                <td className="p-3 font-semibold text-white">Compliance Burden</td>
-                <td className="p-3 text-zinc-400">High (GDPR DPIA, HIPAA BAA)</td>
-                <td className="p-3 text-emerald-400 font-semibold">Zero Server Storage Liability</td>
+                <td className="p-3 font-semibold text-ink">Compliance Burden</td>
+                <td className="p-3 text-ink-muted">High (GDPR DPIA, HIPAA BAA)</td>
+                <td className="p-3 text-secondary font-semibold">Zero Server Storage Liability</td>
               </tr>
               <tr>
-                <td className="p-3 font-semibold text-white">Offline Capability</td>
-                <td className="p-3 text-rose-400">Impossible (Requires network)</td>
-                <td className="p-3 text-emerald-400 font-semibold">Works 100% Offline (PWA Ready)</td>
+                <td className="p-3 font-semibold text-ink">Offline Capability</td>
+                <td className="p-3 text-danger">Impossible (Requires network)</td>
+                <td className="p-3 text-secondary font-semibold">Works 100% Offline (PWA Ready)</td>
               </tr>
             </tbody>
           </table>
@@ -1907,7 +1907,7 @@ export function useSqueezeConverter() {
         <ul>
           <li><Link href="/privacy">Read Squeeze&apos;s 100% Client-Side Privacy Policy</Link>.</li>
           <li><Link href="/learn/exif-metadata-privacy-risks">EXIF Metadata Privacy Risks: What Your Photos Reveal</Link>.</li>
-          <li><Link href="/developers">Explore the Squeeze Developer Hub &amp; Client SDK</Link>.</li>
+          <li><Link href="/">Launch Squeeze In-Browser Studio</Link>.</li>
         </ul>
       </>
     ),
@@ -1935,21 +1935,21 @@ export function useSqueezeConverter() {
     ],
     content: (
       <>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/10 p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="rounded-2xl border border-secondary-border bg-secondary-soft p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden my-6">
+          <div className="flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>AEO Answer Island • Headless Image API Automation</span>
           </div>
-          <p className="text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal m-0">
+          <p className="text-sm sm:text-[15px] text-ink leading-relaxed font-normal m-0">
             A <strong>Headless Image Optimization API</strong> enables server-to-server automated media conversion for CMS platforms, CI/CD deployment pipelines, and backend microservices. By sending multipart HTTP requests to endpoints like <code>/v1/convert</code> and <code>/v1/compress</code>, developers automate WebP generation, SVG vector tracing, and EXIF sanitization while inspecting standard rate-limit headers (<code>X-RateLimit-Remaining</code>) and receiving asynchronous HMAC-SHA256 signed Webhooks upon batch completion.
           </p>
         </div>
 
         <h2>1. Authentication with Developer Sandbox Keys</h2>
         <p>
-          All programmatic REST API requests require a Bearer token header provisioned from the <Link href="/developers">Developer Hub</Link>:
+          All programmatic REST API requests require a Bearer token header:
         </p>
-        <div className="rounded-xl border border-white/[0.08] bg-black/60 p-4 font-mono text-xs overflow-x-auto my-4 text-zinc-300">
+        <div className="rounded-xl border border-edge bg-surface-code p-4 font-mono text-xs overflow-x-auto my-4 text-zinc-200">
           <pre>{`curl -X POST https://api.trysqueeze.online/v1/convert \\
   -H "Authorization: Bearer sqz_live_YOUR_API_KEY" \\
   -F "file=@photo.png" \\
@@ -1963,35 +1963,35 @@ export function useSqueezeConverter() {
         <p>
           To ensure service stability across free sandbox keys (100 requests per rolling hour), Squeeze returns standard rate-limit headers with every response:
         </p>
-        <div className="rounded-xl border border-white/[0.08] bg-black/40 overflow-x-auto my-6 text-xs">
+        <div className="rounded-xl border border-edge bg-surface-raised overflow-x-auto my-6 text-xs">
           <table className="w-full text-left">
-            <thead className="border-b border-white/[0.08] text-zinc-400 bg-white/[0.02]">
+            <thead className="border-b border-edge text-ink-muted bg-[var(--glass-surface)]">
               <tr>
                 <th className="p-3">HTTP Header</th>
                 <th className="p-3">Example</th>
                 <th className="p-3">Purpose</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.04] text-zinc-300 font-mono text-[11px]">
+            <tbody className="divide-y divide-edge text-ink-muted font-mono text-[11px]">
               <tr>
-                <td className="p-3 text-emerald-400">X-RateLimit-Limit</td>
-                <td className="p-3 text-zinc-400">100</td>
-                <td className="p-3 font-sans text-zinc-300">Max requests permitted in the rolling 1-hour window.</td>
+                <td className="p-3 text-secondary">X-RateLimit-Limit</td>
+                <td className="p-3 text-ink-muted">100</td>
+                <td className="p-3 font-sans text-ink-muted">Max requests permitted in the rolling 1-hour window.</td>
               </tr>
               <tr>
-                <td className="p-3 text-emerald-400">X-RateLimit-Remaining</td>
-                <td className="p-3 text-zinc-400">84</td>
-                <td className="p-3 font-sans text-zinc-300">Remaining calls before receiving HTTP 429 Too Many Requests.</td>
+                <td className="p-3 text-secondary">X-RateLimit-Remaining</td>
+                <td className="p-3 text-ink-muted">84</td>
+                <td className="p-3 font-sans text-ink-muted">Remaining calls before receiving HTTP 429 Too Many Requests.</td>
               </tr>
               <tr>
-                <td className="p-3 text-emerald-400">X-RateLimit-Reset</td>
-                <td className="p-3 text-zinc-400">1741872000</td>
-                <td className="p-3 font-sans text-zinc-300">Unix epoch timestamp when the hourly quota refreshes.</td>
+                <td className="p-3 text-secondary">X-RateLimit-Reset</td>
+                <td className="p-3 text-ink-muted">1741872000</td>
+                <td className="p-3 font-sans text-ink-muted">Unix epoch timestamp when the hourly quota refreshes.</td>
               </tr>
               <tr>
-                <td className="p-3 text-emerald-400">X-Squeeze-SSIM</td>
-                <td className="p-3 text-zinc-400">0.968</td>
-                <td className="p-3 font-sans text-zinc-300">Perceptual structural similarity score of the converted output.</td>
+                <td className="p-3 text-secondary">X-Squeeze-SSIM</td>
+                <td className="p-3 text-ink-muted">0.968</td>
+                <td className="p-3 font-sans text-ink-muted">Perceptual structural similarity score of the converted output.</td>
               </tr>
             </tbody>
           </table>
@@ -1999,9 +1999,9 @@ export function useSqueezeConverter() {
 
         <h2>3. Asynchronous Webhooks &amp; HMAC-SHA256 Signature Verification</h2>
         <p>
-          For large batches, your backend can register a Webhook URL in the <Link href="/developers">Developer Console</Link>. When conversion finishes, Squeeze dispatches an HTTP POST payload signed with your webhook secret:
+          For large batches, your backend can register a Webhook URL. When conversion finishes, Squeeze dispatches an HTTP POST payload signed with your webhook secret:
         </p>
-        <div className="rounded-xl border border-white/[0.08] bg-black/60 p-4 font-mono text-xs overflow-x-auto my-4 text-zinc-300">
+        <div className="rounded-xl border border-edge bg-surface-code p-4 font-mono text-xs overflow-x-auto my-4 text-zinc-200">
           <pre>{`import crypto from 'node:crypto';
 import express from 'express';
 
@@ -2040,7 +2040,7 @@ app.post('/api/webhooks/squeeze', (req, res) => {
 
         <h2>Next Steps for Developers</h2>
         <ul>
-          <li>Open the <Link href="/developers">Developer Console</Link> to generate an instant sandbox key and simulate requests.</li>
+          <li>Open the <Link href="/">Squeeze In-Browser Studio</Link> to optimize images locally with zero uploads.</li>
           <li>Learn about <Link href="/learn/what-is-ssim-image-quality">What is SSIM? Measuring Perceptual Image Quality</Link>.</li>
           <li>Review our <Link href="/terms">Developer API Terms of Service &amp; Acceptable Use Guidelines</Link>.</li>
         </ul>

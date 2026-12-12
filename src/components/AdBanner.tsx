@@ -47,7 +47,7 @@ export function AdBanner({ slot, className = '' }: AdBannerProps) {
 
   return (
     <div
-      className={`mx-auto flex flex-col items-center justify-center overflow-hidden rounded-xl border border-white/[0.05] bg-white/[0.01] transition-all ${slotDimensions} ${className}`}
+      className={`mx-auto flex flex-col items-center justify-center overflow-hidden rounded-xl border border-edge bg-surface-subtle transition-all ${slotDimensions} ${className}`}
       aria-label="Advertisement"
     >
       <ins

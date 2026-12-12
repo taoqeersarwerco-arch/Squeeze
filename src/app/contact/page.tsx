@@ -81,7 +81,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="relative min-h-[100dvh] flex flex-col bg-transparent text-zinc-100">
+    <div className="relative min-h-[100dvh] flex flex-col bg-transparent text-ink">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -91,19 +91,19 @@ export default function ContactPage() {
 
       <main className="relative z-10 flex-1 py-12 sm:py-20 px-4 sm:px-6">
         <article
-          className="mx-auto max-w-4xl rounded-2xl border border-white/[0.08] bg-white/[0.02] backdrop-blur-2xl p-6 sm:p-12 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.7)] space-y-10 text-sm leading-relaxed text-zinc-300"
+          className="mx-auto max-w-4xl rounded-2xl border border-edge bg-[var(--glass-surface)] backdrop-blur-2xl p-6 sm:p-12 shadow-[var(--glass-shadow-strong)] space-y-10 text-sm leading-relaxed text-ink-muted"
           style={{ boxShadow: 'var(--glass-inset)' }}
         >
           {/* Header */}
-          <header className="space-y-4 pb-8 border-b border-white/[0.08]">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 text-xs font-medium">
+          <header className="space-y-4 pb-8 border-b border-edge">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-secondary-border bg-secondary-soft text-secondary text-xs font-medium">
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>Verified Open-Source Developer Project</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink">
               Contact &amp; Maintainer Channels
             </h1>
-            <p className="text-base text-zinc-400 max-w-2xl leading-normal">
+            <p className="text-base text-ink-muted max-w-2xl leading-normal">
               Have questions about image processing, found a bug, or need integration assistance? Squeeze is an open-source initiative maintained by independent developers. We respond to all inquiries within 24–48 hours.
             </p>
           </header>
@@ -111,22 +111,22 @@ export default function ContactPage() {
           {/* Quick Contact Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Email Card */}
-            <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-6 space-y-3">
+            <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-6 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-secondary-border bg-secondary-soft text-secondary">
                   <Mail className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-semibold text-white">Direct Email Inquiries</h2>
-                  <p className="text-xs text-zinc-400">General support, feedback, and privacy questions</p>
+                  <h2 className="text-sm font-semibold text-ink">Direct Email Inquiries</h2>
+                  <p className="text-xs text-ink-muted">General support, feedback, and privacy questions</p>
                 </div>
               </div>
-              <p className="text-xs text-zinc-400 pt-2">
+              <p className="text-xs text-ink-muted pt-2">
                 Send your inquiry directly to our primary project inbox:
               </p>
               <a
                 href="mailto:contact@trysqueeze.online"
-                className="inline-flex items-center gap-2 text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-colors underline underline-offset-4"
+                className="inline-flex items-center gap-2 text-sm font-medium text-secondary hover:text-secondary-hover transition-colors underline underline-offset-4"
               >
                 <span>contact@trysqueeze.online</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -134,24 +134,24 @@ export default function ContactPage() {
             </div>
 
             {/* GitHub Card */}
-            <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-6 space-y-3">
+            <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-6 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.04] text-white">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-edge bg-surface-raised text-ink">
                   <GithubIcon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-semibold text-white">GitHub Issues &amp; Code</h2>
-                  <p className="text-xs text-zinc-400">Bug reports, feature suggestions, &amp; code contributions</p>
+                  <h2 className="text-sm font-semibold text-ink">GitHub Issues &amp; Code</h2>
+                  <p className="text-xs text-ink-muted">Bug reports, feature suggestions, &amp; code contributions</p>
                 </div>
               </div>
-              <p className="text-xs text-zinc-400 pt-2">
+              <p className="text-xs text-ink-muted pt-2">
                 Publicly track, audit, and contribute to the Squeeze engine:
               </p>
               <a
                 href="https://github.com/taoqeersarwerco-arch/Squeeze/issues"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-sm font-medium text-white hover:text-zinc-200 transition-colors underline underline-offset-4"
+                className="inline-flex items-center gap-2 text-sm font-medium text-ink hover:text-ink transition-colors underline underline-offset-4"
               >
                 <span>github.com/taoqeersarwerco-arch/Squeeze</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -160,85 +160,85 @@ export default function ContactPage() {
           </div>
 
           {/* Project Identity & Transparency Declaration */}
-          <section className="space-y-4 pt-4 border-t border-white/[0.08]">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Lock className="h-4 w-4 text-emerald-400" />
+          <section className="space-y-4 pt-4 border-t border-edge">
+            <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+              <Lock className="h-4 w-4 text-secondary" />
               <span>Project Identity &amp; Non-Commercial Disclosure</span>
             </h2>
-            <div className="rounded-xl border border-white/[0.06] bg-white/[0.01] p-5 space-y-3 text-xs text-zinc-400 leading-relaxed">
+            <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-3 text-xs text-ink-muted leading-relaxed">
               <p>
-                <strong className="text-zinc-200 font-medium">Not an E-Commerce Webshop:</strong> Squeeze (
-                <span className="text-zinc-300">trysqueeze.online</span>) is a 100% free, browser-based utility application and developer engine. We do not sell physical goods, process financial transactions, store credit card data, or require subscription memberships.
+                <strong className="text-ink font-medium">Not an E-Commerce Webshop:</strong> Squeeze (
+                <span className="text-ink-muted">trysqueeze.online</span>) is a 100% free, browser-based utility application and developer engine. We do not sell physical goods, process financial transactions, store credit card data, or require subscription memberships.
               </p>
               <p>
-                <strong className="text-zinc-200 font-medium">Zero-Upload Privacy Architecture:</strong> Unlike legacy online conversion websites that upload your files to remote servers, Squeeze processes 100% of images locally within your browser using client-side Web Workers and HTML5 Canvas. Your private photos never leave your device.
+                <strong className="text-ink font-medium">Zero-Upload Privacy Architecture:</strong> Unlike legacy online conversion websites that upload your files to remote servers, Squeeze processes 100% of images locally within your browser using client-side Web Workers and HTML5 Canvas. Your private photos never leave your device.
               </p>
               <p>
-                <strong className="text-zinc-200 font-medium">Open-Source Auditing:</strong> Squeeze is licensed under the MIT License. The entire source code is openly hosted on GitHub, and the core processing library is published publicly on npm under <code className="px-1.5 py-0.5 rounded bg-white/[0.06] text-emerald-300">trysqueeze</code>.
+                <strong className="text-ink font-medium">Open-Source Auditing:</strong> Squeeze is licensed under the MIT License. The entire source code is openly hosted on GitHub, and the core processing library is published publicly on npm under <code className="px-1.5 py-0.5 rounded bg-surface-raised text-secondary">trysqueeze</code>.
               </p>
             </div>
           </section>
 
           {/* Developer Resources & Ecosystem */}
-          <section className="space-y-4 pt-4 border-t border-white/[0.08]">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Terminal className="h-4 w-4 text-emerald-400" />
+          <section className="space-y-4 pt-4 border-t border-edge">
+            <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+              <Terminal className="h-4 w-4 text-secondary" />
               <span>Developer &amp; Verification Resources</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
               <Link
                 href="/about"
-                className="p-4 rounded-xl border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.06] hover:border-white/[0.12] transition-all group"
+                className="p-4 rounded-xl border border-edge bg-[var(--glass-surface)] hover:bg-surface-hover hover:border-edge-strong transition-all group"
               >
-                <div className="flex items-center justify-between text-xs font-semibold text-white group-hover:text-emerald-400">
+                <div className="flex items-center justify-between text-xs font-semibold text-ink group-hover:text-secondary">
                   <span>Architecture &amp; Mission</span>
                   <ExternalLink className="h-3 w-3" />
                 </div>
-                <p className="text-[11px] text-zinc-500 mt-1">Read about our in-browser engine architecture.</p>
+                <p className="text-[11px] text-ink-subtle mt-1">Read about our in-browser engine architecture.</p>
               </Link>
 
               <Link
                 href="/security"
-                className="p-4 rounded-xl border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.06] hover:border-white/[0.12] transition-all group"
+                className="p-4 rounded-xl border border-edge bg-[var(--glass-surface)] hover:bg-surface-hover hover:border-edge-strong transition-all group"
               >
-                <div className="flex items-center justify-between text-xs font-semibold text-white group-hover:text-emerald-400">
+                <div className="flex items-center justify-between text-xs font-semibold text-ink group-hover:text-secondary">
                   <span>Security Guarantee</span>
                   <ExternalLink className="h-3 w-3" />
                 </div>
-                <p className="text-[11px] text-zinc-500 mt-1">Mathematical zero-upload and memory safety proof.</p>
+                <p className="text-[11px] text-ink-subtle mt-1">Mathematical zero-upload and memory safety proof.</p>
               </Link>
 
               <a
                 href="https://www.npmjs.com/package/trysqueeze"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-4 rounded-xl border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.06] hover:border-white/[0.12] transition-all group"
+                className="p-4 rounded-xl border border-edge bg-[var(--glass-surface)] hover:bg-surface-hover hover:border-edge-strong transition-all group"
               >
-                <div className="flex items-center justify-between text-xs font-semibold text-white group-hover:text-emerald-400">
+                <div className="flex items-center justify-between text-xs font-semibold text-ink group-hover:text-secondary">
                   <span>npm Package Registry</span>
                   <ExternalLink className="h-3 w-3" />
                 </div>
-                <p className="text-[11px] text-zinc-500 mt-1">Inspect and install trysqueeze on npm.</p>
+                <p className="text-[11px] text-ink-subtle mt-1">Inspect and install trysqueeze on npm.</p>
               </a>
             </div>
           </section>
 
           {/* FAQ Snippet */}
-          <section className="space-y-4 pt-4 border-t border-white/[0.08]">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <HelpCircle className="h-4 w-4 text-emerald-400" />
+          <section className="space-y-4 pt-4 border-t border-edge">
+            <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+              <HelpCircle className="h-4 w-4 text-secondary" />
               <span>Frequently Asked Questions</span>
             </h2>
             <div className="space-y-3 text-xs">
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-1.5">
-                <p className="font-semibold text-zinc-200">How do I report a security vulnerability or bug?</p>
-                <p className="text-zinc-400 leading-relaxed">
-                  For vulnerability disclosures, please email <a href="mailto:contact@trysqueeze.online" className="text-emerald-400 underline">contact@trysqueeze.online</a> with subject &quot;Security Disclosure&quot;. For standard bug reports and feature requests, please open an issue on our <a href="https://github.com/taoqeersarwerco-arch/Squeeze/issues" target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline">GitHub Issue Tracker</a>.
+              <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-4 space-y-1.5">
+                <p className="font-semibold text-ink">How do I report a security vulnerability or bug?</p>
+                <p className="text-ink-muted leading-relaxed">
+                  For vulnerability disclosures, please email <a href="mailto:contact@trysqueeze.online" className="text-secondary underline">contact@trysqueeze.online</a> with subject &quot;Security Disclosure&quot;. For standard bug reports and feature requests, please open an issue on our <a href="https://github.com/taoqeersarwerco-arch/Squeeze/issues" target="_blank" rel="noopener noreferrer" className="text-secondary underline">GitHub Issue Tracker</a>.
                 </p>
               </div>
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-1.5">
-                <p className="font-semibold text-zinc-200">Is Squeeze completely free to use?</p>
-                <p className="text-zinc-400 leading-relaxed">
+              <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-4 space-y-1.5">
+                <p className="font-semibold text-ink">Is Squeeze completely free to use?</p>
+                <p className="text-ink-muted leading-relaxed">
                   Yes, 100%. Squeeze is free for personal, educational, and commercial image conversion. Because computing occurs locally on your browser hardware via Web Workers, there are no server compute overheads passed on to users.
                 </p>
               </div>

@@ -44,7 +44,6 @@ const FAQS: FaqItem[] = [
 export function FaqSection() {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
 
-  // Generate FAQ JSON-LD Schema for Google Search
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -66,10 +65,10 @@ export function FaqSection() {
       />
 
       <div className="mb-10">
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
           Common questions
         </h2>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">
+        <p className="mt-2 text-sm text-ink-muted">
           Quick answers about how Squeeze works.
         </p>
       </div>
@@ -80,23 +79,23 @@ export function FaqSection() {
           return (
             <div
               key={idx}
-              className="rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden transition-all duration-150 hover:border-white/[0.10]"
+              className="rounded-xl border border-edge bg-[var(--glass-surface)] overflow-hidden transition-all duration-150 hover:border-edge-strong"
             >
               <button
                 type="button"
                 onClick={() => setOpenIdx(isOpen ? null : idx)}
-                className="flex w-full items-center justify-between p-4 text-left text-sm font-medium text-zinc-200 hover:text-white transition cursor-pointer"
+                className="flex w-full items-center justify-between p-4 text-left text-sm font-medium text-ink hover:text-primary transition cursor-pointer"
               >
                 <span>{faq.question}</span>
                 <ChevronDown
-                  className={`h-4 w-4 flex-shrink-0 text-zinc-500 transition-transform duration-200 ${
-                    isOpen ? 'rotate-180 text-zinc-300' : ''
+                  className={`h-4 w-4 flex-shrink-0 text-ink-subtle transition-transform duration-200 ${
+                    isOpen ? 'rotate-180 text-primary' : ''
                   }`}
                 />
               </button>
 
               {isOpen && (
-                <div className="px-4 pb-4 pt-0 text-sm text-[var(--text-secondary)] leading-relaxed border-t border-white/[0.04]">
+                <div className="px-4 pb-4 pt-0 text-sm text-ink-muted leading-relaxed border-t border-edge">
                   <p className="pt-3">{faq.answer}</p>
                 </div>
               )}

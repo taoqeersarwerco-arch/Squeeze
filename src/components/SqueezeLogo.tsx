@@ -55,22 +55,16 @@ export function SqueezeLogo({
         strokeLinejoin="round"
       />
 
-      {/* Center Precision Sparkle Core (micro-indicator of zero-loss compression) */}
-      <circle
-        cx="12"
-        cy="12"
-        r="0.85"
-        fill="currentColor"
-        opacity="0.9"
-      />
+      {/* Center Precision Sparkle Core */}
+      <circle cx="12" cy="12" r="0.85" fill="currentColor" opacity="0.9" />
     </svg>
   );
 
   if (variant === 'badge') {
     return (
       <div
-        className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-xl group-hover:border-white/25 group-hover:bg-white/[0.08] transition-all"
-        style={{ boxShadow: 'var(--glass-inset)' }}
+        className="flex h-8 w-8 items-center justify-center rounded-xl border border-primary-border bg-primary text-primary-foreground backdrop-blur-xl transition-all"
+        style={{ boxShadow: 'var(--glass-shadow)' }}
       >
         {svgContent}
       </div>

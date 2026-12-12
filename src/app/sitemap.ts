@@ -10,7 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes = [
     '',
     '/learn',
-    '/developers',
     '/about',
     '/contact',
     '/security',

@@ -68,7 +68,7 @@ export default function SecurityPage() {
   };
 
   return (
-    <div className="relative min-h-[100dvh] flex flex-col bg-transparent text-zinc-100">
+    <div className="relative min-h-[100dvh] flex flex-col bg-transparent text-ink">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -78,67 +78,67 @@ export default function SecurityPage() {
 
       <main className="relative z-10 flex-1 py-12 sm:py-20 px-4 sm:px-6">
         <article
-          className="mx-auto max-w-4xl rounded-2xl border border-white/[0.08] bg-white/[0.02] backdrop-blur-2xl p-6 sm:p-12 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.7)] space-y-12 text-sm leading-relaxed text-zinc-300"
+          className="mx-auto max-w-4xl rounded-2xl border border-edge bg-[var(--glass-surface)] backdrop-blur-2xl p-6 sm:p-12 shadow-[var(--glass-shadow-strong)] space-y-12 text-sm leading-relaxed text-ink-muted"
           style={{ boxShadow: 'var(--glass-inset)' }}
         >
           {/* Header */}
-          <header className="space-y-4 pb-8 border-b border-white/[0.08]">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 text-xs font-medium">
+          <header className="space-y-4 pb-8 border-b border-edge">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-secondary-border bg-secondary-soft text-secondary text-xs font-medium">
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>Cryptographic &amp; Architectural Security Guarantee</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink">
               Zero-Upload Security &amp; Trust Model
             </h1>
-            <p className="text-base text-zinc-400 max-w-2xl leading-normal">
+            <p className="text-base text-ink-muted max-w-2xl leading-normal">
               Most online conversion utilities carry data harvesting risks because they upload your sensitive images to remote backend servers. Squeeze was built on the opposite principle: <strong>100% client-side computing</strong> where images never leave your computer.
             </p>
           </header>
 
           {/* Pillars of Squeeze Security */}
           <section className="space-y-6">
-            <h2 className="text-xl font-bold text-white flex items-center gap-2.5">
-              <Lock className="h-5 w-5 text-emerald-400" />
+            <h2 className="text-xl font-bold text-ink flex items-center gap-2.5">
+              <Lock className="h-5 w-5 text-secondary" />
               <span>How Squeeze Protects Your Privacy &amp; Data</span>
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-2.5">
-                <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                  <ServerOff className="h-4 w-4 text-emerald-400" />
+              <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-ink font-semibold text-sm">
+                  <ServerOff className="h-4 w-4 text-secondary" />
                   <span>Zero Server File Uploads</span>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   When you drag-and-drop an image into Squeeze, no HTTP POST request sends the binary data to any remote cloud. Processing occurs in your browser&apos;s isolated memory space via standard Web APIs.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-2.5">
-                <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                  <Cpu className="h-4 w-4 text-emerald-400" />
+              <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-ink font-semibold text-sm">
+                  <Cpu className="h-4 w-4 text-secondary" />
                   <span>Multi-Threaded Web Workers</span>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   Conversions, SSIM perceptual computations, and raster tracing run inside background Web Workers that execute on your local CPU threads. No cloud computing or external servers are involved.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-2.5">
-                <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                  <EyeOff className="h-4 w-4 text-emerald-400" />
+              <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-ink font-semibold text-sm">
+                  <EyeOff className="h-4 w-4 text-secondary" />
                   <span>EXIF Metadata Sanitization</span>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   Camera images often embed sensitive metadata including GPS coordinates, camera serial numbers, and personal timestamps. Squeeze strips all tracking EXIF headers during conversion by default.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-2.5">
-                <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                  <FileCode className="h-4 w-4 text-emerald-400" />
+              <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-ink font-semibold text-sm">
+                  <FileCode className="h-4 w-4 text-secondary" />
                   <span>Public Open-Source Auditing</span>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   You don&apos;t have to take our word for it. Every single line of code is open-source under the MIT license. Anyone can inspect network requests in Chrome DevTools to confirm zero outgoing file traffic.
                 </p>
               </div>
@@ -146,30 +146,30 @@ export default function SecurityPage() {
           </section>
 
           {/* Verification via Browser DevTools */}
-          <section className="space-y-4 pt-4 border-t border-white/[0.08]">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+          <section className="space-y-4 pt-4 border-t border-edge">
+            <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-secondary" />
               <span>Verify It Yourself in 10 Seconds</span>
             </h2>
-            <div className="rounded-xl border border-white/[0.06] bg-white/[0.01] p-5 space-y-3 text-xs text-zinc-300">
+            <div className="rounded-xl border border-edge bg-[var(--glass-surface)] p-5 space-y-3 text-xs text-ink-muted">
               <p className="leading-relaxed">
                 Security by verification, not security by obscurity. You can independently confirm our zero-upload guarantee using standard browser Developer Tools:
               </p>
-              <ol className="list-decimal list-inside space-y-2 text-zinc-400">
-                <li>Press <kbd className="px-1.5 py-0.5 rounded bg-white/[0.08] text-white">F12</kbd> (or right click and select <em>Inspect</em>) and navigate to the <strong>Network</strong> tab.</li>
+              <ol className="list-decimal list-inside space-y-2 text-ink-muted">
+                <li>Press <kbd className="px-1.5 py-0.5 rounded bg-surface-hover text-ink">F12</kbd> (or right click and select <em>Inspect</em>) and navigate to the <strong>Network</strong> tab.</li>
                 <li>Filter by <strong>Fetch/XHR</strong>.</li>
                 <li>Drag any image file into Squeeze and perform a conversion or compression.</li>
                 <li>
-                  <strong className="text-emerald-400">Result:</strong> You will observe <span className="text-white">zero outbound requests</span> containing your image data. The file size transferred over the network is exactly <span className="text-white">0 bytes</span>.
+                  <strong className="text-secondary">Result:</strong> You will observe <span className="text-ink">zero outbound requests</span> containing your image data. The file size transferred over the network is exactly <span className="text-ink">0 bytes</span>.
                 </li>
               </ol>
             </div>
           </section>
 
           {/* Open Source & npm Registry Badges */}
-          <section className="space-y-4 pt-4 border-t border-white/[0.08]">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-emerald-400" />
+          <section className="space-y-4 pt-4 border-t border-edge">
+            <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-secondary" />
               <span>Independent Entity &amp; Package Verification</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -177,16 +177,16 @@ export default function SecurityPage() {
                 href="https://github.com/taoqeersarwerco-arch/Squeeze"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-5 rounded-xl border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] hover:border-white/[0.14] transition-all group"
+                className="p-5 rounded-xl border border-edge bg-[var(--glass-surface)] hover:bg-surface-hover hover:border-edge-strong transition-all group"
               >
-                <div className="flex items-center justify-between text-sm font-semibold text-white group-hover:text-emerald-400">
+                <div className="flex items-center justify-between text-sm font-semibold text-ink group-hover:text-secondary">
                   <div className="flex items-center gap-2">
                     <GithubIcon className="h-4 w-4" />
                     <span>GitHub Open Source Repo</span>
                   </div>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </div>
-                <p className="text-xs text-zinc-400 mt-2">
+                <p className="text-xs text-ink-muted mt-2">
                   Inspect the source code, open issues, or review our Web Worker conversion scripts on GitHub.
                 </p>
               </a>
@@ -195,16 +195,16 @@ export default function SecurityPage() {
                 href="https://www.npmjs.com/package/trysqueeze"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-5 rounded-xl border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] hover:border-white/[0.14] transition-all group"
+                className="p-5 rounded-xl border border-edge bg-[var(--glass-surface)] hover:bg-surface-hover hover:border-edge-strong transition-all group"
               >
-                <div className="flex items-center justify-between text-sm font-semibold text-white group-hover:text-emerald-400">
+                <div className="flex items-center justify-between text-sm font-semibold text-ink group-hover:text-secondary">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-emerald-400 font-bold">npm</span>
+                    <span className="font-mono text-secondary font-bold">npm</span>
                     <span>trysqueeze Package</span>
                   </div>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </div>
-                <p className="text-xs text-zinc-400 mt-2">
+                <p className="text-xs text-ink-muted mt-2">
                   Audited standalone TypeScript engine published to the official npm registry for Node &amp; web projects.
                 </p>
               </a>
@@ -212,13 +212,13 @@ export default function SecurityPage() {
           </section>
 
           {/* Contact & Reporting */}
-          <footer className="pt-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <p className="text-xs text-zinc-500">
+          <footer className="pt-6 border-t border-edge flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <p className="text-xs text-ink-subtle">
               Discovered a vulnerability or have a technical security inquiry?
             </p>
             <Link
               href="/contact"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold transition"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-secondary-border bg-secondary-soft text-secondary hover:opacity-90 text-xs font-semibold transition"
             >
               <span>Contact Security Maintainer</span>
               <ArrowRight className="h-3.5 w-3.5" />

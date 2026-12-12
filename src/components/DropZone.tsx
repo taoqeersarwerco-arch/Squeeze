@@ -65,9 +65,10 @@ export function DropZone({ onFilesSelected, hasItems, presetTargetFormat }: Drop
         onClick={() => inputRef.current?.click()}
         className={`group relative flex items-center justify-between gap-4 p-2.5 rounded-xl border backdrop-blur-xl transition-all duration-200 cursor-pointer ${
           isDragOver
-            ? 'border-white/20 bg-white/[0.06]'
-            : 'border-white/[0.08] bg-white/[0.02] hover:border-white/[0.14] hover:bg-white/[0.04]'
+            ? 'border-primary-border bg-primary-soft'
+            : 'border-edge bg-glass-surface hover:border-edge-strong hover:bg-surface-hover'
         }`}
+        style={{ boxShadow: 'var(--glass-inset), var(--glass-shadow)' }}
       >
         <input
           ref={inputRef}
@@ -78,22 +79,18 @@ export function DropZone({ onFilesSelected, hasItems, presetTargetFormat }: Drop
           onChange={handleChange}
         />
         <div className="flex items-center gap-3 px-1">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-zinc-400 group-hover:text-white transition-colors">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-edge bg-surface-subtle text-ink-muted group-hover:text-primary group-hover:border-primary-border transition-colors">
             <Plus className="h-4 w-4" />
           </div>
           <div>
-            <p className="text-sm font-medium text-white">
-              Add more images
-            </p>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Drop files or paste from clipboard
-            </p>
+            <p className="text-sm font-medium text-ink">Add more images</p>
+            <p className="text-xs text-ink-muted">Drop files or paste from clipboard</p>
           </div>
         </div>
 
         <button
           type="button"
-          className="mr-1 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.10] bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-white/[0.10] hover:text-white transition-all"
+          className="mr-1 inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface-subtle px-3.5 py-1.5 text-xs font-medium text-ink-muted hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all"
         >
           <span>Browse</span>
           <ArrowUpRight className="h-3 w-3" />
@@ -111,21 +108,21 @@ export function DropZone({ onFilesSelected, hasItems, presetTargetFormat }: Drop
       onClick={() => inputRef.current?.click()}
       className={`group relative rounded-[2rem] p-[3px] transition-all duration-300 cursor-pointer ${
         isDragOver
-          ? 'bg-white/[0.08]'
-          : 'bg-white/[0.04] hover:bg-white/[0.06]'
+          ? 'bg-primary-soft'
+          : 'bg-surface-subtle hover:bg-surface-hover'
       }`}
     >
       {/* Specular top edge */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1/4 h-px bg-gradient-to-r from-transparent via-white/[0.15] to-transparent rounded-full" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1/4 h-px bg-gradient-to-r from-transparent via-[var(--glass-highlight)] to-transparent rounded-full" />
 
       {/* Inner glass pane */}
       <div
         className={`relative flex flex-col items-center justify-center p-10 sm:p-16 text-center rounded-[calc(2rem_-_3px)] border backdrop-blur-2xl transition-all duration-300 ${
           isDragOver
-            ? 'border-white/[0.15] bg-white/[0.04]'
-            : 'border-white/[0.08] bg-white/[0.02] hover:border-white/[0.12]'
+            ? 'border-primary-border bg-primary-soft'
+            : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong'
         }`}
-        style={{ boxShadow: 'var(--glass-inset)' }}
+        style={{ boxShadow: 'var(--glass-inset), var(--glass-shadow)' }}
       >
         <input
           ref={inputRef}
@@ -137,12 +134,12 @@ export function DropZone({ onFilesSelected, hasItems, presetTargetFormat }: Drop
         />
 
         {/* Icon */}
-        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.03] group-hover:bg-white/[0.05] transition-all duration-200">
-          <UploadCloud className="h-7 w-7 text-zinc-400 group-hover:text-zinc-200 transition-colors duration-200 stroke-[1.5]" />
+        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-primary-border bg-primary-soft text-primary group-hover:scale-105 transition-all duration-200">
+          <UploadCloud className="h-7 w-7 stroke-[1.75]" />
         </div>
 
         {/* Headline */}
-        <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-white mb-2">
+        <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-ink mb-2">
           {presetTargetFormat ? (
             <>Drop images to convert to {presetTargetFormat.toUpperCase()}</>
           ) : (
@@ -151,17 +148,17 @@ export function DropZone({ onFilesSelected, hasItems, presetTargetFormat }: Drop
         </h2>
 
         {/* Subtitle */}
-        <p className="max-w-sm text-sm text-[var(--text-secondary)] mb-8 leading-relaxed">
+        <p className="max-w-sm text-sm text-ink-muted mb-8 leading-relaxed">
           Your files never leave your device. Drag and drop, or paste with{' '}
-          <kbd className="rounded border border-white/[0.10] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[11px] text-zinc-300">
+          <kbd className="rounded border border-edge bg-surface-raised px-1.5 py-0.5 font-mono text-[11px] text-ink">
             Ctrl+V
           </kbd>
         </p>
 
         {/* CTA Button */}
-        <div className="inline-flex items-center gap-2.5 rounded-xl bg-white text-zinc-900 pl-5 pr-2 py-2 text-sm font-semibold shadow-lg group-hover:shadow-xl transition-all duration-200">
+        <div className="inline-flex items-center gap-2.5 rounded-xl bg-primary text-primary-foreground pl-5 pr-2 py-2 text-sm font-semibold shadow-md group-hover:bg-primary-hover group-hover:shadow-lg transition-all duration-200">
           <span>Select Images</span>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-900/10">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15">
             <ArrowUpRight className="h-3.5 w-3.5" />
           </div>
         </div>
@@ -171,7 +168,7 @@ export function DropZone({ onFilesSelected, hasItems, presetTargetFormat }: Drop
           {Object.values(FORMATS).map((fmt) => (
             <span
               key={fmt.id}
-              className="inline-flex items-center rounded-md px-2 py-1 text-[11px] font-medium text-zinc-500 bg-white/[0.03] border border-white/[0.06]"
+              className="inline-flex items-center rounded-md px-2 py-1 font-mono text-[11px] font-medium text-ink-subtle bg-surface-raised border border-edge"
             >
               {fmt.id.toUpperCase()}
             </span>
