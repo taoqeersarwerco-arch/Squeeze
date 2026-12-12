@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { ImageItem } from '@/lib/types';
 import { formatBytes, formatFileName } from '@/lib/engine';
 import JSZip from 'jszip';
-import { Download, Trash2, Loader2, Archive } from 'lucide-react';
+import { Archive, Download, Loader2, Trash2 } from 'lucide-react';
 
 interface BatchDockProps {
   items: ImageItem[];
@@ -13,158 +13,110 @@ interface BatchDockProps {
 }
 
 export function BatchDock({ items, onClearAll, slugifyNames }: BatchDockProps) {
-  const [isZipping, setIsZipping] = useState(false);
+  const [zipping, setZipping] = useState(false);
 
-  if (items.length === 0) return null;
+  const doneItems = items.filter((item) => item.status === 'done' && item.outBlob);
+  if (doneItems.length === 0) return null;
 
-  const doneItems = items.filter((i) => i.status === 'done' && i.outBlob);
-  const pendingCount = items.filter((i) => i.status === 'processing' || i.status === 'pending').length;
+  const totalOrig = doneItems.reduce((acc, it) => acc + it.file.size, 0);
+  const totalOut = doneItems.reduce((acc, it) => acc + it.outSize, 0);
+  const saved = Math.max(0, totalOrig - totalOut);
+  const savedPct = totalOrig > 0 ? Math.round((saved / totalOrig) * 100) : 0;
 
-  const origTotal = doneItems.reduce((acc, i) => acc + i.file.size, 0);
-  const outTotal = doneItems.reduce((acc, i) => acc + i.outSize, 0);
-  const isSmaller = outTotal < origTotal;
-  const isLarger = outTotal > origTotal;
-  const diffTotal = Math.abs(origTotal - outTotal);
-  const deltaPercent = origTotal > 0 ? Math.round((diffTotal / origTotal) * 100) : 0;
+  const handleDownloadZip = async () => {
+    if (doneItems.length === 0 || zipping) return;
 
-  const handleDownloadAll = async () => {
-    if (doneItems.length === 0) return;
-
-    if (doneItems.length === 1) {
-      const item = doneItems[0];
-      const link = document.createElement('a');
-      link.href = item.outUrl!;
-      link.download = formatFileName(item.file.name, item.targetFormat, slugifyNames);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+    // If only 1 file, download directly instead of wrapping in a ZIP
+    if (doneItems.length === 1 && doneItems[0].outUrl) {
+      const only = doneItems[0];
+      const a = document.createElement('a');
+      a.href = only.outUrl!;
+      a.download = formatFileName(only.file.name, only.targetFormat, slugifyNames);
+      a.click();
       return;
     }
 
+    setZipping(true);
     try {
-      setIsZipping(true);
       const zip = new JSZip();
-      const usedNames = new Set<string>();
+      const usedNames = new Map<string, number>();
 
       for (const item of doneItems) {
+        if (!item.outBlob) continue;
         let name = formatFileName(item.file.name, item.targetFormat, slugifyNames);
-        const dotIdx = name.lastIndexOf('.');
-        const base = dotIdx !== -1 ? name.slice(0, dotIdx) : name;
-        const ext = dotIdx !== -1 ? name.slice(dotIdx) : '';
-
-        let suffix = 1;
-        while (usedNames.has(name)) {
-          name = `${base}-${suffix++}${ext}`;
+        const count = usedNames.get(name) ?? 0;
+        usedNames.set(name, count + 1);
+        if (count > 0) {
+          const dotIdx = name.lastIndexOf('.');
+          name =
+            dotIdx > 0
+              ? `${name.slice(0, dotIdx)}-${count + 1}${name.slice(dotIdx)}`
+              : `${name}-${count + 1}`;
         }
-        usedNames.add(name);
-
-        zip.file(name, item.outBlob!);
+        zip.file(name, item.outBlob);
       }
 
-      const zipBlob = await zip.generateAsync({ type: 'blob' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(zipBlob);
-      link.download = `squeeze-images-${new Date().toISOString().slice(0, 10)}.zip`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-    } catch (e) {
-      console.error('Failed to generate ZIP archive', e);
+      const content = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(content);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `squeeze-files-${doneItems.length}.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
     } finally {
-      setIsZipping(false);
+      setZipping(false);
     }
   };
 
   return (
-    <aside aria-label="Batch Actions" className="fixed bottom-[calc(1.25rem_+_env(safe-area-inset-bottom,0px))] left-0 right-0 z-40 px-4 pointer-events-none">
-      <div
-        className="relative mx-auto flex max-w-3xl items-center justify-between gap-4 rounded-2xl border border-edge bg-surface-overlay backdrop-blur-2xl p-2.5 sm:px-4 pointer-events-auto"
-        style={{ boxShadow: 'var(--glass-inset), var(--glass-shadow-strong)' }}
-      >
-        {/* Specular edge */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1/4 h-px bg-gradient-to-r from-transparent via-[var(--glass-highlight)] to-transparent" />
-
-        {/* Left: Summary */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-medium text-ink truncate tabular-nums">
-              {pendingCount > 0 ? (
-                <span className="flex items-center gap-1.5 text-ink-muted">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Converting {doneItems.length + 1} of {items.length}...
-                </span>
-              ) : doneItems.length > 0 ? (
-                isSmaller ? (
-                  <span className="text-secondary font-semibold">
-                    Saved {formatBytes(diffTotal)} ({deltaPercent}% smaller)
-                  </span>
-                ) : isLarger ? (
-                  <span className="text-warning font-semibold">
-                    +{formatBytes(diffTotal)} (+{deltaPercent}% larger)
-                  </span>
-                ) : (
-                  <span className="text-ink-muted font-medium">
-                    Original size preserved (0% change)
-                  </span>
-                )
-              ) : (
-                'Converting...'
-              )}
+    <div className="fixed bottom-4 inset-x-0 z-40 px-4 pointer-events-none">
+      <div className="max-w-2xl mx-auto pointer-events-auto studio-tray bg-surface-strong/95 backdrop-blur-xl shadow-2xl">
+        <div className="studio-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-[13px] font-bold text-ink">
+              {doneItems.length} {doneItems.length === 1 ? 'file' : 'files'} ready
             </p>
-            <p className="text-[11px] text-ink-subtle truncate tabular-nums hidden sm:block">
-              {doneItems.length > 0 ? (
-                isSmaller ? (
-                  `${formatBytes(origTotal)} down to ${formatBytes(outTotal)}`
-                ) : isLarger ? (
-                  `${formatBytes(origTotal)} up to ${formatBytes(outTotal)}`
-                ) : (
-                  `${formatBytes(origTotal)} (unchanged)`
-                )
-              ) : (
-                'Processing your images'
-              )}
+            <p className="text-[12px] text-ink-muted">
+              {saved > 0
+                ? `Saved ${formatBytes(saved)} (${savedPct}% smaller total)`
+                : `Total output: ${formatBytes(totalOut)}`}
             </p>
           </div>
-        </div>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onClearAll}
-            className="flex items-center gap-1.5 rounded-lg border border-edge bg-surface-subtle px-3 py-2 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink transition cursor-pointer"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Clear</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClearAll}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-surface hover:bg-surface-strong border border-edge text-[12px] font-semibold text-ink-muted hover:text-ink active:scale-[0.98] transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleDownloadAll}
-            disabled={doneItems.length === 0 || isZipping}
-            className="flex items-center gap-2 rounded-lg bg-primary text-primary-foreground pl-4 pr-3 py-2 text-xs font-semibold hover:bg-primary-hover disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer shadow-sm"
-          >
-            <span>
-              {isZipping ? (
-                'Zipping...'
-              ) : doneItems.length === 1 ? (
-                'Download'
+            <button
+              type="button"
+              onClick={handleDownloadZip}
+              disabled={zipping}
+              className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold active:scale-[0.98] transition-colors shadow-sm disabled:opacity-60"
+            >
+              {zipping ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : doneItems.length > 1 ? (
+                <Archive className="w-4 h-4" />
               ) : (
-                <>Download All ({doneItems.length})</>
+                <Download className="w-4 h-4" />
               )}
-            </span>
-
-            {isZipping ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : doneItems.length === 1 ? (
-              <Download className="h-3.5 w-3.5" />
-            ) : (
-              <Archive className="h-3.5 w-3.5" />
-            )}
-          </button>
+              <span>
+                {zipping
+                  ? 'Packing ZIP...'
+                  : doneItems.length > 1
+                  ? 'Save All as ZIP'
+                  : 'Save File'}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
-    </aside>
+    </div>
   );
 }

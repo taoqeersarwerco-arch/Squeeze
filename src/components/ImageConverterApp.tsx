@@ -12,14 +12,18 @@ import { BatchDock } from './BatchDock';
 import { AdBanner } from './AdBanner';
 import { FaqSection } from './FaqSection';
 import { Footer } from './Footer';
-import { ConversionHubGrid } from './ConversionHubGrid';
-import { ScrollSwapShowcase } from './ScrollSwapShowcase';
+import { ToolDirectory } from './ToolDirectory';
+import { WorkflowShowcase } from './WorkflowShowcase';
+import type { ToolCategoryId } from '@/lib/tools-registry';
+import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 
 interface ImageConverterAppProps {
   initialTargetFormat?: SupportedFormat;
   initialSourceFormat?: SupportedFormat;
   pageTitle?: string;
   pageSubtitle?: string;
+  breadcrumbs?: { label: string; href?: string }[];
   children?: React.ReactNode;
 }
 
@@ -27,9 +31,11 @@ export function ImageConverterApp({
   initialTargetFormat,
   pageTitle,
   pageSubtitle,
+  breadcrumbs,
   children,
 }: ImageConverterAppProps) {
   const [items, setItems] = useState<ImageItem[]>([]);
+  const [directoryCategory, setDirectoryCategory] = useState<ToolCategoryId>('image');
   const [settings, setSettings] = useState<ConversionSettings>(() => ({
     ...DEFAULT_SETTINGS,
     targetFormat: initialTargetFormat || DEFAULT_SETTINGS.targetFormat,
@@ -266,6 +272,11 @@ export function ImageConverterApp({
 
   const hasItems = items.length > 0;
 
+  const jumpToTools = (cat: ToolCategoryId) => {
+    setDirectoryCategory(cat);
+    document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="relative min-h-[100dvh] flex flex-col bg-transparent text-ink overflow-x-hidden">
       <Navbar
@@ -273,9 +284,33 @@ export function ImageConverterApp({
         onSelectFormat={(fmt) => applyFormatAndGoal(fmt)}
       />
 
-      <main className="relative z-10 flex-1 pb-36">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-8 sm:pt-12 space-y-10">
-          {/* Active Custom Settings Bar */}
+      <main className="relative z-10 flex-1 pb-32 pt-24 sm:pt-28">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 space-y-8">
+          {/* Optional Page Breadcrumbs (for /convert/* and /compress/*) */}
+          {breadcrumbs && breadcrumbs.length > 0 && (
+            <nav
+              aria-label="Breadcrumb"
+              className="flex items-center flex-wrap gap-1.5 text-[12px] font-medium text-ink-muted"
+            >
+              {breadcrumbs.map((crumb, idx) => (
+                <React.Fragment key={`${crumb.label}-${idx}`}>
+                  {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-ink-subtle shrink-0" />}
+                  {crumb.href ? (
+                    <Link
+                      href={crumb.href}
+                      className="hover:text-ink transition-colors whitespace-nowrap"
+                    >
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span className="text-ink font-semibold whitespace-nowrap">{crumb.label}</span>
+                  )}
+                </React.Fragment>
+              ))}
+            </nav>
+          )}
+
+          {/* Active Custom Options Banner */}
           {(() => {
             const isCustom =
               settings.goal !== DEFAULT_SETTINGS.goal ||
@@ -289,26 +324,31 @@ export function ImageConverterApp({
             if (!isCustom) return null;
 
             return (
-              <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl border border-primary-border bg-primary-soft backdrop-blur-md text-xs">
+              <div className="studio-card flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
                 <div className="flex items-center gap-2 text-ink">
-                  <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse" />
+                  <span className="flex h-2 w-2 rounded-full bg-primary" />
                   <span>
-                    Custom settings active: {settings.goal === 'quality' ? 'Quality-first' : `${settings.targetRatio}x compression`}
-                    {settings.maxEdge > 0 && ` • Max ${settings.maxEdge}px`}
+                    Custom options active:{' '}
+                    {settings.goal === 'quality'
+                      ? 'Balanced quality'
+                      : settings.goal === 'lossless'
+                      ? 'Full detail'
+                      : 'Smallest file'}
+                    {settings.maxEdge > 0 && ` · Resize max ${settings.maxEdge}px`}
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setIsSettingsOpen(true)}
-                    className="text-primary hover:text-primary-hover transition cursor-pointer underline underline-offset-2 font-medium"
+                    className="text-primary hover:text-primary-hover transition-colors font-semibold"
                   >
-                    Edit
+                    Change
                   </button>
                   <button
                     type="button"
                     onClick={handleResetDefaults}
-                    className="text-ink-muted hover:text-ink transition cursor-pointer"
+                    className="text-ink-muted hover:text-ink transition-colors"
                   >
                     Reset
                   </button>
@@ -319,160 +359,200 @@ export function ImageConverterApp({
 
           {/* Cockpit Hero Stage: Asymmetric Split when empty, Focused Queue when active */}
           {!hasItems ? (
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center pt-2 sm:pt-6">
-              {/* Left 5 Cols: Editorial Identity + Visual Quick-Preset Micro-Tiles */}
-              <div className="lg:col-span-5 space-y-6 text-left">
-                <div className="space-y-3">
-                  <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-primary">
-                    <span className="w-4 h-px bg-primary" />
-                    <span>Zero-Upload Workspace</span>
+            <section className="space-y-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                {/* Left 5 Cols: Plain Student Identity + Preset Tiles */}
+                <div className="lg:col-span-5 space-y-6 text-left">
+                  <div className="space-y-3">
+                    <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-primary">
+                      <span className="w-4 h-px bg-primary" />
+                      <span>Private · Stays on your device</span>
+                    </div>
+
+                    <h1 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.08] text-ink text-balance">
+                      {pageTitle ? (
+                        pageTitle
+                      ) : (
+                        <>
+                          Make photos &amp; study files{' '}
+                          <span className="text-primary">ready to upload.</span>
+                        </>
+                      )}
+                    </h1>
+
+                    <p className="text-sm sm:text-[15px] text-ink-muted max-w-md leading-relaxed">
+                      {pageSubtitle ||
+                        'Shrink oversized images, swap formats cleanly, and get every assignment ready without uploading anything.'}
+                    </p>
                   </div>
 
-                  <h1 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.08] text-ink text-balance">
-                    {pageTitle ? (
-                      pageTitle
-                    ) : (
-                      <>
-                        Prep, squeeze &amp; convert{' '}
-                        <span className="text-primary">any file locally.</span>
-                      </>
-                    )}
-                  </h1>
+                  {/* Quick Student Preset Tiles OR Dedicated Pair Badge */}
+                  {initialTargetFormat ? (
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft border border-accent-border px-3.5 py-1.5 text-accent font-semibold">
+                        <span className="h-2 w-2 rounded-full bg-accent" />
+                        Output format:{' '}
+                        <strong className="font-bold uppercase">{settings.targetFormat}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsSettingsOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-full studio-card px-3.5 py-1.5 text-ink-muted hover:text-ink active:scale-[0.98] transition-colors"
+                      >
+                        <span>More Options</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => applyFormatAndGoal('webp', 'size')}
+                          className={`text-left p-3.5 studio-tile active:scale-[0.98] transition-colors space-y-1.5 ${
+                            settings.targetFormat === 'webp'
+                              ? 'border-primary bg-primary-soft'
+                              : 'hover:border-edge-strong hover:bg-surface-strong'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-ink">Smallest File</span>
+                            <span className="w-2 h-2 rounded-full bg-primary" />
+                          </div>
+                          <span className="block text-[11px] text-ink-muted">
+                            WebP · lightest size
+                          </span>
+                        </button>
 
-                  <p className="text-sm sm:text-[15px] text-ink-muted max-w-md leading-relaxed">
-                    {pageSubtitle ||
-                      'Turn heavy photos, vectors, and student assets into submission-ready files inside your browser.'}
-                  </p>
+                        <button
+                          type="button"
+                          onClick={() => applyFormatAndGoal('jpg', 'size')}
+                          className={`text-left p-3.5 studio-tile active:scale-[0.98] transition-colors space-y-1 ${
+                            settings.targetFormat === 'jpg'
+                              ? 'border-primary bg-primary-soft'
+                              : 'hover:border-edge-strong hover:bg-surface-strong'
+                          }`}
+                        >
+                          <span className="block text-xs font-bold text-ink">Portal JPG</span>
+                          <span className="block text-[11px] text-ink-muted">
+                            Accepted by all forms
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => applyFormatAndGoal('png', 'quality')}
+                          className={`text-left p-3.5 studio-tile active:scale-[0.98] transition-colors space-y-1 ${
+                            settings.targetFormat === 'png'
+                              ? 'border-primary bg-primary-soft'
+                              : 'hover:border-edge-strong hover:bg-surface-strong'
+                          }`}
+                        >
+                          <span className="block text-xs font-bold text-ink">Clear PNG</span>
+                          <span className="block text-[11px] text-ink-muted">
+                            Transparent diagrams
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => applyFormatAndGoal('ico', 'quality')}
+                          className={`text-left p-3.5 studio-tile active:scale-[0.98] transition-colors space-y-1 ${
+                            settings.targetFormat === 'ico'
+                              ? 'border-primary bg-primary-soft'
+                              : 'hover:border-edge-strong hover:bg-surface-strong'
+                          }`}
+                        >
+                          <span className="block text-xs font-bold text-ink">Website Icon</span>
+                          <span className="block text-[11px] text-ink-muted">
+                            Browser favicon (.ico)
+                          </span>
+                        </button>
+                      </div>
+
+                      {/* Target Format Pills */}
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        <span className="text-[11px] font-medium text-ink-subtle mr-1">
+                          Save as:
+                        </span>
+                        {Object.values(FORMATS).map((fmt) => {
+                          const isSelected = settings.targetFormat === fmt.id;
+                          return (
+                            <button
+                              key={fmt.id}
+                              type="button"
+                              onClick={() => applyFormatAndGoal(fmt.id)}
+                              className={`px-2.5 py-1 rounded-full font-mono text-[11px] font-semibold uppercase transition-colors active:scale-[0.97] ${
+                                isSelected
+                                  ? 'bg-primary text-primary-foreground'
+                                  : 'bg-surface border border-edge text-ink-muted hover:text-ink hover:border-edge-strong'
+                              }`}
+                            >
+                              {fmt.id}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                {/* Preset Micro-Tiles OR Dedicated Pair Route Badge */}
-                {initialTargetFormat ? (
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-secondary-border bg-secondary-soft px-3.5 py-1.5 text-secondary font-medium">
-                      <span className="h-2 w-2 rounded-full bg-secondary" />
-                      Target output:{' '}
-                      <strong className="font-bold uppercase">{settings.targetFormat}</strong>
-                    </span>
+                {/* Right 7 Cols: Concentric Studio DropZone */}
+                <div className="lg:col-span-7">
+                  <DropZone
+                    onFilesSelected={handleFilesSelected}
+                    hasItems={false}
+                    presetTargetFormat={initialTargetFormat}
+                  />
+                </div>
+              </div>
+
+              {/* 1-Line Quick Category Jump Strip (Anti-Bounce Navigation) */}
+              {!initialTargetFormat && (
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 studio-card text-[12px]">
+                  <span className="font-semibold text-ink-muted">
+                    Looking for another tool?
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setIsSettingsOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-[var(--glass-surface)] px-3.5 py-1.5 text-ink-muted hover:text-ink hover:border-edge-strong transition cursor-pointer"
+                      onClick={() => jumpToTools('pdf')}
+                      className="px-3 py-1 rounded-full bg-surface hover:bg-surface-strong border border-edge text-ink font-semibold active:scale-[0.98] transition-colors"
                     >
-                      <span>Tune Quality &amp; Settings</span>
+                      PDF Tools <span className="text-primary font-normal">· Next</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => jumpToTools('student')}
+                      className="px-3 py-1 rounded-full bg-surface hover:bg-surface-strong border border-edge text-ink font-semibold active:scale-[0.98] transition-colors"
+                    >
+                      Student Kit <span className="text-primary font-normal">· Next</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => jumpToTools('image')}
+                      className="px-3 py-1 rounded-full bg-accent-soft border border-accent-border text-accent font-semibold active:scale-[0.98] transition-colors"
+                    >
+                      18 Image Tools · Ready
+                    </button>
+                    <a
+                      href="#faq"
+                      className="px-3 py-1 rounded-full bg-surface hover:bg-surface-strong border border-edge text-ink-muted hover:text-ink font-medium transition-colors"
+                    >
+                      FAQ
+                    </a>
                   </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => applyFormatAndGoal('webp', 'size')}
-                        className={`text-left p-3 rounded-xl border transition-all cursor-pointer space-y-1.5 ${
-                          settings.targetFormat === 'webp'
-                            ? 'border-primary bg-primary-soft'
-                            : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong hover:bg-surface-hover'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-ink">WebP · Smallest</span>
-                          <span className="w-2 h-2 rounded-full bg-primary" />
-                        </div>
-                        <div className="w-full h-1 rounded-full bg-surface-raised overflow-hidden">
-                          <div className="h-full w-3/4 rounded-full bg-secondary" />
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => applyFormatAndGoal('jpg', 'size')}
-                        className={`text-left p-3 rounded-xl border transition-all cursor-pointer space-y-1 ${
-                          settings.targetFormat === 'jpg'
-                            ? 'border-primary bg-primary-soft'
-                            : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong hover:bg-surface-hover'
-                        }`}
-                      >
-                        <span className="block text-xs font-semibold text-ink">Portal JPG</span>
-                        <span className="block text-[11px] text-ink-muted">Forms &amp; photos</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => applyFormatAndGoal('png', 'quality')}
-                        className={`text-left p-3 rounded-xl border transition-all cursor-pointer space-y-1 ${
-                          settings.targetFormat === 'png'
-                            ? 'border-primary bg-primary-soft'
-                            : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong hover:bg-surface-hover'
-                        }`}
-                      >
-                        <span className="block text-xs font-semibold text-ink">Lossless PNG</span>
-                        <span className="block text-[11px] text-ink-muted">Alpha transparency</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => applyFormatAndGoal('ico', 'quality')}
-                        className={`text-left p-3 rounded-xl border transition-all cursor-pointer space-y-1 ${
-                          settings.targetFormat === 'ico'
-                            ? 'border-primary bg-primary-soft'
-                            : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong hover:bg-surface-hover'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-ink">Favicon ICO</span>
-                          <span className="grid grid-cols-2 gap-0.5 w-2.5 h-2.5">
-                            <span className="rounded-[1px] bg-secondary" />
-                            <span className="rounded-[1px] bg-secondary" />
-                            <span className="rounded-[1px] bg-secondary" />
-                            <span className="rounded-[1px] bg-secondary" />
-                          </span>
-                        </div>
-                        <span className="block text-[11px] text-ink-muted">16–256px pack</span>
-                      </button>
-                    </div>
-
-                    {/* Full Target Format Pills */}
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                      <span className="text-[11px] font-mono text-ink-subtle mr-1">Target:</span>
-                      {Object.values(FORMATS).map((fmt) => {
-                        const isSelected = settings.targetFormat === fmt.id;
-                        return (
-                          <button
-                            key={fmt.id}
-                            type="button"
-                            onClick={() => applyFormatAndGoal(fmt.id)}
-                            className={`px-2.5 py-1 rounded-md font-mono text-[11px] font-semibold uppercase transition cursor-pointer border ${
-                              isSelected
-                                ? 'border-primary bg-primary text-primary-foreground'
-                                : 'border-edge bg-surface-subtle text-ink-muted hover:text-ink hover:border-edge-strong'
-                            }`}
-                          >
-                            {fmt.id}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Right 7 Cols: Double-Bezel Tactile DropZone */}
-              <div className="lg:col-span-7">
-                <DropZone
-                  onFilesSelected={handleFilesSelected}
-                  hasItems={false}
-                  presetTargetFormat={initialTargetFormat}
-                />
-              </div>
+                </div>
+              )}
             </section>
           ) : (
             <section className="space-y-6 pt-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-                    {pageTitle || 'Active Studio Queue'}
+                    {pageTitle || 'Your Converted Files'}
                   </h1>
                   <p className="text-xs text-ink-muted mt-0.5">
-                    Processed locally via Web Workers &bull; Zero uploads
+                    Processed right on your device · Nothing leaves your computer
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -483,10 +563,10 @@ export function ImageConverterApp({
                         key={fmt.id}
                         type="button"
                         onClick={() => applyFormatAndGoal(fmt.id)}
-                        className={`px-2.5 py-1 rounded-md font-mono text-[11px] font-semibold uppercase transition cursor-pointer border ${
+                        className={`px-3 py-1 rounded-full font-mono text-[11px] font-semibold uppercase transition-colors active:scale-[0.97] ${
                           isSelected
-                            ? 'border-primary bg-primary text-primary-foreground'
-                            : 'border-edge bg-surface-subtle text-ink-muted hover:text-ink hover:border-edge-strong'
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-surface border border-edge text-ink-muted hover:text-ink hover:border-edge-strong'
                         }`}
                       >
                         {fmt.id}
@@ -512,23 +592,28 @@ export function ImageConverterApp({
           )}
 
           {/* Below-fold Ad Slot */}
-          <AdBanner slot="infeed" className="my-6" />
+          <AdBanner slot="infeed" className="my-4" />
 
-          {/* Interactive Scroll-Swap Studio Showcase on Homepage */}
+          {/* Smooth Tabbed Studio Preview (Zero Scroll Trap) */}
           {!initialTargetFormat && (
-            <ScrollSwapShowcase onSelectFormat={(fmt) => applyFormatAndGoal(fmt)} />
+            <WorkflowShowcase
+              onSelectFormat={(fmt) => applyFormatAndGoal(fmt)}
+              onJumpToDirectoryCategory={(cat) => setDirectoryCategory(cat)}
+            />
           )}
 
-          {/* All Conversion & Compression Options Grid */}
-          <ConversionHubGrid
+          {/* Categorized PDF / Student Kit / Image Tools Directory */}
+          <ToolDirectory
             currentTargetFormat={settings.targetFormat}
             onSelectFormat={(newFormat) => applyFormatAndGoal(newFormat)}
+            activeCategory={directoryCategory}
+            onCategoryChange={setDirectoryCategory}
           />
 
-          {/* Page-Specific Content / How-To Guides */}
+          {/* Page-Specific Guides / Subpage Shell */}
           {children}
 
-          {/* FAQ Section with JSON-LD Schema */}
+          {/* Plain-English FAQ */}
           <FaqSection />
         </div>
       </main>

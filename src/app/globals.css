@@ -50,21 +50,28 @@
   --text-secondary: #A6ABB6;
   --text-tertiary: #6E7482;
 
-  /* ─── Machined Glass & Elevation Tokens ─── */
-  --glass-surface: rgba(20, 23, 30, 0.78);
-  --glass-surface-strong: rgba(22, 25, 33, 0.94);
-  --glass-border: #262A35;
-  --glass-border-strong: #363C4C;
-  --glass-highlight: rgba(247, 244, 236, 0.12);
-  --glass-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.72);
-  --glass-shadow-strong: 0 32px 64px -16px rgba(0, 0, 0, 0.88);
-  --glass-inset: inset 0 1px 0 rgba(247, 244, 236, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+  /* ─── Concentric Geometry & Feathered Studio Surfaces ─── */
+  --radius-tray: 1.75rem;   /* 28px outer tray */
+  --radius-card: 1.25rem;   /* 20px nested card (28px - 8px padding) */
+  --radius-inner: 0.75rem;  /* 12px inner tile (20px - 8px padding) */
+  --radius-pill: 9999px;
+
+  --glass-surface: rgba(18, 20, 27, 0.78);
+  --glass-surface-strong: rgba(23, 26, 35, 0.94);
+  --glass-border: rgba(247, 244, 236, 0.065);
+  --glass-border-strong: rgba(247, 244, 236, 0.12);
+  --glass-highlight: rgba(247, 244, 236, 0.11);
+  --glass-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.68);
+  --glass-shadow-strong: 0 30px 60px -18px rgba(0, 0, 0, 0.84);
+  --glass-inset: inset 0 1px 0 rgba(247, 244, 236, 0.075), inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+  --section-band-soft: radial-gradient(85% 65% at 50% 0%, rgba(255, 255, 255, 0.028) 0%, transparent 72%);
+  --section-band-warm: radial-gradient(80% 60% at 50% 15%, rgba(232, 155, 60, 0.045) 0%, transparent 70%);
   --backdrop-scrim: rgba(6, 7, 10, 0.76);
 
   /* ─── Interaction Aliases ─── */
-  --hover-surface: rgba(255, 255, 255, 0.06);
-  --hover-border: #363C4C;
-  --active-surface: rgba(255, 255, 255, 0.10);
+  --hover-surface: rgba(255, 255, 255, 0.055);
+  --hover-border: rgba(247, 244, 236, 0.14);
+  --active-surface: rgba(255, 255, 255, 0.095);
 
   /* ─── Background & Motion Tokens ─── */
   --scrollbar-thumb: rgba(247, 244, 236, 0.14);
@@ -117,14 +124,16 @@
   --text-secondary: #545966;
   --text-tertiary: #737885;
 
-  --glass-surface: rgba(255, 253, 249, 0.82);
+  --glass-surface: rgba(255, 253, 249, 0.84);
   --glass-surface-strong: rgba(255, 253, 249, 0.96);
-  --glass-border: rgba(24, 26, 32, 0.11);
-  --glass-border-strong: rgba(24, 26, 32, 0.20);
+  --glass-border: rgba(24, 26, 32, 0.075);
+  --glass-border-strong: rgba(24, 26, 32, 0.14);
   --glass-highlight: rgba(255, 255, 255, 0.95);
-  --glass-shadow: 0 18px 40px -14px rgba(84, 68, 42, 0.12), 0 2px 6px -1px rgba(24, 26, 32, 0.05);
-  --glass-shadow-strong: 0 28px 56px -16px rgba(84, 68, 42, 0.18), 0 4px 12px -2px rgba(24, 26, 32, 0.06);
-  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(24, 26, 32, 0.04);
+  --glass-shadow: 0 18px 40px -16px rgba(84, 68, 42, 0.11), 0 2px 6px -1px rgba(24, 26, 32, 0.04);
+  --glass-shadow-strong: 0 28px 56px -16px rgba(84, 68, 42, 0.17), 0 4px 12px -2px rgba(24, 26, 32, 0.05);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(24, 26, 32, 0.035);
+  --section-band-soft: radial-gradient(85% 65% at 50% 0%, rgba(24, 26, 32, 0.025) 0%, transparent 72%);
+  --section-band-warm: radial-gradient(80% 60% at 50% 15%, rgba(200, 121, 27, 0.045) 0%, transparent 70%);
   --backdrop-scrim: rgba(24, 26, 32, 0.42);
 
   --hover-surface: rgba(24, 26, 32, 0.055);
@@ -249,7 +258,7 @@ button:active:not(:disabled), a[role="button"]:active:not(:disabled) {
   background: var(--scrollbar-thumb-hover);
 }
 
-/* ─── Studio Surfaces & Double-Bezel Cards ─── */
+/* ─── Studio Surfaces & Concentric Feathered Cards ─── */
 .glass-surface {
   background: var(--glass-surface);
   border: 1px solid var(--glass-border);
@@ -260,6 +269,74 @@ button:active:not(:disabled), a[role="button"]:active:not(:disabled) {
   background: var(--glass-surface-strong);
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--glass-inset), var(--glass-shadow-strong);
+}
+
+.studio-tray {
+  border-radius: var(--radius-tray);
+  padding: 0.5rem;
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inset), var(--glass-shadow);
+}
+
+.studio-card {
+  border-radius: var(--radius-card);
+  background: var(--glass-surface-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inset), var(--glass-shadow);
+}
+
+.studio-tile {
+  border-radius: var(--radius-inner);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+}
+
+/* Smooth section tonal washes (replaces harsh horizontal borders) */
+.section-band-soft {
+  background-image: var(--section-band-soft);
+}
+
+.section-band-warm {
+  background-image: var(--section-band-warm);
+}
+
+/* Tab panel smooth entrance (GPU transform + opacity only) */
+@keyframes tab-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.tab-pill-indicator {
+  transition: clip-path 220ms var(--ease-out);
+}
+
+.tab-panel-enter {
+  animation: tab-panel-in 220ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-pill-indicator {
+    transition: none;
+  }
+  .tab-panel-enter {
+    animation-name: tab-panel-fade;
+    animation-duration: 140ms;
+  }
+  @keyframes tab-panel-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 .spotlight-card {

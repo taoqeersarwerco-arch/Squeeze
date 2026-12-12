@@ -21,167 +21,141 @@ export function ConversionQueue({
 }: ConversionQueueProps) {
   if (items.length === 0) return null;
 
+  const formatOptions: SupportedFormat[] = ['jpg', 'png', 'webp', 'ico', 'svg'];
+
   return (
-    <div className="w-full space-y-3">
-      {/* Queue Header */}
-      <div className="flex items-center justify-between px-1">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-ink-muted">Results</span>
-          <span className="rounded-md bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-ink-muted border border-edge">
-            {items.length} file{items.length > 1 ? 's' : ''}
-          </span>
-        </div>
-        <span className="text-[11px] text-ink-subtle hidden sm:inline">
-          Processed locally in your browser
-        </span>
-      </div>
+    <div className="w-full max-w-4xl mx-auto mt-5 space-y-3">
+      {items.map((item) => {
+        const isDone = item.status === 'done';
+        const isError = item.status === 'error';
+        const isWorking = item.status === 'pending' || item.status === 'processing';
+        const savedBytes = item.file.size - item.outSize;
+        const savedPct =
+          item.file.size > 0 ? Math.round((savedBytes / item.file.size) * 100) : 0;
+        const outputName = formatFileName(item.file.name, item.targetFormat, slugifyNames);
 
-      {/* Queue Cards */}
-      <div className="space-y-2">
-        {items.map((item) => {
-          const isDone = item.status === 'done' && item.outBlob;
-          const isProcessing = item.status === 'processing';
-          const isError = item.status === 'error';
-          const origSize = item.file.size;
-          const outSize = item.outSize;
-          const isSmaller = isDone && outSize < origSize;
-          const isLarger = isDone && outSize > origSize;
-          const diffBytes = Math.abs(origSize - outSize);
-          const deltaPercent = origSize > 0 ? Math.round((diffBytes / origSize) * 100) : 0;
-          const outFileName = formatFileName(item.file.name, item.targetFormat, slugifyNames);
-
-          return (
-            <div
-              key={item.id}
-              className="group relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 sm:p-3.5 rounded-xl border border-edge bg-[var(--glass-surface)] backdrop-blur-xl hover:border-edge-strong transition-all duration-150"
-              style={{ boxShadow: 'var(--glass-inset), var(--glass-shadow)' }}
-            >
-              {/* Left Section: Thumbnail & Metadata */}
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="relative flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border border-edge bg-surface-raised">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+        return (
+          <div
+            key={item.id}
+            className="studio-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 tab-panel-enter"
+          >
+            {/* Left File Info + Thumbnail */}
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <div className="w-12 h-12 rounded-[var(--radius-inner)] bg-surface border border-edge overflow-hidden flex items-center justify-center shrink-0">
+                {item.outUrl || item.origUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={item.origUrl}
+                    src={item.outUrl ?? item.origUrl}
                     alt={item.file.name}
-                    className="h-full w-full object-cover"
+                    className="w-full h-full object-cover"
                   />
-                  {isProcessing && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-[var(--backdrop-scrim)] backdrop-blur-sm">
-                      <Loader2 className="h-4 w-4 animate-spin text-white" />
-                    </div>
-                  )}
+                ) : (
+                  <span className="font-mono text-[10px] font-bold uppercase text-ink-muted">
+                    {item.sourceFormat}
+                  </span>
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center gap-2 min-w-0">
+                  <p className="text-[14px] font-bold text-ink truncate" title={outputName}>
+                    {outputName}
+                  </p>
+                  <span className="shrink-0 font-mono text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-surface border border-edge text-ink-muted">
+                    {item.sourceFormat} → {item.targetFormat}
+                  </span>
                 </div>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-medium text-ink" title={item.file.name}>
-                      {item.file.name}
-                    </p>
-                    <span className="rounded bg-surface-raised border border-edge px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-ink-subtle">
-                      {item.sourceFormat}
+                {isWorking && (
+                  <div className="flex items-center gap-2 text-[12px] text-ink-muted">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                    <span>
+                      {item.status === 'pending'
+                        ? 'Waiting in line...'
+                        : 'Shrinking and saving on your device...'}
                     </span>
                   </div>
+                )}
 
-                  {/* Size and stats */}
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-subtle tabular-nums">
-                    <span>{formatBytes(item.file.size)}</span>
+                {isError && (
+                  <div className="flex items-center gap-1.5 text-[12px] text-[var(--danger)]">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      {item.error || 'Could not convert this file. Try another format.'}
+                    </span>
+                  </div>
+                )}
 
-                    {isDone && (
-                      <>
-                        <span className="text-ink-subtle">&rarr;</span>
-                        <span className="font-medium text-ink">{formatBytes(item.outSize)}</span>
+                {isDone && (
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px]">
+                    <span className="font-mono text-ink-muted">
+                      {formatBytes(item.file.size)} →{' '}
+                      <strong className="text-ink">{formatBytes(item.outSize)}</strong>
+                    </span>
 
-                        {isSmaller ? (
-                          <span className="inline-flex items-center rounded-md bg-secondary-soft border border-secondary-border px-1.5 py-0.5 text-[11px] font-medium text-secondary">
-                            &darr; {deltaPercent}% smaller
-                          </span>
-                        ) : isLarger ? (
-                          <span
-                            className="inline-flex items-center rounded-md bg-warning-soft border border-warning-border px-1.5 py-0.5 text-[11px] font-medium text-warning"
-                            title="Format re-encode resulted in a larger file (typical when converting to uncompressed PNG)"
-                          >
-                            &uarr; +{deltaPercent}% larger
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center rounded-md bg-surface-raised border border-edge px-1.5 py-0.5 text-[10px] text-ink-muted font-medium">
-                            Original size
-                          </span>
-                        )}
-
-                        {item.ssim !== null && item.ssim !== undefined && (
-                          <span className="hidden sm:inline text-[11px] text-ink-muted">
-                            SSIM: {(item.ssim * 100).toFixed(1)}%
-                          </span>
-                        )}
-                      </>
-                    )}
-
-                    {isProcessing && (
-                      <span className="text-ink-muted flex items-center gap-1.5 font-medium">
-                        <Loader2 className="h-3 w-3 animate-spin" /> Converting...
+                    {savedPct > 0 ? (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-accent-soft text-accent">
+                        {savedPct}% smaller
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface text-ink-muted">
+                        Converted cleanly
                       </span>
                     )}
 
-                    {isError && (
-                      <span className="text-danger flex items-center gap-1 font-medium">
-                        <AlertCircle className="h-3 w-3" /> This file could not be processed. Try a different format.
+                    {item.ssim !== null && item.ssim > 0 && (
+                      <span className="text-ink-subtle">
+                        Clarity kept: <strong className="text-ink-muted">{Math.round(item.ssim * 100)}%</strong>
                       </span>
                     )}
                   </div>
-                </div>
-              </div>
-
-              {/* Right Section: Target Format & Actions */}
-              <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-edge">
-                {/* Target Format Selector */}
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-ink-subtle hidden sm:inline">Save as:</span>
-                  <div className="relative">
-                    <select
-                      value={item.targetFormat}
-                      onChange={(e) => onUpdateTargetFormat(item.id, e.target.value as SupportedFormat)}
-                      disabled={isProcessing}
-                      className="appearance-none rounded-lg border border-edge bg-surface-input pl-2.5 pr-7 py-1.5 text-xs font-medium uppercase text-ink hover:border-edge-strong focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer transition"
-                    >
-                      {Object.values(FORMATS).map((fmt) => (
-                        <option key={fmt.id} value={fmt.id} className="bg-surface text-ink">
-                          {fmt.id.toUpperCase()}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3 w-3 text-ink-subtle" />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  {/* Download Button */}
-                  {isDone && item.outUrl && (
-                    <a
-                      href={item.outUrl}
-                      download={outFileName}
-                      title={`Download ${outFileName}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-xs font-semibold hover:bg-primary-hover transition-colors cursor-pointer"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Download</span>
-                    </a>
-                  )}
-
-                  {/* Remove Button */}
-                  <button
-                    type="button"
-                    onClick={() => onRemoveItem(item.id)}
-                    title="Remove"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface-subtle text-ink-subtle hover:bg-danger-soft hover:border-danger-border hover:text-danger transition cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                )}
               </div>
             </div>
-          );
-        })}
-      </div>
+
+            {/* Right Controls */}
+            <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <div className="relative">
+                <select
+                  aria-label={`Output format for ${item.file.name}`}
+                  value={item.targetFormat}
+                  onChange={(e) =>
+                    onUpdateTargetFormat(item.id, e.target.value as SupportedFormat)
+                  }
+                  className="appearance-none h-9 pl-3 pr-7 rounded-full bg-surface hover:bg-surface-strong border border-edge text-[12px] font-semibold text-ink cursor-pointer focus:outline-none focus:border-primary/60"
+                >
+                  {formatOptions.map((fmt) => (
+                    <option key={fmt} value={fmt}>
+                      {FORMATS[fmt].name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-ink-subtle pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
+
+              {isDone && item.outUrl && (
+                <a
+                  href={item.outUrl}
+                  download={outputName}
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-semibold active:scale-[0.98] transition-colors shadow-sm"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Save</span>
+                </a>
+              )}
+
+              <button
+                type="button"
+                onClick={() => onRemoveItem(item.id)}
+                aria-label={`Remove ${item.file.name}`}
+                className="w-9 h-9 rounded-full bg-surface hover:bg-[var(--danger-soft)] border border-edge hover:border-[var(--danger-border)] flex items-center justify-center text-ink-muted hover:text-[var(--danger)] active:scale-[0.97] transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

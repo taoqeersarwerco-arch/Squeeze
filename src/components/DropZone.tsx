@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
-import { Plus, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Plus, ShieldCheck } from 'lucide-react';
 import { FORMATS } from '@/lib/constants';
 import { SupportedFormat } from '@/lib/types';
 import { useMotionPhysics } from './motion/SmoothScrollProvider';
@@ -13,16 +13,37 @@ interface DropZoneProps {
 }
 
 export function DropZone({ onFilesSelected, hasItems, presetTargetFormat }: DropZoneProps) {
-  const [isDragOver, setIsDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const frontSheetRef = useRef<HTMLDivElement>(null);
   const backSheetRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const motion = useMotionPhysics();
 
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
-      if (e.clipboardData?.files && e.clipboardData.files.length > 0) {
-        onFilesSelected(Array.from(e.clipboardData.files));
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (!e.clipboardData) return;
+      const items = e.clipboardData.items;
+      const pastedFiles: File[] = [];
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const file = items[i].getAsFile();
+          if (file) pastedFiles.push(file);
+        }
+      }
+      if (pastedFiles.length > 0) {
+        e.preventDefault();
+        onFilesSelected(pastedFiles);
       }
     };
 
@@ -30,236 +51,198 @@ export function DropZone({ onFilesSelected, hasItems, presetTargetFormat }: Drop
     return () => window.removeEventListener('paste', handlePaste);
   }, [onFilesSelected]);
 
-  const setDragState = (active: boolean) => {
-    setIsDragOver(active);
-    motion?.setDraggingFile(active);
-  };
-
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isDragOver) setDragState(true);
+    if (!isDragging) {
+      setIsDragging(true);
+      motion?.setDraggingFile(true);
+    }
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setDragState(false);
+    setIsDragging(false);
+    motion?.setDraggingFile(false);
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setDragState(false);
+    setIsDragging(false);
+    motion?.setDraggingFile(false);
+
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       onFilesSelected(Array.from(e.dataTransfer.files));
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const rect = stage.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+
+    if (frontSheetRef.current) {
+      frontSheetRef.current.style.transform = `translate3d(${nx * 7}px, ${ny * 5}px, 0)`;
+    }
+    if (backSheetRef.current) {
+      backSheetRef.current.style.transform = `translate3d(${-nx * 5}px, ${-ny * 4}px, 0)`;
+    }
+  };
+
+  const handlePointerLeave = () => {
+    if (frontSheetRef.current) {
+      frontSheetRef.current.style.transform = 'translate3d(0, 0, 0)';
+    }
+    if (backSheetRef.current) {
+      backSheetRef.current.style.transform = 'translate3d(0, 0, 0)';
+    }
+  };
+
+  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       onFilesSelected(Array.from(e.target.files));
       e.target.value = '';
     }
   };
 
-  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse') return;
-    if (motion?.physicsRef.current.reducedMotion) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
-    const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
-
-    if (frontSheetRef.current) {
-      frontSheetRef.current.style.transform = `translate3d(${nx * 14}px, ${ny * 10}px, 0) rotate(${2 + nx * 3}deg)`;
-    }
-    if (backSheetRef.current) {
-      backSheetRef.current.style.transform = `translate3d(${-nx * 9}px, ${4 - ny * 6}px, 0) rotate(${-6 - nx * 2.5}deg)`;
-    }
+  const openPicker = () => {
+    inputRef.current?.click();
   };
 
-  const handleStagePointerLeave = () => {
-    if (frontSheetRef.current) {
-      frontSheetRef.current.style.transform = '';
-    }
-    if (backSheetRef.current) {
-      backSheetRef.current.style.transform = '';
-    }
-  };
+  const targetName = presetTargetFormat ? FORMATS[presetTargetFormat].name : null;
 
-  // Compact add-more strip when items already exist
-  if (hasItems) {
-    return (
-      <div
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        onClick={() => inputRef.current?.click()}
-        className={`group relative flex items-center justify-between gap-4 p-2.5 rounded-xl border backdrop-blur-xl transition-all duration-200 cursor-pointer ${
-          isDragOver
-            ? 'border-primary bg-primary-soft'
-            : 'border-edge bg-[var(--glass-surface)] hover:border-edge-strong hover:bg-surface-hover'
-        }`}
-        style={{ boxShadow: 'var(--glass-inset), var(--glass-shadow)' }}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          accept=".jpg,.jpeg,.png,.webp,.ico,.svg,image/*"
-          className="hidden"
-          onChange={handleChange}
-        />
-        <div className="flex items-center gap-3 px-1">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-edge bg-surface-raised text-ink-muted group-hover:text-primary group-hover:border-primary-border transition-colors">
-            <Plus className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-ink">Add more images</p>
-            <p className="text-xs text-ink-muted">Drop files or paste from clipboard</p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="mr-1 inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground pl-3.5 pr-1.5 py-1.5 text-xs font-semibold hover:bg-primary-hover transition-all"
-        >
-          <span>Browse</span>
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/15">
-            <ArrowUpRight className="h-3 w-3" />
-          </span>
-        </button>
-      </div>
-    );
-  }
-
-  // Full Lively Studio Double-Bezel Stage
   return (
     <div
+      ref={stageRef}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      onPointerMove={handleStagePointerMove}
-      onPointerLeave={handleStagePointerLeave}
-      onClick={() => inputRef.current?.click()}
-      className={`group relative rounded-[1.85rem] p-1.5 border transition-all duration-300 cursor-pointer ${
-        isDragOver
-          ? 'border-primary bg-primary-soft scale-[1.01]'
-          : 'border-primary-border/65 bg-surface/65 hover:border-primary/50'
-      }`}
-      style={{ boxShadow: '0 24px 60px -24px rgba(232, 155, 60, 0.20)' }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      onClick={hasItems ? openPicker : undefined}
+      role={hasItems ? 'button' : undefined}
+      tabIndex={hasItems ? 0 : undefined}
+      onKeyDown={
+        hasItems
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openPicker();
+              }
+            }
+          : undefined
+      }
+      className={`studio-tray transition-all duration-200 select-none ${
+        hasItems ? 'cursor-pointer' : ''
+      } ${isDragging ? 'ring-2 ring-primary/60 scale-[1.005]' : ''}`}
     >
-      {/* Inner Machined Core */}
-      <div
-        className={`relative flex flex-col justify-between gap-6 p-6 sm:p-8 rounded-[calc(1.85rem_-_0.375rem)] border overflow-hidden transition-all duration-300 ${
-          isDragOver ? 'border-primary-border' : 'border-edge-strong'
-        }`}
-        style={{
-          background:
-            'radial-gradient(circle at 76% 20%, rgba(232, 155, 60, 0.14), transparent 56%), var(--surface)',
-          boxShadow: 'var(--glass-inset)',
-        }}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          accept=".jpg,.jpeg,.png,.webp,.ico,.svg,image/*"
-          className="hidden"
-          onChange={handleChange}
-        />
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept="image/*,.ico,.svg,.webp,.png,.jpg,.jpeg"
+        onChange={handleFileInput}
+        className="hidden"
+      />
 
-        {/* Tactile Paper-on-Graphite Document Visual */}
-        <div className="relative flex items-center justify-center py-4 sm:py-6 select-none">
-          {/* Back Paper Sheet */}
-          <div
-            ref={backSheetRef}
-            className="w-36 sm:w-44 rounded-xl p-3 border shadow-lg -rotate-6 -mr-7 translate-y-1 transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
-            style={{
-              backgroundColor: 'var(--paper-back)',
-              borderColor: 'var(--paper-border)',
-              color: 'var(--paper-ink)',
-            }}
-          >
-            <div className="flex items-center justify-between font-mono text-[11px] font-bold opacity-75">
-              <span>ASSETS</span>
-              <span>BATCH</span>
-            </div>
-            <div className="mt-2.5 space-y-1.5">
-              <div className="h-1.5 w-4/5 rounded bg-black/15" />
-              <div className="h-1.5 w-3/5 rounded bg-black/10" />
-              <div className="grid grid-cols-2 gap-1.5 pt-1.5">
-                <div className="h-6 rounded border border-black/10 bg-white/50" />
-                <div className="h-6 rounded border border-black/10 bg-white/50" />
-              </div>
-            </div>
-          </div>
-
-          {/* Front Crisp Ivory Paper Sheet */}
-          <div
-            ref={frontSheetRef}
-            className="relative z-10 w-44 sm:w-52 rounded-xl p-3.5 border shadow-2xl rotate-2 transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
-            style={{
-              backgroundColor: 'var(--paper-front)',
-              borderColor: 'var(--paper-border)',
-              color: 'var(--paper-ink)',
-            }}
-          >
-            <div className="flex items-center justify-between font-mono text-[11px] font-bold">
-              <span className="px-1.5 py-0.5 rounded bg-primary text-primary-foreground uppercase">
-                {presetTargetFormat || 'WEBP'}
-              </span>
-              <span className="tabular-nums text-[#4E6B2E]">SSIM 98.4%</span>
-            </div>
-            <p className="mt-2.5 text-xs font-bold truncate">
-              {presetTargetFormat ? `output-preview.${presetTargetFormat}` : 'scan-notes-hq.webp'}
-            </p>
-            <p className="text-[11px] font-mono tabular-nums opacity-65">2.4 MB &rarr; 210 KB</p>
-            <div className="mt-2.5 h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
-              <div className="h-full w-4/5 rounded-full bg-[#6E9145]" />
-            </div>
-          </div>
-        </div>
-
-        {/* Stage Action Footer */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-edge">
-          <div className="space-y-1 text-left">
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-ink">
-              {presetTargetFormat
-                ? `Drop files to convert to ${presetTargetFormat.toUpperCase()}`
-                : 'Drop images or paste with Ctrl+V'}
-            </h2>
-            <p className="text-xs text-ink-muted">
-              100% private in-browser execution &bull; Zero server uploads
-            </p>
-          </div>
-
-          {/* Button-in-Button CTA */}
-          <div className="inline-flex items-center justify-between sm:justify-start gap-2.5 rounded-full bg-primary text-primary-foreground pl-5 pr-1.5 py-2 text-xs sm:text-sm font-semibold shadow-[0_10px_24px_-8px_rgba(232,155,60,0.5)] group-hover:bg-primary-hover transition-all duration-200 flex-shrink-0">
-            <span>Select Files</span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/15 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-              <ArrowUpRight className="h-3.5 w-3.5" />
+      {hasItems ? (
+        <div className="studio-card px-5 py-4 flex items-center justify-between gap-4 hover:border-edge-strong transition-colors">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <span className="w-10 h-10 rounded-[var(--radius-inner)] bg-primary-soft border border-primary-border flex items-center justify-center shrink-0 text-primary">
+              <Plus className="w-5 h-5" />
             </span>
+            <div className="min-w-0">
+              <p className="text-[14px] font-bold text-ink truncate">
+                {isDragging ? 'Let go to add files' : 'Add more photos or graphics'}
+              </p>
+              <p className="text-[12px] text-ink-muted truncate">
+                Click here, drag files in, or press Ctrl+V to paste
+              </p>
+            </div>
           </div>
-        </div>
-
-        {/* Supported Formats Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {Object.values(FORMATS).map((fmt) => (
-              <span
-                key={fmt.id}
-                className="inline-flex items-center rounded-md px-2 py-0.5 font-mono text-[11px] font-medium text-ink-muted bg-surface-raised border border-edge"
-              >
-                {fmt.id.toUpperCase()}
-              </span>
-            ))}
-          </div>
-          <span className="font-mono text-[11px] text-ink-subtle hidden md:inline">
-            PDF Studio + Student Kit &rarr; Phase 4
+          <span className="shrink-0 px-3.5 py-1.5 rounded-full bg-primary text-primary-foreground text-[12px] font-semibold">
+            Add files
           </span>
         </div>
-      </div>
+      ) : (
+        <div className="studio-card p-6 sm:p-8 flex flex-col justify-between gap-6 min-h-[300px]">
+          {/* Visual Tactile Paper Stack Preview */}
+          <div className="relative h-28 flex items-center justify-center">
+            <div
+              ref={backSheetRef}
+              style={{ transition: 'transform 220ms var(--ease-out)' }}
+              className="absolute w-[78%] max-w-[260px] h-20 -translate-x-4 -translate-y-2 rounded-[var(--radius-inner)] bg-[#E8E1D3] dark:bg-[#DFD7C8] border border-black/10 shadow-sm px-4 py-3 flex items-center justify-between opacity-85"
+            >
+              <span className="font-mono text-[11px] font-semibold text-[#545966] truncate">
+                notes_scan.png
+              </span>
+              <span className="text-[10px] font-bold text-[#545966]">3.1 MB</span>
+            </div>
+
+            <div
+              ref={frontSheetRef}
+              style={{ transition: 'transform 220ms var(--ease-out)' }}
+              className="relative z-10 w-[86%] max-w-[290px] rounded-[var(--radius-inner)] bg-[#F7F3EA] text-[#181A20] border border-black/10 shadow-lg px-4 py-3.5 flex items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <p className="font-mono text-[12px] font-bold truncate">
+                  {targetName ? `diagram.${presetTargetFormat}` : 'campus_form_photo.webp'}
+                </p>
+                <p className="text-[11px] text-[#545966] mt-0.5">
+                  3.1 MB → <span className="font-semibold text-[#466323]">190 KB · 94% smaller</span>
+                </p>
+              </div>
+              <span className="shrink-0 w-7 h-7 rounded-full bg-[#C8791B]/15 text-[#C8791B] flex items-center justify-center">
+                <ArrowUpRight className="w-4 h-4" />
+              </span>
+            </div>
+          </div>
+
+          {/* Action Copy & Primary Button */}
+          <div className="text-center space-y-3">
+            <div className="space-y-1">
+              <h2 className="text-lg sm:text-xl font-bold text-ink tracking-tight">
+                {isDragging
+                  ? 'Drop your images right here'
+                  : targetName
+                  ? `Drop images to make ${targetName}`
+                  : 'Drop your photos or icons here'}
+              </h2>
+              <p className="text-[13px] text-ink-muted">
+                JPG, PNG, WebP, SVG &amp; Icons (.ico) · Paste screenshots with{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-surface border border-edge font-mono text-[11px] text-ink">
+                  Ctrl+V
+                </kbd>
+              </p>
+            </div>
+
+            <div className="pt-1 flex flex-col items-center gap-2.5">
+              <button
+                type="button"
+                onClick={openPicker}
+                className="inline-flex items-center gap-2.5 pl-5 pr-2 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[14px] font-semibold shadow-md active:scale-[0.98] transition-colors"
+              >
+                <span>Choose Files</span>
+                <span className="w-7 h-7 rounded-full bg-black/15 flex items-center justify-center">
+                  <ArrowUpRight className="w-4 h-4" />
+                </span>
+              </button>
+
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-subtle">
+                <ShieldCheck className="w-3.5 h-3.5 text-accent" />
+                <span>Stays 100% on your device · Never uploaded</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

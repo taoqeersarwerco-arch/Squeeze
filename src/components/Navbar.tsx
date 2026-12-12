@@ -1,444 +1,375 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Sliders, Menu, X, ChevronDown, ArrowRight, Sun, Moon, Command } from 'lucide-react';
-import { SEO_CONVERSION_PAIRS, SEO_COMPRESS_FORMATS } from '@/lib/constants';
-import { SupportedFormat } from '@/lib/types';
+import {
+  ChevronDown,
+  FileText,
+  GraduationCap,
+  Image as ImageIcon,
+  Menu,
+  Moon,
+  Search,
+  SlidersHorizontal,
+  Sun,
+  X,
+} from 'lucide-react';
+import type { SupportedFormat } from '@/lib/types';
+import {
+  IMAGE_TOOLS,
+  PDF_TOOLS,
+  STUDENT_KIT_TOOLS,
+} from '@/lib/tools-registry';
 import { SqueezeLogo } from './SqueezeLogo';
-import { GithubIcon } from './SocialIcons';
 import { useTheme } from './ThemeProvider';
 import { CommandPaletteModal } from './CommandPaletteModal';
 
 interface NavbarProps {
   onOpenSettings?: () => void;
-  onSelectFormat?: (format: SupportedFormat) => void;
+  onSelectFormat?: (targetFormat: SupportedFormat) => void;
 }
 
+type DesktopMenu = 'pdf' | 'student' | 'image' | null;
+
 export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileSection, setMobileSection] = useState<'convert' | 'compress' | null>(null);
-  const [activeMenu, setActiveMenu] = useState<'convert' | 'compress' | null>(null);
-  const [isPinned, setIsPinned] = useState(false);
-  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  const navContainerRef = useRef<HTMLElement | null>(null);
-  const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { theme, toggleTheme, mounted } = useTheme();
+  const [openMenu, setOpenMenu] = useState<DesktopMenu>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setIsPaletteOpen((prev) => !prev);
+        setPaletteOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setOpenMenu(null);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   useEffect(() => {
-    const handlePointerDownOutside = (e: MouseEvent | TouchEvent) => {
-      if (navContainerRef.current && !navContainerRef.current.contains(e.target as Node)) {
-        setIsPinned(false);
-        setActiveMenu(null);
+    const onClickOutside = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
       }
     };
-    document.addEventListener('mousedown', handlePointerDownOutside);
-    document.addEventListener('touchstart', handlePointerDownOutside);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDownOutside);
-      document.removeEventListener('touchstart', handlePointerDownOutside);
-    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
 
-  const handleMouseEnter = (menu: 'convert' | 'compress') => {
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-      closeTimeoutRef.current = null;
-    }
-    setIsPinned(false);
-    setActiveMenu(menu);
-  };
+  const topImageTools = [
+    ...IMAGE_TOOLS.filter((t) => t.group === 'compress'),
+    ...IMAGE_TOOLS.filter((t) => t.group === 'convert').slice(0, 5),
+  ];
 
-  const handleMouseLeave = () => {
-    if (isPinned) return;
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-    }
-    closeTimeoutRef.current = setTimeout(() => {
-      setActiveMenu(null);
-    }, 220);
-  };
-
-  const toggleDropdownClick = (menu: 'convert' | 'compress') => {
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-      closeTimeoutRef.current = null;
-    }
-    if (activeMenu === menu && isPinned) {
-      setIsPinned(false);
-      setActiveMenu(null);
-    } else {
-      setIsPinned(true);
-      setActiveMenu(menu);
-    }
-  };
-
-  const closeDropdown = () => {
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-    }
-    setIsPinned(false);
-    setActiveMenu(null);
+  const closeAllMenus = () => {
+    setOpenMenu(null);
     setMobileOpen(false);
   };
 
   return (
     <>
-      <header className="sticky top-4 z-40 w-full px-4 sm:px-6 pointer-events-none">
-        <div
-          className="relative mx-auto flex h-12 max-w-5xl items-center justify-between rounded-2xl border border-primary-border/60 bg-surface-overlay backdrop-blur-2xl px-3.5 sm:px-5 pointer-events-auto"
-          style={{ boxShadow: 'var(--glass-inset), var(--glass-shadow)' }}
+      <header className="fixed top-3 inset-x-0 z-50 px-3 sm:px-4 pointer-events-none">
+        <nav
+          ref={navRef}
+          aria-label="Primary navigation"
+          className="max-w-5xl mx-auto pointer-events-auto relative"
         >
-          {/* Specular top edge */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1/3 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-
-          {/* Brand + Live Studio Status */}
-          <div className="flex items-center gap-2.5">
-            <Link href="/" onClick={closeDropdown} className="flex items-center gap-2.5 group">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm group-hover:bg-primary-hover transition-all">
-                <SqueezeLogo size={15} />
-              </div>
-              <span className="font-display font-bold text-[15px] tracking-tight text-ink group-hover:text-primary transition-colors">
+          <div className="h-14 px-3 sm:px-4 rounded-full studio-card bg-surface-strong/88 backdrop-blur-xl flex items-center justify-between gap-2">
+            {/* Brand Link */}
+            <Link
+              href="/"
+              onClick={closeAllMenus}
+              className="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full hover:opacity-90 active:scale-[0.98] transition-transform shrink-0"
+            >
+              <SqueezeLogo className="w-7 h-7" />
+              <span className="font-display font-bold text-[15px] tracking-tight text-ink">
                 Squeeze
+              </span>
+              <span className="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent-soft text-accent border border-accent-border">
+                Private
               </span>
             </Link>
 
-            <span className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-secondary-border bg-secondary-soft px-2.5 py-0.5 text-[11px] font-medium text-secondary">
-              <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
-              On-Device Studio
-            </span>
-          </div>
-
-          {/* Desktop Nav */}
-          <nav ref={navContainerRef} className="hidden md:flex items-center gap-1 text-[13px] font-medium text-ink-muted">
-            {/* Convert Flyout */}
-            <div
-              className="relative group/convert"
-              onMouseEnter={() => handleMouseEnter('convert')}
-              onMouseLeave={handleMouseLeave}
-            >
+            {/* Desktop Categorized Menu Triggers */}
+            <div className="hidden md:flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => toggleDropdownClick('convert')}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
-                  activeMenu === 'convert'
-                    ? 'text-primary bg-primary-soft'
-                    : 'hover:text-ink hover:bg-surface-hover group-hover/convert:text-ink group-hover/convert:bg-surface-hover'
+                aria-expanded={openMenu === 'pdf'}
+                onClick={() => setOpenMenu((m) => (m === 'pdf' ? null : 'pdf'))}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-[0.98] ${
+                  openMenu === 'pdf'
+                    ? 'bg-primary-soft text-primary'
+                    : 'text-ink-muted hover:text-ink hover:bg-surface'
                 }`}
               >
-                <span>Convert</span>
+                <FileText className="w-3.5 h-3.5" />
+                <span>PDF Tools</span>
                 <ChevronDown
-                  className={`h-3 w-3 transition-transform duration-200 group-hover/convert:rotate-180 ${
-                    activeMenu === 'convert' ? 'rotate-180' : ''
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    openMenu === 'pdf' ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
-              <div
-                className={`absolute top-full left-1/2 -translate-x-1/2 pt-2 w-[600px] max-w-[90vw] z-50 transition-all duration-150 ${
-                  activeMenu === 'convert'
-                    ? 'block opacity-100 pointer-events-auto'
-                    : 'hidden group-hover/convert:block group-hover/convert:opacity-100 group-hover/convert:pointer-events-auto'
+              <button
+                type="button"
+                aria-expanded={openMenu === 'student'}
+                onClick={() => setOpenMenu((m) => (m === 'student' ? null : 'student'))}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-[0.98] ${
+                  openMenu === 'student'
+                    ? 'bg-primary-soft text-primary'
+                    : 'text-ink-muted hover:text-ink hover:bg-surface'
                 }`}
               >
-                <div className="absolute -top-2 left-0 right-0 h-4 bg-transparent pointer-events-auto" />
-                <div
-                  className="rounded-2xl border border-edge-strong bg-surface-overlay backdrop-blur-2xl p-5 space-y-4"
-                  style={{ boxShadow: 'var(--glass-inset), var(--glass-shadow-strong)' }}
-                >
-                  <div className="flex items-center justify-between pb-3 border-b border-edge">
-                    <div>
-                      <p className="text-xs font-semibold text-ink">Image Conversion Pairs</p>
-                      <p className="text-[11px] text-ink-muted">Instant in-browser format conversion</p>
-                    </div>
-                    <Link
-                      href="/"
-                      onClick={closeDropdown}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:text-primary-hover transition"
-                    >
-                      <span>Studio Cockpit</span>
-                      <ArrowRight className="h-3 w-3" />
-                    </Link>
-                  </div>
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Student Kit</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    openMenu === 'student' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
 
-                  <div className="grid grid-cols-3 gap-2">
-                    {SEO_CONVERSION_PAIRS.map((pair) => (
-                      <Link
-                        key={`${pair.from}-${pair.to}`}
-                        href={`/convert/${pair.from}-to-${pair.to}`}
-                        onClick={closeDropdown}
-                        className="group/item flex items-center justify-between p-2 rounded-lg border border-edge bg-surface-subtle hover:bg-surface-hover hover:border-primary-border transition-all"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1 text-xs font-medium text-ink-muted group-hover/item:text-ink">
-                            <span className="uppercase">{pair.from}</span>
-                            <span className="text-ink-subtle">&rarr;</span>
-                            <span className="uppercase text-primary font-semibold">{pair.to}</span>
-                          </div>
-                          <p className="text-[10px] text-ink-subtle truncate mt-0.5">
-                            {pair.to === 'ico' ? 'Favicon' : pair.to === 'svg' ? 'Vector trace' : 'Convert'}
-                          </p>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <button
+                type="button"
+                aria-expanded={openMenu === 'image'}
+                onClick={() => setOpenMenu((m) => (m === 'image' ? null : 'image'))}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-[0.98] ${
+                  openMenu === 'image'
+                    ? 'bg-primary-soft text-primary'
+                    : 'text-ink-muted hover:text-ink hover:bg-surface'
+                }`}
+              >
+                <ImageIcon className="w-3.5 h-3.5" />
+                <span>Image Tools</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    openMenu === 'image' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              <Link
+                href="/learn"
+                onClick={closeAllMenus}
+                className="px-3 py-1.5 rounded-full text-[13px] font-semibold text-ink-muted hover:text-ink hover:bg-surface transition-colors active:scale-[0.98]"
+              >
+                Guides
+              </Link>
             </div>
 
-            {/* Compress Flyout */}
-            <div
-              className="relative group/compress"
-              onMouseEnter={() => handleMouseEnter('compress')}
-              onMouseLeave={handleMouseLeave}
-            >
+            {/* Right Controls */}
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => toggleDropdownClick('compress')}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
-                  activeMenu === 'compress'
-                    ? 'text-primary bg-primary-soft'
-                    : 'hover:text-ink hover:bg-surface-hover group-hover/compress:text-ink group-hover/compress:bg-surface-hover'
-                }`}
+                onClick={() => {
+                  setOpenMenu(null);
+                  setPaletteOpen(true);
+                }}
+                aria-label="Quick search tools"
+                className="inline-flex items-center gap-2 h-9 px-3 rounded-full bg-surface hover:bg-surface-strong border border-edge hover:border-edge-strong text-[12px] font-medium text-ink-muted hover:text-ink active:scale-[0.98] transition-colors"
               >
-                <span>Compress</span>
-                <ChevronDown
-                  className={`h-3 w-3 transition-transform duration-200 group-hover/compress:rotate-180 ${
-                    activeMenu === 'compress' ? 'rotate-180' : ''
-                  }`}
-                />
+                <Search className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Find tool</span>
+                <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded bg-surface-strong text-[10px] font-mono text-ink-subtle border border-edge">
+                  ⌘K
+                </kbd>
               </button>
 
-              <div
-                className={`absolute top-full left-1/2 -translate-x-1/2 pt-2 w-[340px] z-50 transition-all duration-150 ${
-                  activeMenu === 'compress'
-                    ? 'block opacity-100 pointer-events-auto'
-                    : 'hidden group-hover/compress:block group-hover/compress:opacity-100 group-hover/compress:pointer-events-auto'
-                }`}
-              >
-                <div className="absolute -top-2 left-0 right-0 h-4 bg-transparent pointer-events-auto" />
-                <div
-                  className="rounded-2xl border border-edge-strong bg-surface-overlay backdrop-blur-2xl p-4 space-y-2"
-                  style={{ boxShadow: 'var(--glass-inset), var(--glass-shadow-strong)' }}
+              {onOpenSettings && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    onOpenSettings();
+                  }}
+                  aria-label="Conversion options"
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-surface hover:bg-surface-strong border border-edge hover:border-edge-strong text-[12px] font-semibold text-ink-muted hover:text-ink active:scale-[0.98] transition-colors"
                 >
-                  <div className="pb-2 mb-1 border-b border-edge">
-                    <p className="text-xs font-semibold text-ink">Lossless &amp; Smart Compression</p>
-                    <p className="text-[11px] text-ink-muted">Shrink file size with zero upload</p>
-                  </div>
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Options</span>
+                </button>
+              )}
 
-                  {SEO_COMPRESS_FORMATS.map((cf) => (
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={mounted && theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="w-9 h-9 rounded-full bg-surface hover:bg-surface-strong border border-edge hover:border-edge-strong flex items-center justify-center text-ink-muted hover:text-ink active:scale-[0.97] transition-colors"
+              >
+                {mounted && theme === 'light' ? (
+                  <Moon className="w-4 h-4" />
+                ) : (
+                  <Sun className="w-4 h-4" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMobileOpen((o) => !o)}
+                aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                className="md:hidden w-9 h-9 rounded-full bg-surface hover:bg-surface-strong border border-edge flex items-center justify-center text-ink active:scale-[0.97]"
+              >
+                {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Desktop Category Popover */}
+          {openMenu && (
+            <div className="hidden md:block absolute left-1/2 -translate-x-1/2 mt-2.5 w-[min(640px,94vw)] studio-tray bg-surface-strong/95 backdrop-blur-xl shadow-2xl tab-panel-enter">
+              <div className="studio-card p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-edge pb-2.5">
+                  <div>
+                    <p className="text-[13px] font-bold text-ink">
+                      {openMenu === 'pdf'
+                        ? 'PDF Tools'
+                        : openMenu === 'student'
+                        ? 'Student Kit'
+                        : 'Image Tools'}
+                    </p>
+                    <p className="text-[12px] text-ink-muted">
+                      {openMenu === 'pdf'
+                        ? 'Shrink, combine, split, and sign study PDFs on your device.'
+                        : openMenu === 'student'
+                        ? 'Built for exam photo limits, lecture handouts, and clean scans.'
+                        : 'Instant format swaps and size shrinking—live right now.'}
+                    </p>
+                  </div>
+                  <Link
+                    href="/#tools"
+                    onClick={closeAllMenus}
+                    className="text-[12px] font-semibold text-primary hover:underline whitespace-nowrap"
+                  >
+                    Browse directory →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  {(openMenu === 'pdf'
+                    ? PDF_TOOLS
+                    : openMenu === 'student'
+                    ? STUDENT_KIT_TOOLS
+                    : topImageTools
+                  ).map((tool) => (
                     <Link
-                      key={cf.format}
-                      href={`/compress/${cf.format}`}
-                      onClick={closeDropdown}
-                      className="group/item flex items-center justify-between p-2.5 rounded-xl border border-edge bg-surface-subtle hover:bg-surface-hover hover:border-primary-border transition-all"
+                      key={tool.id}
+                      href={tool.href}
+                      onClick={closeAllMenus}
+                      className="studio-tile p-3 hover:bg-surface-strong hover:border-edge-strong transition-colors flex items-start justify-between gap-2 group"
                     >
-                      <div>
-                        <p className="text-xs font-semibold text-ink group-hover/item:text-primary transition-colors">
-                          Compress {cf.name}
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-ink group-hover:text-primary transition-colors">
+                          {tool.title}
                         </p>
-                        <p className="text-[10px] text-ink-subtle mt-0.5">
-                          {cf.format === 'jpg'
-                            ? 'Perceptual photo shrinkage'
-                            : cf.format === 'png'
-                            ? 'Transparent graphic squeeze'
-                            : 'High performance web images'}
+                        <p className="text-[11px] text-ink-muted line-clamp-1 mt-0.5">
+                          {tool.shortTitle}
                         </p>
                       </div>
-                      <ArrowRight className="h-3 w-3 text-ink-subtle group-hover/item:text-primary transition-colors" />
+                      <span
+                        className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                          tool.status === 'live'
+                            ? 'bg-accent-soft text-accent'
+                            : 'bg-surface-strong text-ink-subtle'
+                        }`}
+                      >
+                        {tool.status === 'live' ? 'Ready' : tool.badge ?? 'Next'}
+                      </span>
                     </Link>
                   ))}
                 </div>
               </div>
             </div>
+          )}
 
-            {/* Learn */}
-            <Link
-              href="/learn"
-              onClick={closeDropdown}
-              className="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-surface-hover transition-colors duration-150"
-            >
-              Learn
-            </Link>
-          </nav>
-
-          {/* Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Command Palette ⌘K Trigger */}
-            <button
-              type="button"
-              onClick={() => setIsPaletteOpen(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface-raised px-2.5 py-1 text-xs font-mono text-ink-muted hover:text-ink hover:border-edge-strong transition cursor-pointer"
-              aria-label="Open quick command palette"
-              title="Quick Jump (Ctrl/Cmd + K)"
-            >
-              <Command className="h-3 w-3 text-primary" />
-              <span>K</span>
-            </button>
-
-            {/* Theme Toggle */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="flex items-center justify-center h-8 w-8 rounded-lg border border-edge bg-surface-subtle text-ink-muted hover:bg-surface-hover hover:border-edge-strong hover:text-ink transition-all duration-150 cursor-pointer"
-              aria-label={mounted && theme === 'dark' ? 'Switch to Warm Paper theme' : 'Switch to Graphite Dark theme'}
-              title={mounted && theme === 'dark' ? 'Switch to Warm Paper theme' : 'Switch to Graphite Dark theme'}
-            >
-              {mounted && theme === 'dark' ? (
-                <Sun className="h-3.5 w-3.5" />
-              ) : (
-                <Moon className="h-3.5 w-3.5" />
-              )}
-            </button>
-
-            {/* GitHub Repo Link */}
-            <a
-              href="https://github.com/taoqeersarwerco-arch/Squeeze"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 rounded-lg border border-edge bg-surface-subtle px-2.5 py-1.5 text-[13px] font-medium text-ink-muted hover:bg-surface-hover hover:border-edge-strong hover:text-ink transition-all duration-150 cursor-pointer"
-              aria-label="View Squeeze repository on GitHub"
-              title="Star Squeeze on GitHub"
-            >
-              <GithubIcon className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline text-xs">Star</span>
-            </a>
-
-            {onOpenSettings && (
-              <button
-                onClick={onOpenSettings}
-                type="button"
-                className="flex items-center gap-1.5 rounded-lg border border-edge bg-surface-subtle px-3 py-1.5 text-[13px] font-medium text-ink-muted hover:bg-surface-hover hover:border-edge-strong hover:text-ink transition-all duration-150 cursor-pointer"
-                aria-label="Conversion settings"
-              >
-                <Sliders className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Settings</span>
-              </button>
-            )}
-
-            {/* Mobile menu toggle */}
-            <button
-              type="button"
-              onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden flex items-center justify-center h-8 w-8 rounded-lg border border-edge bg-surface-subtle text-ink-muted hover:text-ink transition cursor-pointer"
-              aria-label="Toggle navigation"
-            >
-              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
-          </div>
-
-          {/* Mobile dropdown */}
+          {/* Mobile Drawer */}
           {mobileOpen && (
-            <div
-              className="absolute top-full left-0 right-0 mt-2 rounded-2xl border border-edge-strong bg-surface-overlay backdrop-blur-2xl p-3 md:hidden max-h-[80vh] overflow-y-auto space-y-2"
-              style={{ boxShadow: 'var(--glass-inset), var(--glass-shadow-strong)' }}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  setIsPaletteOpen(true);
-                }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-edge bg-surface-subtle text-xs font-medium text-ink"
-              >
-                <span className="flex items-center gap-2">
-                  <Command className="h-3.5 w-3.5 text-primary" />
-                  Quick Jump Tools
-                </span>
-                <span className="font-mono text-[11px] text-ink-subtle">⌘K</span>
-              </button>
-
-              <div className="rounded-xl border border-edge bg-surface-subtle p-2">
-                <button
-                  type="button"
-                  onClick={() => setMobileSection(mobileSection === 'convert' ? null : 'convert')}
-                  className="flex items-center justify-between w-full px-2 py-1.5 text-xs font-semibold text-ink"
-                >
-                  <span>Convert ({SEO_CONVERSION_PAIRS.length} formats)</span>
-                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${mobileSection === 'convert' ? 'rotate-180' : ''}`} />
-                </button>
-                {mobileSection === 'convert' && (
-                  <div className="grid grid-cols-2 gap-1.5 pt-2 mt-2 border-t border-edge">
-                    {SEO_CONVERSION_PAIRS.map((pair) => (
+            <div className="md:hidden mt-2.5 studio-tray bg-surface-strong/98 backdrop-blur-xl shadow-2xl tab-panel-enter max-h-[78vh] overflow-y-auto">
+              <div className="studio-card p-4 space-y-5">
+                <div className="space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-accent px-1">
+                    Image Tools · Ready now
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {topImageTools.map((tool) => (
                       <Link
-                        key={`${pair.from}-${pair.to}`}
-                        href={`/convert/${pair.from}-to-${pair.to}`}
-                        onClick={() => setMobileOpen(false)}
-                        className="px-2 py-1.5 rounded-lg text-[11px] text-ink-muted bg-surface hover:text-ink hover:bg-surface-hover border border-edge"
+                        key={tool.id}
+                        href={tool.href}
+                        onClick={closeAllMenus}
+                        className="studio-tile px-3 py-2.5 text-[13px] font-semibold text-ink hover:text-primary"
                       >
-                        <span className="uppercase font-medium">{pair.from}</span> &rarr;{' '}
-                        <span className="uppercase font-bold text-primary">{pair.to}</span>
+                        {tool.shortTitle}
                       </Link>
                     ))}
                   </div>
-                )}
-              </div>
-
-              <div className="rounded-xl border border-edge bg-surface-subtle p-2">
-                <button
-                  type="button"
-                  onClick={() => setMobileSection(mobileSection === 'compress' ? null : 'compress')}
-                  className="flex items-center justify-between w-full px-2 py-1.5 text-xs font-semibold text-ink"
-                >
-                  <span>Compress ({SEO_COMPRESS_FORMATS.length} tools)</span>
-                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${mobileSection === 'compress' ? 'rotate-180' : ''}`} />
-                </button>
-                {mobileSection === 'compress' && (
-                  <div className="space-y-1 pt-2 mt-2 border-t border-edge">
-                    {SEO_COMPRESS_FORMATS.map((cf) => (
-                      <Link
-                        key={cf.format}
-                        href={`/compress/${cf.format}`}
-                        onClick={() => setMobileOpen(false)}
-                        className="block px-2.5 py-1.5 rounded-lg text-xs text-ink-muted bg-surface hover:text-ink hover:bg-surface-hover border border-edge"
-                      >
-                        Compress {cf.name}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <Link
-                href="/learn"
-                onClick={() => setMobileOpen(false)}
-                className="block px-3 py-2 rounded-xl text-xs font-medium text-ink-muted hover:text-ink hover:bg-surface-hover"
-              >
-                Learn
-              </Link>
-
-              <a
-                href="https://github.com/taoqeersarwerco-arch/Squeeze"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-ink-muted hover:text-ink hover:bg-surface-hover border-t border-edge pt-2"
-              >
-                <div className="flex items-center gap-2">
-                  <GithubIcon className="h-3.5 w-3.5 text-ink-subtle" />
-                  <span>GitHub Repository</span>
                 </div>
-                <ArrowRight className="h-3 w-3 text-ink-subtle" />
-              </a>
+
+                <div className="space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary px-1">
+                    PDF Tools · Coming next
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {PDF_TOOLS.map((tool) => (
+                      <Link
+                        key={tool.id}
+                        href={tool.href}
+                        onClick={closeAllMenus}
+                        className="studio-tile px-3 py-2.5 text-[13px] font-medium text-ink-muted"
+                      >
+                        {tool.title}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary px-1">
+                    Student Kit · Coming next
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {STUDENT_KIT_TOOLS.map((tool) => (
+                      <Link
+                        key={tool.id}
+                        href={tool.href}
+                        onClick={closeAllMenus}
+                        className="studio-tile px-3 py-2.5 text-[13px] font-medium text-ink-muted"
+                      >
+                        {tool.title}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-edge flex items-center justify-between">
+                  <Link
+                    href="/learn"
+                    onClick={closeAllMenus}
+                    className="text-[13px] font-semibold text-ink hover:text-primary px-1 py-1"
+                  >
+                    Read Study Guides →
+                  </Link>
+                  <Link
+                    href="/about"
+                    onClick={closeAllMenus}
+                    className="text-[13px] font-medium text-ink-muted px-1 py-1"
+                  >
+                    About
+                  </Link>
+                </div>
+              </div>
             </div>
           )}
-        </div>
+        </nav>
       </header>
 
       <CommandPaletteModal
-        isOpen={isPaletteOpen}
-        onClose={() => setIsPaletteOpen(false)}
+        isOpen={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
         onSelectFormat={onSelectFormat}
         onOpenSettings={onOpenSettings}
       />
