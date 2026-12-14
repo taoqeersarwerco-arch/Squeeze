@@ -58,9 +58,16 @@ export default function PrivacyPage() {
             </section>
 
             <section className="space-y-2">
-              <h2 className="text-base font-bold text-ink">3. Theme preference &amp; basic website analytics</h2>
+              <h2 className="text-base font-bold text-ink">3. What leaves vs. what is downloaded</h2>
               <p>
-                Your browser saves only your light/dark theme choice locally. Squeeze does not require an account, login, or email address to use any tool. Anonymous page-view counts may be collected by hosting infrastructure (without access to any file you convert).
+                <strong className="text-ink">What leaves your device:</strong> nothing you upload. Your browser saves only your light/dark theme choice locally. Squeeze uses zero accounts, no analytics, no third-party fonts, and no third-party scripts. If we ever add self-hosted cookieless analytics in the future, we will disclose it on this page before shipping it.
+              </p>
+              <p>
+                <strong className="text-ink">What is downloaded:</strong> only when you explicitly confirm a one-time AI download — the OCR language file for <em>Copy Text from Photo</em> (fetched once from <span className="font-mono text-ink">cdn.jsdelivr.net</span>) or the on-device vision model for <em>Image to Prompt</em> (fetched once from <span className="font-mono text-ink">huggingface.co</span>). You can inspect or delete cached models anytime on our{' '}
+                <Link href="/security" className="text-primary underline">
+                  Security page
+                </Link>
+                .
               </p>
             </section>
 

@@ -1,6 +1,14 @@
 'use client';
 
 import { normalizeImageInputFile } from '../image/heic-decode';
+import { markModelReady } from '../model-cache';
+
+export interface VisionProgressUpdate {
+  phase: 'downloading' | 'preparing' | 'running';
+  loadedBytes?: number;
+  totalBytes?: number;
+  percent?: number;
+}
 
 type LoadedFlorenceBundle = {
   model: {
@@ -26,15 +34,14 @@ type LoadedFlorenceBundle = {
 let cachedFlorence: Promise<LoadedFlorenceBundle> | null = null;
 
 /**
- * Loads Microsoft's Florence-2-base-ft inside the browser (cached once in IndexedDB/CacheStorage).
- * Uses <MORE_DETAILED_CAPTION> to extract multi-sentence objects, clothing, pose, setting, and action
- * with zero server uploads and $0 server cost.
+ * Loads Microsoft's Florence-2-base-ft inside the browser (cached once in CacheStorage).
+ * Reports real file-download progress during initial CDN fetch, then runs silently offline.
  */
 export async function describeImageLocally(
   file: File | Blob,
-  onProgress?: (label: string, pct?: number) => void
+  onProgress?: (update: VisionProgressUpdate) => void
 ): Promise<string> {
-  onProgress?.('Creating your prompt...');
+  onProgress?.({ phase: 'preparing' });
 
   if (!cachedFlorence) {
     cachedFlorence = (async () => {
@@ -50,7 +57,57 @@ export async function describeImageLocally(
       const hasWebGpu =
         typeof navigator !== 'undefined' && 'gpu' in navigator;
 
-      const processor = await AutoProcessor.from_pretrained(modelId);
+      const fileProgressMap = new Map<string, { loaded: number; total: number }>();
+
+      const handleProgress = (info: {
+        status?: string;
+        progress?: number;
+        file?: string;
+        loaded?: number;
+        total?: number;
+      }) => {
+        if (!info.file) return;
+        if (typeof info.total === 'number' && info.total > 0) {
+          fileProgressMap.set(info.file, {
+            loaded: typeof info.loaded === 'number' ? info.loaded : info.total,
+            total: info.total,
+          });
+        } else if (info.status === 'done') {
+          const prev = fileProgressMap.get(info.file);
+          if (prev) {
+            fileProgressMap.set(info.file, { loaded: prev.total, total: prev.total });
+          }
+        }
+
+        let totalBytes = 0;
+        let loadedBytes = 0;
+        fileProgressMap.forEach((entry) => {
+          totalBytes += entry.total;
+          loadedBytes += Math.min(entry.loaded, entry.total);
+        });
+
+        if (totalBytes > 0) {
+          const percent = Math.max(
+            0,
+            Math.min(100, Math.round((loadedBytes / totalBytes) * 100))
+          );
+          onProgress?.({
+            phase: percent >= 100 ? 'preparing' : 'downloading',
+            loadedBytes,
+            totalBytes,
+            percent,
+          });
+        } else if (typeof info.progress === 'number') {
+          onProgress?.({
+            phase: 'downloading',
+            percent: Math.max(0, Math.min(100, Math.round(info.progress))),
+          });
+        }
+      };
+
+      const processor = await AutoProcessor.from_pretrained(modelId, {
+        progress_callback: handleProgress,
+      });
       const model = await Florence2ForConditionalGeneration.from_pretrained(
         modelId,
         {
@@ -61,17 +118,15 @@ export async function describeImageLocally(
             encoder_model: 'q4',
             decoder_model_merged: 'q4',
           },
-          progress_callback: (info: {
-            status?: string;
-            progress?: number;
-            file?: string;
-          }) => {
-            if (info.status === 'ready') {
-              onProgress?.('Creating your prompt...');
-            }
-          },
+          progress_callback: handleProgress,
         }
       );
+
+      let totalCachedBytes = 0;
+      fileProgressMap.forEach((entry) => {
+        totalCachedBytes += entry.total;
+      });
+      markModelReady('florence2', totalCachedBytes || undefined);
 
       return {
         model: model as unknown as LoadedFlorenceBundle['model'],
@@ -83,7 +138,7 @@ export async function describeImageLocally(
 
   try {
     const bundle = await cachedFlorence;
-    onProgress?.('Creating your prompt...');
+    onProgress?.({ phase: 'running' });
 
     const asFile =
       file instanceof File

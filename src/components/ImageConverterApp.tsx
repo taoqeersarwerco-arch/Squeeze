@@ -23,6 +23,7 @@ import { FaqSection } from './FaqSection';
 import { Footer } from './Footer';
 import { ToolDirectory } from './ToolDirectory';
 import { WorkflowShowcase } from './WorkflowShowcase';
+import { OfflineProofCard } from './OfflineProofCard';
 import { ToolErrorBoundary } from './workspace/ToolErrorBoundary';
 import type { ToolCategoryId } from '@/lib/tools-registry';
 import Link from 'next/link';
@@ -561,6 +562,8 @@ export function ImageConverterApp({
                           );
                         })}
                       </div>
+
+                      {!pageTitle && <OfflineProofCard />}
                     </div>
                   )}
                 </div>

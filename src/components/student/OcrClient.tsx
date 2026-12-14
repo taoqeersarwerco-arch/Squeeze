@@ -11,8 +11,15 @@ import {
   Upload,
 } from 'lucide-react';
 import { StudentToolLayout } from '@/components/student/StudentToolLayout';
+import { ModelConsentCard } from '@/components/ModelConsentCard';
 import { formatBytes } from '@/lib/engine';
 import { normalizeImageInputFile } from '@/lib/image/heic-decode';
+import {
+  grantModelConsent,
+  hasModelConsent,
+  isModelReadyLocally,
+} from '@/lib/model-cache';
+import { recognizeTextLocally } from '@/lib/ocr/local-ocr';
 
 export function OcrClient() {
   const [file, setFile] = useState<File | null>(null);
@@ -21,43 +28,54 @@ export function OcrClient() {
   const [extractedText, setExtractedText] = useState('');
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
+  const [modelReady, setModelReady] = useState(false);
+  const [needsConsent, setNeedsConsent] = useState(false);
+  const [declined, setDeclined] = useState(false);
+  const [downloadPct, setDownloadPct] = useState<number | undefined>(undefined);
+  const [downloadingModel, setDownloadingModel] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
+  const pendingFileRef = useRef<File | null>(null);
   const runIdRef = useRef(0);
 
   useEffect(() => {
+    isModelReadyLocally('tesseract-eng').then((ready) => setModelReady(ready));
     return () => {
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     };
   }, []);
 
-  const extractFromFile = useCallback(async (picked: File) => {
+  const runOcrWithPermission = useCallback(async (picked: File) => {
     const runId = ++runIdRef.current;
-    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
-    const nextUrl = URL.createObjectURL(picked);
-    previewUrlRef.current = nextUrl;
-
-    setFile(picked);
-    setPreviewUrl(nextUrl);
-    setExtractedText('');
     setError('');
     setBusy(true);
+    setDownloadPct(undefined);
 
     try {
       const normalized = await normalizeImageInputFile(picked);
-      const { createWorker } = await import('tesseract.js');
-      const worker = await createWorker('eng', 1);
-      try {
-        const res = await worker.recognize(normalized.file);
-        if (runId === runIdRef.current) {
-          setExtractedText(res.data.text.trim());
+      if (runId !== runIdRef.current) return;
+
+      const text = await recognizeTextLocally(normalized.file, 'eng', (upd) => {
+        if (runId !== runIdRef.current) return;
+        if (upd.phase === 'downloading') {
+          setDownloadingModel(true);
+          setDownloadPct(upd.percent);
+        } else {
+          setDownloadingModel(false);
         }
-      } finally {
-        await worker.terminate();
+      });
+
+      if (runId === runIdRef.current) {
+        setModelReady(true);
+        setNeedsConsent(false);
+        setDeclined(false);
+        setDownloadingModel(false);
+        setExtractedText(text);
       }
     } catch (err) {
       if (runId === runIdRef.current) {
+        setDownloadingModel(false);
         setError(
           err instanceof Error
             ? err.message
@@ -70,6 +88,42 @@ export function OcrClient() {
       }
     }
   }, []);
+
+  const handleFileChosen = useCallback(
+    async (picked: File) => {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+      const nextUrl = URL.createObjectURL(picked);
+      previewUrlRef.current = nextUrl;
+
+      setFile(picked);
+      setPreviewUrl(nextUrl);
+      setExtractedText('');
+      setError('');
+      setDeclined(false);
+      pendingFileRef.current = picked;
+
+      const ready = await isModelReadyLocally('tesseract-eng');
+      setModelReady(ready);
+
+      if (ready || hasModelConsent('tesseract-eng')) {
+        setNeedsConsent(false);
+        void runOcrWithPermission(picked);
+      } else {
+        setNeedsConsent(true);
+      }
+    },
+    [runOcrWithPermission]
+  );
+
+  const handleConfirmDownload = () => {
+    grantModelConsent('tesseract-eng');
+    setNeedsConsent(false);
+    setDeclined(false);
+    const queued = pendingFileRef.current || file;
+    if (queued) {
+      void runOcrWithPermission(queued);
+    }
+  };
 
   const handleCopy = async () => {
     if (!extractedText) return;
@@ -121,7 +175,7 @@ export function OcrClient() {
               accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) extractFromFile(f);
+                if (f) handleFileChosen(f);
                 e.target.value = '';
               }}
               className="hidden"
@@ -133,9 +187,18 @@ export function OcrClient() {
                   <FileScan className="w-5 h-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[14px] font-bold text-ink truncate">
-                    {file ? file.name : 'Choose a screenshot or textbook photo'}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[14px] font-bold text-ink truncate">
+                      {file ? file.name : 'Choose a screenshot or textbook photo'}
+                    </p>
+                    {modelReady && (
+                      <ModelConsentCard
+                        modelId="tesseract-eng"
+                        state="ready"
+                        onAccept={handleConfirmDownload}
+                      />
+                    )}
+                  </div>
                   <p className="text-[12px] text-ink-muted">
                     {file
                       ? formatBytes(file.size)
@@ -155,6 +218,35 @@ export function OcrClient() {
                 </button>
               </div>
             </div>
+
+            {needsConsent && !modelReady && (
+              <ModelConsentCard
+                modelId="tesseract-eng"
+                state={declined ? 'declined' : 'needs-consent'}
+                onAccept={handleConfirmDownload}
+                onDecline={() => {
+                  setDeclined(true);
+                  setNeedsConsent(false);
+                }}
+              />
+            )}
+
+            {declined && !needsConsent && !modelReady && (
+              <ModelConsentCard
+                modelId="tesseract-eng"
+                state="declined"
+                onAccept={handleConfirmDownload}
+              />
+            )}
+
+            {downloadingModel && (
+              <ModelConsentCard
+                modelId="tesseract-eng"
+                state="downloading"
+                percent={downloadPct}
+                onAccept={handleConfirmDownload}
+              />
+            )}
 
             {(previewUrl || extractedText) && (
               <div className="grid md:grid-cols-2 gap-4 pt-2">
@@ -197,7 +289,11 @@ export function OcrClient() {
                   </div>
 
                   {busy ? (
-                    <div className="flex-1 flex flex-col justify-center gap-3 p-4 rounded-lg bg-surface-strong border border-edge min-h-[210px]">
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="flex-1 flex flex-col justify-center gap-3 p-4 rounded-lg bg-surface-strong border border-edge min-h-[210px]"
+                    >
                       <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
                         <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" />
                         <span>Pulling text from photo...</span>
@@ -212,7 +308,11 @@ export function OcrClient() {
                     <textarea
                       value={extractedText}
                       onChange={(e) => setExtractedText(e.target.value)}
-                      placeholder="No printed words were found in this image."
+                      placeholder={
+                        needsConsent || declined
+                          ? 'Approve the one-time language download above to extract printed text.'
+                          : 'No printed words were found in this image.'
+                      }
                       rows={10}
                       className="w-full flex-1 p-3 rounded-lg bg-surface-strong border border-edge text-[13px] text-ink leading-relaxed focus:outline-none"
                     />

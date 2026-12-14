@@ -15,6 +15,8 @@ import {
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { GithubIcon } from '@/components/SocialIcons';
+import { ManageModelsPanel } from '@/components/security/ManageModelsPanel';
+import { OfflineProofCard } from '@/components/OfflineProofCard';
 
 export const metadata: Metadata = {
   title: 'Security & Privacy Guarantee | Squeeze',
@@ -98,22 +100,65 @@ export default function SecurityPage() {
             <section className="space-y-4 pt-4 border-t border-edge">
               <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-accent" />
-                <span>Check it yourself in 10 seconds</span>
+                <span>Verify zero-upload &amp; Content-Security-Policy yourself</span>
               </h2>
-              <div className="studio-tile p-5 space-y-3 text-xs text-ink-muted">
+              <div className="studio-tile p-5 space-y-4 text-xs text-ink-muted">
                 <p className="leading-relaxed">
-                  Want proof that your files stay on your device? You can check right in your browser:
+                  Every claim here can be checked in your own browser in 10 seconds:
                 </p>
                 <ol className="list-decimal list-inside space-y-2 text-ink-muted">
                   <li>
                     Press <kbd className="px-1.5 py-0.5 rounded bg-surface-strong border border-edge text-ink">F12</kbd> (or right-click and pick <em>Inspect</em>) and open the <strong>Network</strong> tab.
                   </li>
-                  <li>Drop any image into Squeeze and convert or shrink it.</li>
+                  <li>Drop any image or PDF into Squeeze and convert, merge, or compress it — you will see zero upload requests leave your device.</li>
                   <li>
-                    <strong className="text-accent">Result:</strong> Zero bytes of your file are sent over the network. Even turning off Wi-Fi still works once the page is open.
+                    Click the page document in <strong>Network → Response Headers</strong> and check <code className="px-1.5 py-0.5 rounded bg-surface-strong border border-edge font-mono text-ink">Content-Security-Policy</code>: it enforces{' '}
+                    <code className="px-1.5 py-0.5 rounded bg-surface-strong border border-edge font-mono text-ink">form-action &apos;none&apos;</code> and <code className="px-1.5 py-0.5 rounded bg-surface-strong border border-edge font-mono text-ink">frame-ancestors &apos;none&apos;</code>, making form-based uploads structurally impossible.
                   </li>
                 </ol>
+
+                {/* Annotated non-developer DevTools preview diagram */}
+                <div className="rounded-[var(--radius-inner)] bg-surface border border-edge p-3.5 space-y-2.5 font-mono text-[11px]">
+                  <div className="flex items-center justify-between border-b border-edge pb-2 text-ink-subtle">
+                    <span>DevTools → Network · Filter: Fetch/XHR</span>
+                    <span className="text-accent font-semibold">0 B uploaded</span>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <p className="text-ink font-semibold">Requests during file work</p>
+                      <p className="text-accent">✓ (no POST / upload requests fired)</p>
+                      <p className="text-ink-subtle">Files read strictly from local memory / blob:</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-ink font-semibold">Response Headers (Document)</p>
+                      <p className="text-ink-subtle break-all">
+                        content-security-policy: ... <span className="text-primary font-semibold">form-action &apos;none&apos;</span>; <span className="text-primary font-semibold">frame-ancestors &apos;none&apos;</span>
+                      </p>
+                      <p className="text-ink-subtle break-all">
+                        permissions-policy: camera=(), microphone=(), geolocation=()
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <OfflineProofCard />
               </div>
+            </section>
+
+            <section className="space-y-4 pt-4 border-t border-edge">
+              <h2 className="text-lg font-bold text-ink">What leaves vs. what is downloaded</h2>
+              <div className="studio-tile p-5 space-y-2.5 text-xs text-ink-muted leading-relaxed">
+                <p>
+                  <strong className="text-ink">What leaves your device:</strong> nothing you upload. No analytics, no third-party fonts, and no third-party tracking scripts run on Squeeze.
+                </p>
+                <p>
+                  <strong className="text-ink">What is downloaded (optional):</strong> only if you choose to use <em>Copy Text from Photo</em> (language file fetched once from <span className="font-mono text-ink">cdn.jsdelivr.net</span>) or <em>Image to Prompt</em> (vision model fetched once from <span className="font-mono text-ink">huggingface.co</span>) after clicking <em>Download and continue</em>. Both cache offline afterward.
+                </p>
+              </div>
+            </section>
+
+            <section className="space-y-4 pt-4 border-t border-edge">
+              <ManageModelsPanel />
             </section>
 
             <section className="space-y-4 pt-4 border-t border-edge">

@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import Script from 'next/script';
 import localFont from 'next/font/local';
-import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 import { LiquidBackground } from '@/components/LiquidBackground';
+import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { SmoothScrollProvider } from '@/components/motion/SmoothScrollProvider';
-import { DEFAULT_THEME_MODE, THEME_STORAGE_KEY, THEME_TOKENS } from '@/lib/theme';
+import { DEFAULT_THEME_MODE, THEME_TOKENS } from '@/lib/theme';
 
 const spaceGrotesk = localFont({
   src: './fonts/space-grotesk-var.woff2',
@@ -88,26 +87,11 @@ export const metadata: Metadata = {
   },
 };
 
-const themeInitScript = `
-(function() {
-  try {
-    var stored = localStorage.getItem('${THEME_STORAGE_KEY}');
-    var mode = (stored === 'dark' || stored === 'light') ? stored : '${DEFAULT_THEME_MODE}';
-    var root = document.documentElement;
-    root.dataset.theme = mode;
-    if (mode === 'dark') root.classList.add('dark');
-    else root.classList.remove('dark');
-  } catch (e) {}
-})();
-`;
-
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const adClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
-
   return (
     <html
       lang="en"
@@ -116,25 +100,17 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/theme-init.js" />
       </head>
       <body className="relative min-h-full flex flex-col font-sans bg-background text-ink overflow-x-hidden">
-        {adClientId && (
-          <Script
-            id="adsbygoogle-init"
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adClientId}`}
-            crossOrigin="anonymous"
-            strategy="lazyOnload"
-          />
-        )}
         <ThemeProvider>
           <SmoothScrollProvider>
+            <ServiceWorkerRegister />
             <LiquidBackground />
             {children}
           </SmoothScrollProvider>
         </ThemeProvider>
-        <Analytics />
       </body>
     </html>
   );

@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { buildCspHeader, PERMISSIONS_POLICY_VALUE } from "./src/lib/csp";
+
+const isDev = process.env.NODE_ENV === "development";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -6,6 +9,40 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     agentUpgrade: "security",
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: buildCspHeader(isDev),
+          },
+          {
+            key: "Permissions-Policy",
+            value: PERMISSIONS_POLICY_VALUE,
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+        ],
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+        ],
+      },
+    ];
   },
   turbopack: {
     resolveAlias: {

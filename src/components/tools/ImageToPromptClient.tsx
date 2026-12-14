@@ -14,6 +14,7 @@ import {
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
+import { ModelConsentCard } from '@/components/ModelConsentCard';
 import { ToolPageShell } from '@/components/workspace/ToolPageShell';
 import {
   analyzeImageFile,
@@ -26,7 +27,16 @@ import {
   type SceneTypeHint,
 } from '@/lib/prompt/prompt-compiler';
 import { consumePromptHandoff } from '@/lib/prompt/prompt-handoff';
-import { describeImageLocally } from '@/lib/prompt/local-vision';
+import {
+  describeImageLocally,
+  type VisionProgressUpdate,
+} from '@/lib/prompt/local-vision';
+import {
+  grantModelConsent,
+  hasModelConsent,
+  isModelReadyLocally,
+} from '@/lib/model-cache';
+import { recognizeTextLocally } from '@/lib/ocr/local-ocr';
 import { formatBytes } from '@/lib/engine';
 import { normalizeImageInputFile } from '@/lib/image/heic-decode';
 
@@ -68,83 +78,126 @@ export function ImageToPromptClient() {
   const [extractedText, setExtractedText] = useState('');
   const [readingText, setReadingText] = useState(false);
 
+  // Explicit model download disclosure & progress state
+  const [visionReady, setVisionReady] = useState(false);
+  const [visionConsentState, setVisionConsentState] = useState<
+    'none' | 'needs-consent' | 'downloading' | 'declined'
+  >('none');
+  const [visionProgress, setVisionProgress] = useState<VisionProgressUpdate | null>(null);
+  const [ocrNeedsConsent, setOcrNeedsConsent] = useState(false);
+  const [ocrProgressPct, setOcrProgressPct] = useState<number | undefined>(undefined);
+
   // Optional user edit override on generated prompt
   const [manualPromptEdit, setManualPromptEdit] = useState<string | null>(null);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const activeUrlRef = useRef<string | null>(null);
+  const workingFileRef = useRef<File | null>(null);
   const runIdRef = useRef(0);
 
   useEffect(() => {
+    isModelReadyLocally('florence2').then((ready) => setVisionReady(ready));
     return () => {
       if (activeUrlRef.current) URL.revokeObjectURL(activeUrlRef.current);
     };
   }, []);
 
-  const processLoadedFile = useCallback(async (picked: File) => {
-    const runId = ++runIdRef.current;
-    setError('');
-    setStatusNotice('');
-    setIsCreating(true);
-    setSubject('');
-    setExtractedText('');
-    setIncludeVisibleText(false);
-    setManualPromptEdit(null);
-
-    try {
-      const normalized = await normalizeImageInputFile(picked, {
-        onStatus: (msg) => {
-          if (runId === runIdRef.current) setStatusNotice(msg);
-        },
-      });
-      if (runId !== runIdRef.current) return;
-
-      const workingFile = normalized.file;
-      setFile(workingFile);
-      if (normalized.scaledNotice) setStatusNotice(normalized.scaledNotice);
-      else setStatusNotice('');
-
-      if (activeUrlRef.current) {
-        URL.revokeObjectURL(activeUrlRef.current);
+  const runVisionDescription = useCallback(
+    async (targetFile: File, activeRunId: number) => {
+      setIsCreating(true);
+      setVisionConsentState('downloading');
+      setVisionProgress({ phase: 'preparing' });
+      try {
+        const caption = await describeImageLocally(targetFile, (upd) => {
+          if (activeRunId !== runIdRef.current) return;
+          setVisionProgress(upd);
+          if (upd.phase !== 'downloading') {
+            setVisionConsentState('none');
+          }
+        });
+        if (activeRunId === runIdRef.current && caption) {
+          setSubject(caption);
+          setVisionReady(true);
+          setVisionConsentState('none');
+        }
+      } catch {
+        if (activeRunId === runIdRef.current) {
+          setVisionConsentState('none');
+        }
+      } finally {
+        if (activeRunId === runIdRef.current) {
+          setIsCreating(false);
+          setStatusNotice('');
+          setVisionProgress(null);
+        }
       }
-      const url = URL.createObjectURL(workingFile);
-      activeUrlRef.current = url;
-      setPreviewUrl(url);
+    },
+    []
+  );
 
-      const [profile, captionResult] = await Promise.allSettled([
-        analyzeImageFile(workingFile),
-        describeImageLocally(workingFile),
-      ]);
+  const processLoadedFile = useCallback(
+    async (picked: File) => {
+      const runId = ++runIdRef.current;
+      setError('');
+      setStatusNotice('');
+      setIsCreating(true);
+      setSubject('');
+      setExtractedText('');
+      setIncludeVisibleText(false);
+      setOcrNeedsConsent(false);
+      setManualPromptEdit(null);
+      setVisionConsentState('none');
+      setVisionProgress(null);
 
-      if (runId !== runIdRef.current) return;
+      try {
+        const normalized = await normalizeImageInputFile(picked, {
+          onStatus: (msg) => {
+            if (runId === runIdRef.current) setStatusNotice(msg);
+          },
+        });
+        if (runId !== runIdRef.current) return;
 
-      if (profile.status === 'fulfilled') {
-        setDna(profile.value);
-      } else {
-        setDna(null);
-        setError('Could not read that image file. Try a JPG, PNG, WebP, or HEIC photo.');
-      }
+        const workingFile = normalized.file;
+        workingFileRef.current = workingFile;
+        setFile(workingFile);
+        if (normalized.scaledNotice) setStatusNotice(normalized.scaledNotice);
+        else setStatusNotice('');
 
-      if (captionResult.status === 'fulfilled' && captionResult.value) {
-        setSubject(captionResult.value);
+        if (activeUrlRef.current) {
+          URL.revokeObjectURL(activeUrlRef.current);
+        }
+        const url = URL.createObjectURL(workingFile);
+        activeUrlRef.current = url;
+        setPreviewUrl(url);
+
+        const profile = await analyzeImageFile(workingFile);
+        if (runId !== runIdRef.current) return;
+        setDna(profile);
+
+        const ready = await isModelReadyLocally('florence2');
+        setVisionReady(ready);
+
+        if (ready || hasModelConsent('florence2')) {
+          await runVisionDescription(workingFile, runId);
+        } else {
+          setVisionConsentState('needs-consent');
+          setIsCreating(false);
+        }
+      } catch (err) {
+        if (runId === runIdRef.current) {
+          setDna(null);
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Could not read that image file. Try a JPG, PNG, WebP, or HEIC photo.'
+          );
+          setIsCreating(false);
+        }
       }
-    } catch (err) {
-      if (runId === runIdRef.current) {
-        setDna(null);
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Could not read that image file. Try a JPG, PNG, WebP, or HEIC photo.'
-        );
-      }
-    } finally {
-      if (runId === runIdRef.current) {
-        setIsCreating(false);
-        setStatusNotice('');
-      }
-    }
-  }, []);
+    },
+    [runVisionDescription]
+  );
 
   // Pick up any image handed off from ConversionQueue
   useEffect(() => {
@@ -187,33 +240,60 @@ export function ImageToPromptClient() {
     return () => window.removeEventListener('paste', onPaste);
   }, [processLoadedFile]);
 
-  const handleToggleVisibleText = async (checked: boolean) => {
-    setIncludeVisibleText(checked);
-    setManualPromptEdit(null);
-    if (!checked) {
-      return;
-    }
-    if (!file || extractedText || readingText) return;
-
-    const currentRun = runIdRef.current;
+  const runOcrExtraction = async (targetFile: File, currentRun: number) => {
     setReadingText(true);
+    setOcrProgressPct(undefined);
     try {
-      const { createWorker } = await import('tesseract.js');
-      const worker = await createWorker('eng', 1);
-      try {
-        const res = await worker.recognize(file);
-        if (currentRun === runIdRef.current) {
-          setExtractedText(res.data.text.trim());
+      const text = await recognizeTextLocally(targetFile, 'eng', (upd) => {
+        if (currentRun === runIdRef.current && upd.phase === 'downloading') {
+          setOcrProgressPct(upd.percent);
         }
-      } finally {
-        await worker.terminate();
+      });
+      if (currentRun === runIdRef.current) {
+        setExtractedText(text);
+        setOcrNeedsConsent(false);
       }
     } catch {
       // Quietly fall back without exposing internal errors
     } finally {
       if (currentRun === runIdRef.current) {
         setReadingText(false);
+        setOcrProgressPct(undefined);
       }
+    }
+  };
+
+  const handleToggleVisibleText = async (checked: boolean) => {
+    setIncludeVisibleText(checked);
+    setManualPromptEdit(null);
+    if (!checked) {
+      setOcrNeedsConsent(false);
+      return;
+    }
+    if (!file || extractedText || readingText) return;
+
+    const currentRun = runIdRef.current;
+    const ready = await isModelReadyLocally('tesseract-eng');
+    if (ready || hasModelConsent('tesseract-eng')) {
+      void runOcrExtraction(file, currentRun);
+    } else {
+      setOcrNeedsConsent(true);
+    }
+  };
+
+  const handleConfirmVisionDownload = () => {
+    grantModelConsent('florence2');
+    const targetFile = workingFileRef.current || file;
+    if (targetFile) {
+      void runVisionDescription(targetFile, runIdRef.current);
+    }
+  };
+
+  const handleConfirmOcrDownload = () => {
+    grantModelConsent('tesseract-eng');
+    setOcrNeedsConsent(false);
+    if (file) {
+      void runOcrExtraction(file, runIdRef.current);
     }
   };
 
@@ -538,17 +618,73 @@ export function ImageToPromptClient() {
                       </div>
 
                       {/* Output State */}
+                      {visionReady && !isCreating && (
+                        <ModelConsentCard
+                          modelId="florence2"
+                          state="ready"
+                          onAccept={handleConfirmVisionDownload}
+                        />
+                      )}
+
+                      {(visionConsentState === 'needs-consent' ||
+                        visionConsentState === 'declined') && (
+                        <ModelConsentCard
+                          modelId="florence2"
+                          state={visionConsentState}
+                          onAccept={handleConfirmVisionDownload}
+                          onDecline={() => setVisionConsentState('declined')}
+                        />
+                      )}
+
+                      {ocrNeedsConsent && (
+                        <ModelConsentCard
+                          modelId="tesseract-eng"
+                          state="needs-consent"
+                          onAccept={handleConfirmOcrDownload}
+                          onDecline={() => {
+                            setOcrNeedsConsent(false);
+                            setIncludeVisibleText(false);
+                          }}
+                        />
+                      )}
+
+                      {readingText && typeof ocrProgressPct === 'number' && ocrProgressPct < 100 && (
+                        <ModelConsentCard
+                          modelId="tesseract-eng"
+                          state="downloading"
+                          percent={ocrProgressPct}
+                          onAccept={handleConfirmOcrDownload}
+                        />
+                      )}
+
                       {isCreating ? (
-                        <div className="rounded-[var(--radius-inner)] bg-surface border border-edge p-6 sm:p-8 space-y-4">
-                          <div className="flex items-center gap-2.5 text-[14px] font-semibold text-ink">
-                            <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" />
-                            <span>{statusNotice || 'Creating your prompt...'}</span>
-                          </div>
-                          <div className="space-y-2.5 pt-1">
-                            <div className="h-3.5 w-11/12 rounded-full bg-surface-strong animate-pulse" />
-                            <div className="h-3.5 w-full rounded-full bg-surface-strong animate-pulse" />
-                            <div className="h-3.5 w-4/5 rounded-full bg-surface-strong animate-pulse" />
-                            <div className="h-3.5 w-2/3 rounded-full bg-surface-strong animate-pulse" />
+                        <div className="space-y-3">
+                          {visionConsentState === 'downloading' &&
+                            visionProgress?.phase === 'downloading' && (
+                              <ModelConsentCard
+                                modelId="florence2"
+                                state="downloading"
+                                loadedBytes={visionProgress.loadedBytes}
+                                totalBytes={visionProgress.totalBytes}
+                                percent={visionProgress.percent}
+                                onAccept={handleConfirmVisionDownload}
+                              />
+                            )}
+                          <div
+                            role="status"
+                            aria-live="polite"
+                            className="rounded-[var(--radius-inner)] bg-surface border border-edge p-6 sm:p-8 space-y-4"
+                          >
+                            <div className="flex items-center gap-2.5 text-[14px] font-semibold text-ink">
+                              <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" />
+                              <span>{statusNotice || 'Creating your prompt...'}</span>
+                            </div>
+                            <div className="space-y-2.5 pt-1">
+                              <div className="h-3.5 w-11/12 rounded-full bg-surface-strong animate-pulse" />
+                              <div className="h-3.5 w-full rounded-full bg-surface-strong animate-pulse" />
+                              <div className="h-3.5 w-4/5 rounded-full bg-surface-strong animate-pulse" />
+                              <div className="h-3.5 w-2/3 rounded-full bg-surface-strong animate-pulse" />
+                            </div>
                           </div>
                         </div>
                       ) : (
