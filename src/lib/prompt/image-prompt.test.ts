@@ -40,14 +40,34 @@ test('describeColorName labels dark charcoal, warm amber, and slate blue accurat
   assert.equal(describeColorName(40, 100, 210).temperature, 'cool');
 });
 
-test('analyzePixelBuffer extracts dominant swatches, low-key mood, and graphic medium', () => {
-  const buf = makeSolidBuffer(40, 40, [18, 20, 26], [232, 155, 60]);
-  const dna = analyzePixelBuffer(buf, 40, 40, 1600, 900);
+test('analyzePixelBuffer extracts dominant background tones AND small vivid hero accents + warm-cool split lighting', () => {
+  // 88% deep cobalt blue sky/water + 6% bright upper-left amber sunbeam + 6% crimson cape accent
+  const w = 50;
+  const h = 50;
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 4;
+      let rgb: [number, number, number] = [40, 72, 130]; // cobalt sky
+      if (x < 12 && y < 12) {
+        rgb = [245, 178, 62]; // bright warm golden sunbeam in upper-left
+      } else if (x > 34 && y > 34) {
+        rgb = [180, 48, 38]; // crimson cape accent
+      }
+      data[idx] = rgb[0];
+      data[idx + 1] = rgb[1];
+      data[idx + 2] = rgb[2];
+      data[idx + 3] = 255;
+    }
+  }
 
+  const dna = analyzePixelBuffer(data, w, h, 1672, 941);
   assert.equal(dna.aspectRatioLabel, '16:9');
-  assert.equal(dna.palette.length, 2);
-  assert.equal(dna.mediumGuess, 'flat-graphic');
-  assert.ok(dna.palette.some((p) => p.hex === '#E89B3C'));
+  assert.equal(dna.lightingProfile, 'warm-cool-split');
+  assert.match(dna.lightingDescription, /upper-left/);
+  assert.ok(dna.palette.some((p) => p.role === 'accent'));
+  assert.ok(dna.palette.some((p) => p.temperature === 'warm'));
+  assert.ok(dna.palette.some((p) => p.temperature === 'cool'));
 });
 
 test('compileDetailedPrompt generates ChatGPT, Midjourney, Gemini, and JSON formats cleanly', () => {

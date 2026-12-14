@@ -118,7 +118,7 @@ export function compileDetailedPrompt(input: PromptCompileInput): string {
     }
 
     const flags: string[] = [`--ar ${dna.aspectRatioLabel}`];
-    if (dna.mediumGuess === 'photo' || dna.mediumGuess === 'render-3d') {
+    if (dna.mediumGuess === 'photo-or-art') {
       flags.push('--style raw');
     }
     if (input.avoidArtifacts) {

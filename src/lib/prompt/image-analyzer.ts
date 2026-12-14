@@ -6,18 +6,20 @@ export interface ColorSwatch {
   b: number;
   percentage: number;
   temperature: 'warm' | 'cool' | 'neutral';
+  role?: 'dominant' | 'accent';
 }
 
 export type LightingProfile =
   | 'high-key'
   | 'low-key'
   | 'dramatic'
+  | 'warm-cool-split'
   | 'soft-diffused'
   | 'balanced';
 
 export type VisualMediumGuess =
-  | 'photo'
-  | 'render-3d'
+  | 'stylized-art'
+  | 'photo-or-art'
   | 'flat-graphic'
   | 'sketch-document';
 
@@ -31,7 +33,11 @@ export interface VisualDnaProfile {
   lightingProfile: LightingProfile;
   lightingDescription: string;
   contrastLabel: 'high contrast' | 'moderate contrast' | 'soft low contrast';
-  saturationLabel: 'vivid saturated colors' | 'balanced natural tones' | 'muted desaturated palette' | 'near-monochrome tones';
+  saturationLabel:
+    | 'vivid saturated colors'
+    | 'balanced natural tones'
+    | 'muted desaturated palette'
+    | 'near-monochrome tones';
   mediumGuess: VisualMediumGuess;
   mediumLabel: string;
   compositionLabel: string;
@@ -153,8 +159,37 @@ export function describeColorName(
   return { name: `${prefix}${base}`, temperature: temp };
 }
 
+function describeHighlightDirection(gridLum: Float64Array, gridCounts: Float64Array): string {
+  const avg = new Array<number>(9).fill(0);
+  let maxVal = -1;
+  let maxIdx = 4;
+  let minVal = 256;
+  for (let i = 0; i < 9; i++) {
+    avg[i] = gridCounts[i] > 0 ? gridLum[i] / gridCounts[i] : 0;
+    if (avg[i] > maxVal) {
+      maxVal = avg[i];
+      maxIdx = i;
+    }
+    if (avg[i] < minVal) minVal = avg[i];
+  }
+  if (maxVal - minVal < 22) return '';
+  const labels = [
+    'from the upper-left',
+    'from directly above',
+    'from the upper-right',
+    'from the left side',
+    'from the center',
+    'from the right side',
+    'from the lower-left',
+    'from below',
+    'from the lower-right',
+  ];
+  return labels[maxIdx] || '';
+}
+
 /**
  * Pure pixel buffer analyzer (safe for Node tests & browser workers).
+ * Selects both largest-area background tones AND vivid hero accent colors so focal details aren't drowned out.
  */
 export function analyzePixelBuffer(
   rgba: Uint8ClampedArray,
@@ -171,15 +206,20 @@ export function analyzePixelBuffer(
 
   let lumSum = 0;
   let satSum = 0;
+  let vividCount = 0;
   let shadowCount = 0;
   let highlightCount = 0;
+  let warmGlowCount = 0;
+  let coolToneCount = 0;
   const luminances: number[] = [];
 
-  // 16-level per-channel color bucket quantization (4096 possible keys)
-  const buckets = new Map<number, { count: number; rSum: number; gSum: number; bSum: number }>();
+  const buckets = new Map<
+    number,
+    { count: number; rSum: number; gSum: number; bSum: number; satSum: number }
+  >();
 
-  // 3x3 spatial visual energy grid for composition analysis
   const gridEnergy = new Float64Array(9);
+  const gridLum = new Float64Array(9);
   const gridCounts = new Float64Array(9);
 
   let edgeHits = 0;
@@ -201,7 +241,15 @@ export function analyzePixelBuffer(
       if (lum > 218) highlightCount++;
 
       const { s } = rgbToHsl(r, g, b);
+      const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
       satSum += s;
+      if (s > 0.48 && chroma > 0.24) vividCount++;
+      if (r > b + 22 && lum > 115) warmGlowCount++;
+      if (b > r + 16) coolToneCount++;
+
+      const cell = gy * 3 + gx;
+      gridLum[cell] += lum;
+      gridCounts[cell]++;
 
       const qr = r >> 4;
       const qg = g >> 4;
@@ -213,8 +261,9 @@ export function analyzePixelBuffer(
         bucket.rSum += r;
         bucket.gSum += g;
         bucket.bSum += b;
+        bucket.satSum += chroma;
       } else {
-        buckets.set(key, { count: 1, rSum: r, gSum: g, bSum: b });
+        buckets.set(key, { count: 1, rSum: r, gSum: g, bSum: b, satSum: chroma });
       }
 
       if (x > 0 && y > 0) {
@@ -232,26 +281,37 @@ export function analyzePixelBuffer(
 
         if (grad > 22) edgeHits++;
         if (grad < 2.2) nearFlatTransitions++;
-        const cell = gy * 3 + gx;
         gridEnergy[cell] += grad;
-        gridCounts[cell]++;
       }
     }
   }
 
-  // Sort buckets & pick up to 5 distinct well-separated dominant swatches
-  const sortedBuckets = Array.from(buckets.values()).sort((a, b) => b.count - a.count);
-  const chosen: ColorSwatch[] = [];
+  const allBuckets = Array.from(buckets.values());
+  const byArea = [...allBuckets].sort((a, b) => b.count - a.count);
 
-  for (const bkt of sortedBuckets) {
+  // Score vivid focal accent clusters by chroma * sqrt(area) so vivid sunbeams/capes are captured
+  const minAccentPixels = Math.max(2, Math.floor(pixelCount * 0.006));
+  const byAccent = allBuckets
+    .filter((bkt) => bkt.count >= minAccentPixels && bkt.satSum / bkt.count > 0.22)
+    .sort(
+      (a, b) =>
+        (b.satSum / b.count) * Math.sqrt(b.count) -
+        (a.satSum / a.count) * Math.sqrt(a.count)
+    );
+
+  const chosen: ColorSwatch[] = [];
+  const tryPushBucket = (
+    bkt: (typeof allBuckets)[number],
+    role: 'dominant' | 'accent',
+    minDistance: number
+  ) => {
     const r = Math.round(bkt.rSum / bkt.count);
     const g = Math.round(bkt.gSum / bkt.count);
     const b = Math.round(bkt.bSum / bkt.count);
 
-    const tooClose = chosen.some(
-      (c) => Math.hypot(c.r - r, c.g - g, c.b - b) < 44
-    );
-    if (tooClose) continue;
+    if (chosen.some((c) => Math.hypot(c.r - r, c.g - g, c.b - b) < minDistance)) {
+      return false;
+    }
 
     const info = describeColorName(r, g, b);
     chosen.push({
@@ -262,21 +322,41 @@ export function analyzePixelBuffer(
       b,
       percentage: Math.max(1, Math.round((bkt.count / pixelCount) * 100)),
       temperature: info.temperature,
+      role,
     });
-    if (chosen.length >= 5) break;
+    return true;
+  };
+
+  // Pick top 2 area-dominant base tones (reserving slots for vivid focal accents next)
+  for (const bkt of byArea) {
+    tryPushBucket(bkt, 'dominant', 46);
+    if (chosen.length >= 2) break;
   }
 
-  // Determine overall palette temperature
+  // Pick up to 2 saturated focal accent colors (e.g. crimson cloak, warm amber sunbeam)
+  for (const bkt of byAccent) {
+    if (chosen.length >= 4) break;
+    tryPushBucket(bkt, 'accent', 42);
+  }
+
+  // Fill remaining slots up to 5 from remaining area buckets
+  if (chosen.length < 5) {
+    for (const bkt of byArea) {
+      if (chosen.length >= 5) break;
+      tryPushBucket(bkt, 'dominant', 40);
+    }
+  }
+
   let warmScore = 0;
   let coolScore = 0;
   for (const sw of chosen) {
-    if (sw.temperature === 'warm') warmScore += sw.percentage;
-    if (sw.temperature === 'cool') coolScore += sw.percentage;
+    const weight = sw.role === 'accent' ? Math.max(12, sw.percentage) : sw.percentage;
+    if (sw.temperature === 'warm') warmScore += weight;
+    if (sw.temperature === 'cool') coolScore += weight;
   }
   const overallTemperature: 'warm' | 'cool' | 'neutral' =
-    warmScore > coolScore + 12 ? 'warm' : coolScore > warmScore + 12 ? 'cool' : 'neutral';
+    warmScore > coolScore + 10 ? 'warm' : coolScore > warmScore + 10 ? 'cool' : 'neutral';
 
-  // Contrast & lighting classification
   luminances.sort((a, b) => a - b);
   const p10 = luminances[Math.floor(luminances.length * 0.1)] ?? 0;
   const p90 = luminances[Math.floor(luminances.length * 0.9)] ?? 255;
@@ -284,54 +364,60 @@ export function analyzePixelBuffer(
   const contrastSpread = p90 - p10;
   const shadowRatio = shadowCount / pixelCount;
   const highlightRatio = highlightCount / pixelCount;
+  const warmGlowRatio = warmGlowCount / pixelCount;
+  const coolToneRatio = coolToneCount / pixelCount;
 
   let contrastLabel: VisualDnaProfile['contrastLabel'] = 'moderate contrast';
   if (contrastSpread > 155) contrastLabel = 'high contrast';
   else if (contrastSpread < 78) contrastLabel = 'soft low contrast';
 
+  const lightDir = describeHighlightDirection(gridLum, gridCounts);
   let lightingProfile: LightingProfile = 'balanced';
-  let lightingDescription = 'balanced natural lighting with clean midtones';
+  let lightingDescription = lightDir
+    ? `balanced natural lighting ${lightDir}`
+    : 'balanced natural lighting with clean midtones';
 
-  if (meanLum > 170 && shadowRatio < 0.1) {
+  if (warmGlowRatio > 0.025 && coolToneRatio > 0.12) {
+    lightingProfile = 'warm-cool-split';
+    lightingDescription = `dramatic warm-vs-cool lighting${lightDir ? ` ${lightDir}` : ''}, glowing warm highlights contrasting against cool atmospheric shadows`;
+  } else if (meanLum > 170 && shadowRatio < 0.1) {
     lightingProfile = 'high-key';
-    lightingDescription = 'bright high-key studio lighting with soft clean highlights';
+    lightingDescription = `bright high-key lighting${lightDir ? ` ${lightDir}` : ''} with soft clean highlights`;
   } else if (meanLum < 85 && shadowRatio > 0.36) {
     lightingProfile = 'low-key';
-    lightingDescription = 'moody low-key lighting with deep shadows and subtle rim highlights';
+    lightingDescription = `moody low-key lighting${lightDir ? ` ${lightDir}` : ''} with deep shadows`;
   } else if (contrastSpread > 165 && highlightRatio > 0.08 && shadowRatio > 0.18) {
     lightingProfile = 'dramatic';
-    lightingDescription = 'dramatic directional lighting with crisp highlights and deep contrast';
+    lightingDescription = `dramatic directional lighting${lightDir ? ` ${lightDir}` : ''} with crisp highlights and deep contrast`;
   } else if (contrastSpread < 90) {
     lightingProfile = 'soft-diffused';
     lightingDescription = 'soft diffused lighting with gentle shadow transitions';
   }
 
-  // Saturation classification
   const meanSat = satSum / pixelCount;
+  const vividRatio = vividCount / pixelCount;
   let saturationLabel: VisualDnaProfile['saturationLabel'] = 'balanced natural tones';
   if (meanSat < 0.09) saturationLabel = 'near-monochrome tones';
-  else if (meanSat < 0.24) saturationLabel = 'muted desaturated palette';
-  else if (meanSat > 0.52) saturationLabel = 'vivid saturated colors';
+  else if (meanSat < 0.24 && vividRatio < 0.08) saturationLabel = 'muted desaturated palette';
+  else if (meanSat > 0.45 || vividRatio > 0.28) saturationLabel = 'vivid saturated colors';
 
-  // Medium estimation using flatness ratio & bucket compactness
   const innerPixels = Math.max(1, (sampleWidth - 1) * (sampleHeight - 1));
   const flatRatio = nearFlatTransitions / innerPixels;
   const edgeRatio = edgeHits / innerPixels;
 
-  let mediumGuess: VisualMediumGuess = 'photo';
-  let mediumLabel = 'Detailed camera photograph with realistic textures';
+  let mediumGuess: VisualMediumGuess = 'photo-or-art';
+  let mediumLabel = 'Detailed artwork or scene with rich color gradients and surface texture';
   if (meanSat < 0.08 && meanLum > 165 && edgeRatio > 0.06) {
     mediumGuess = 'sketch-document';
-    mediumLabel = 'Crisp monochrome sketch or printed illustration on light paper';
-  } else if (flatRatio > 0.62 && sortedBuckets.length < 180) {
+    mediumLabel = 'Crisp monochrome sketch or line drawing on light paper';
+  } else if (flatRatio > 0.62 && allBuckets.length < 180) {
     mediumGuess = 'flat-graphic';
-    mediumLabel = 'Clean flat graphic illustration or vector design with crisp shapes';
-  } else if (flatRatio > 0.45 && contrastSpread > 110) {
-    mediumGuess = 'render-3d';
-    mediumLabel = 'Clean studio 3D render or polished digital artwork';
+    mediumLabel = 'Clean flat graphic illustration or vector design';
+  } else if (vividRatio > 0.28) {
+    mediumGuess = 'stylized-art';
+    mediumLabel = 'Rich colorful digital painting, concept art, or stylized illustration';
   }
 
-  // Spatial focal composition analysis
   const cellAvg = new Array<number>(9).fill(0);
   let totalAvg = 0;
   for (let i = 0; i < 9; i++) {
@@ -343,17 +429,17 @@ export function analyzePixelBuffer(
   const rightWeight = cellAvg[2] + cellAvg[5] + cellAvg[8];
   const cornerSum = cellAvg[0] + cellAvg[2] + cellAvg[6] + cellAvg[8];
 
-  let focalHint = 'balanced full-frame composition';
-  let compositionLabel = 'Balanced framing';
+  let focalHint = 'wide scene composition with environmental depth';
+  let compositionLabel = 'Environmental framing';
   if (centerWeight > 1.38 && cornerSum < cellAvg[4] * 2.1) {
-    focalHint = 'centered subject with clean negative space around the edges';
-    compositionLabel = 'Centered subject · Clean backdrop';
-  } else if (leftWeight > rightWeight * 1.35) {
-    focalHint = 'rule-of-thirds composition weighted toward the left side';
-    compositionLabel = 'Left-weighted framing';
-  } else if (rightWeight > leftWeight * 1.35) {
-    focalHint = 'rule-of-thirds composition weighted toward the right side';
-    compositionLabel = 'Right-weighted framing';
+    focalHint = 'centered focal subject with open negative space around the edges';
+    compositionLabel = 'Centered focal framing';
+  } else if (leftWeight > rightWeight * 1.25) {
+    focalHint = 'rule-of-thirds composition with focal detail on the left side';
+    compositionLabel = 'Left rule-of-thirds';
+  } else if (rightWeight > leftWeight * 1.25) {
+    focalHint = 'rule-of-thirds composition with focal detail on the right side';
+    compositionLabel = 'Right rule-of-thirds';
   }
 
   return {
@@ -374,9 +460,6 @@ export function analyzePixelBuffer(
   };
 }
 
-/**
- * Browser-only downsampled image sampler (does not upload or retain file data).
- */
 export async function analyzeImageFile(file: File | Blob): Promise<VisualDnaProfile> {
   const bitmap = await createImageBitmap(file);
   try {
