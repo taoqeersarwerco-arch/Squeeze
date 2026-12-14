@@ -1,4 +1,5 @@
 import { computeImagePagePlacement, type PagePaperPreset } from './page-ranges';
+import { decodeNormalizedBitmap } from '../image/heic-decode';
 
 export type MergeSourceItem =
   | {
@@ -216,8 +217,8 @@ export async function structurallyOptimizePdf(
 }
 
 /**
- * Browser helper: converts any browser-decodable image File (JPG, PNG, WebP, etc.)
- * into clean JPEG or PNG bytes ready for pdf-lib embedding.
+ * Browser helper: converts any browser image File (JPG, PNG, WebP, HEIC, AVIF, etc.)
+ * into clean JPEG or PNG bytes ready for pdf-lib embedding, enforcing canvas ceilings & bitmap cleanup.
  */
 export async function normalizeImageFileForPdf(file: File): Promise<{
   bytes: Uint8Array;
@@ -226,41 +227,49 @@ export async function normalizeImageFileForPdf(file: File): Promise<{
   height: number;
 }> {
   const type = file.type.toLowerCase();
-  const raw = new Uint8Array(await file.arrayBuffer());
+  const nameLower = file.name.toLowerCase();
+  const isNativeJpeg =
+    type === 'image/jpeg' || type === 'image/jpg' || nameLower.endsWith('.jpg') || nameLower.endsWith('.jpeg');
+  const isNativePng = type === 'image/png' || nameLower.endsWith('.png');
 
-  // Measure dimensions via createImageBitmap
-  const bitmap = await createImageBitmap(file);
+  const { bitmap } = await decodeNormalizedBitmap(file);
   const width = bitmap.width;
   const height = bitmap.height;
 
-  if (type === 'image/jpeg' || type === 'image/jpg') {
-    bitmap.close();
-    return { bytes: raw, isPng: false, width, height };
-  }
+  try {
+    if (isNativeJpeg) {
+      const raw = new Uint8Array(await file.arrayBuffer());
+      return { bytes: raw, isPng: false, width, height };
+    }
 
-  if (type === 'image/png') {
-    bitmap.close();
-    return { bytes: raw, isPng: true, width, height };
-  }
+    if (isNativePng) {
+      const raw = new Uint8Array(await file.arrayBuffer());
+      return { bytes: raw, isPng: true, width, height };
+    }
 
-  // Convert WebP / GIF / BMP / etc. cleanly to PNG via offscreen/DOM canvas
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    bitmap.close();
-    throw new Error('Could not prepare image for PDF embedding.');
-  }
-  ctx.drawImage(bitmap, 0, 0);
-  bitmap.close();
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    try {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        throw new Error('Could not prepare image for PDF embedding.');
+      }
+      ctx.drawImage(bitmap, 0, 0);
 
-  const pngBlob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/png')
-  );
-  if (!pngBlob) {
-    throw new Error(`Could not convert ${file.name} into PDF image bytes.`);
+      const pngBlob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/png')
+      );
+      if (!pngBlob) {
+        throw new Error(`Could not convert ${file.name} into PDF image bytes.`);
+      }
+      const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+      return { bytes: pngBytes, isPng: true, width, height };
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  } finally {
+    bitmap.close();
   }
-  const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
-  return { bytes: pngBytes, isPng: true, width, height };
 }

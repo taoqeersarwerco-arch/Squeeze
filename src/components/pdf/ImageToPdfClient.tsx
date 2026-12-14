@@ -20,6 +20,10 @@ import {
   imagesToPdf,
   normalizeImageFileForPdf,
 } from '@/lib/pdf/pdf-core';
+import { isImageLike } from '@/lib/workspace/smart-router';
+import { isHeifLike } from '@/lib/image/detect-heic';
+import { normalizeImageInputFile } from '@/lib/image/heic-decode';
+import { SOFT_WARN_IMAGE_BATCH } from '@/lib/image/canvas-limits';
 
 interface QueuedPhoto {
   id: string;
@@ -62,32 +66,45 @@ export function ImageToPdfClient() {
     setResult(null);
   };
 
-  const addFiles = (files: FileList | File[]) => {
+  const addFiles = async (files: FileList | File[]) => {
     clearResult();
     setError('');
-    const valid = Array.from(files).filter((f) => {
-      const t = f.type.toLowerCase();
-      const n = f.name.toLowerCase();
-      return (
-        t.startsWith('image/') ||
-        n.endsWith('.jpg') ||
-        n.endsWith('.jpeg') ||
-        n.endsWith('.png') ||
-        n.endsWith('.webp')
-      );
-    });
+    const valid: File[] = [];
+    for (const f of Array.from(files)) {
+      if (isImageLike(f.name, f.type) || (await isHeifLike(f))) {
+        valid.push(f);
+      }
+    }
     if (valid.length === 0) return;
 
-    const added: QueuedPhoto[] = valid.map((file) => {
-      const previewUrl = URL.createObjectURL(file);
-      previewUrlsRef.current.add(previewUrl);
-      return {
-        id: `photo-${++nextPhotoSeq}`,
-        file,
-        previewUrl,
-      };
-    });
-    setPhotos((prev) => [...prev, ...added]);
+    const added: QueuedPhoto[] = [];
+    for (const file of valid) {
+      try {
+        const norm = await normalizeImageInputFile(file);
+        const previewUrl = URL.createObjectURL(norm.file);
+        previewUrlsRef.current.add(previewUrl);
+        added.push({
+          id: `photo-${++nextPhotoSeq}`,
+          file: norm.file,
+          previewUrl,
+        });
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : `Could not open "${file.name}". The photo may be corrupted.`
+        );
+      }
+    }
+    if (added.length > 0) {
+      setPhotos((prev) => {
+        const next = [...prev, ...added];
+        if (next.length > SOFT_WARN_IMAGE_BATCH) {
+          setError(`Large batch (${next.length} images) — keep tabs open until PDF creation completes.`);
+        }
+        return next;
+      });
+    }
   };
 
   const movePhoto = (index: number, delta: -1 | 1) => {
@@ -198,7 +215,7 @@ export function ImageToPdfClient() {
             ref={inputRef}
             type="file"
             multiple
-            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif"
             onChange={(e) => {
               if (e.target.files) addFiles(e.target.files);
               e.target.value = '';
@@ -216,7 +233,7 @@ export function ImageToPdfClient() {
                   Drop your photos or note scans here
                 </h2>
                 <p className="text-[13px] text-ink-muted">
-                  Choose multiple JPG, PNG, or WebP images to build a multi-page PDF.
+                  Choose JPG, PNG, WebP, or iPhone HEIC images to build a multi-page PDF.
                 </p>
               </div>
               <div className="flex flex-col items-center gap-2.5">

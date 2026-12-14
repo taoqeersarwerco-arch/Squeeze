@@ -155,8 +155,8 @@ export function DropZone({
         multiple
         accept={
           acceptAllFiles
-            ? 'image/*,.ico,.svg,.webp,.png,.jpg,.jpeg,.pdf,application/pdf,.zip,application/zip'
-            : 'image/*,.ico,.svg,.webp,.png,.jpg,.jpeg'
+            ? 'image/*,.ico,.svg,.webp,.png,.jpg,.jpeg,.heic,.heif,.avif,.pdf,application/pdf,.zip,application/zip'
+            : 'image/*,.ico,.svg,.webp,.png,.jpg,.jpeg,.heic,.heif,.avif'
         }
         onChange={handleFileInput}
         className="hidden"
@@ -229,8 +229,8 @@ export function DropZone({
               </h2>
               <p className="text-[13px] text-ink-muted">
                 {acceptAllFiles
-                  ? 'Photos (JPG, PNG, WebP, SVG), PDFs & ZIPs · Paste with '
-                  : 'JPG, PNG, WebP, SVG & Icons (.ico) · Paste screenshots with '}
+                  ? 'Photos (JPG, PNG, WebP, HEIC, AVIF, SVG), PDFs & ZIPs · Paste with '
+                  : 'JPG, PNG, WebP, HEIC, AVIF, SVG & Icons (.ico) · Paste screenshots with '}
                 <kbd className="px-1.5 py-0.5 rounded bg-surface border border-edge font-mono text-[11px] text-ink">
                   Ctrl+V
                 </kbd>

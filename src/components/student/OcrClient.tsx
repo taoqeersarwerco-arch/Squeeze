@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { StudentToolLayout } from '@/components/student/StudentToolLayout';
 import { formatBytes } from '@/lib/engine';
+import { normalizeImageInputFile } from '@/lib/image/heic-decode';
 
 export function OcrClient() {
   const [file, setFile] = useState<File | null>(null);
@@ -44,19 +45,24 @@ export function OcrClient() {
     setBusy(true);
 
     try {
+      const normalized = await normalizeImageInputFile(picked);
       const { createWorker } = await import('tesseract.js');
       const worker = await createWorker('eng', 1);
       try {
-        const res = await worker.recognize(picked);
+        const res = await worker.recognize(normalized.file);
         if (runId === runIdRef.current) {
           setExtractedText(res.data.text.trim());
         }
       } finally {
         await worker.terminate();
       }
-    } catch {
+    } catch (err) {
       if (runId === runIdRef.current) {
-        setError('Could not read text clearly from that image. Try a sharper photo.');
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Could not read text clearly from that image. Try a sharper photo.'
+        );
       }
     } finally {
       if (runId === runIdRef.current) {
@@ -112,7 +118,7 @@ export function OcrClient() {
             <input
               ref={inputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif"
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) extractFromFile(f);
@@ -133,7 +139,7 @@ export function OcrClient() {
                   <p className="text-[12px] text-ink-muted">
                     {file
                       ? formatBytes(file.size)
-                      : 'Supports JPG, PNG, and WebP photos.'}
+                      : 'Supports JPG, PNG, WebP, and iPhone HEIC photos.'}
                   </p>
                 </div>
               </div>

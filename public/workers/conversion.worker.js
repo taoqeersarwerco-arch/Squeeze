@@ -175,44 +175,72 @@ self.onmessage = async ({ data: job }) => {
     }
 
     const inBlob = new Blob([fileData], { type: fileType });
-    const bmp = await createImageBitmap(inBlob);
-    const srcW = bmp.width;
-    const srcH = bmp.height;
+    let bmp = null;
+    let w = 0;
+    let h = 0;
+    let srcW = 0;
+    let srcH = 0;
+    let canvas = null;
+    let refCanvas = null;
+    let refW = 0;
+    let refH = 0;
+    let refLuma = null;
+    let scaledNotice = undefined;
 
-    // Scale calculation
-    let w = srcW;
-    let h = srcH;
-    if (settings.maxEdge && settings.maxEdge > 0 && Math.max(srcW, srcH) > settings.maxEdge) {
-      const k = settings.maxEdge / Math.max(srcW, srcH);
-      w = Math.max(1, Math.round(srcW * k));
-      h = Math.max(1, Math.round(srcH * k));
+    try {
+      bmp = await createImageBitmap(inBlob);
+      srcW = bmp.width;
+      srcH = bmp.height;
+
+      // Scale calculation respecting user maxEdge AND session canvas area cap (P0-5)
+      w = srcW;
+      h = srcH;
+      if (settings.maxEdge && settings.maxEdge > 0 && Math.max(srcW, srcH) > settings.maxEdge) {
+        const k = settings.maxEdge / Math.max(srcW, srcH);
+        w = Math.max(1, Math.round(srcW * k));
+        h = Math.max(1, Math.round(srcH * k));
+      }
+
+      const maxArea = settings.maxCanvasArea && settings.maxCanvasArea > 0 ? settings.maxCanvasArea : 16777216;
+      if (w * h > maxArea) {
+        const areaScale = Math.sqrt(maxArea / (w * h)) * 0.995;
+        w = Math.max(1, Math.floor(w * areaScale));
+        h = Math.max(1, Math.floor(h * areaScale));
+        scaledNotice = `Scaled to ${w} × ${h} — the largest this browser can handle.`;
+      }
+
+      canvas = new OffscreenCanvas(w, h);
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      // Handle background matte when converting transparent images to JPG
+      if (settings.targetFormat === 'jpg') {
+        ctx.fillStyle = settings.matteColor || '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      ctx.drawImage(bmp, 0, 0, w, h);
+
+      // Compute reference luma for SSIM comparison (max 512px for speed)
+      const refScale = Math.min(1, 512 / Math.max(w, h));
+      refW = Math.max(1, Math.round(w * refScale));
+      refH = Math.max(1, Math.round(h * refScale));
+      refCanvas = new OffscreenCanvas(refW, refH);
+      const refCtx = refCanvas.getContext('2d', { willReadFrequently: true });
+      refCtx.imageSmoothingQuality = 'high';
+      refCtx.drawImage(bmp, 0, 0, refW, refH);
+      const refData = refCtx.getImageData(0, 0, refW, refH).data;
+      refLuma = getLuma(refData, refW, refH);
+    } finally {
+      if (bmp) bmp.close();
+      if (refCanvas) {
+        refCanvas.width = 0;
+        refCanvas.height = 0;
+      }
     }
 
-    const canvas = new OffscreenCanvas(w, h);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-
-    // Handle background matte when converting transparent images to JPG
-    if (settings.targetFormat === 'jpg') {
-      ctx.fillStyle = settings.matteColor || '#FFFFFF';
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    ctx.drawImage(bmp, 0, 0, w, h);
-
-    // Compute reference luma for SSIM comparison (max 512px for speed)
-    const refScale = Math.min(1, 512 / Math.max(w, h));
-    const refW = Math.max(1, Math.round(w * refScale));
-    const refH = Math.max(1, Math.round(h * refScale));
-    const refCanvas = new OffscreenCanvas(refW, refH);
-    const refCtx = refCanvas.getContext('2d', { willReadFrequently: true });
-    refCtx.imageSmoothingQuality = 'high';
-    refCtx.drawImage(bmp, 0, 0, refW, refH);
-    const refData = refCtx.getImageData(0, 0, refW, refH).data;
-    const refLuma = getLuma(refData, refW, refH);
-
-    bmp.close();
 
     let outBlob;
     let outMime = '';
@@ -271,7 +299,7 @@ self.onmessage = async ({ data: job }) => {
 
       if (settings.goal === 'size' && settings.targetRatio > 1) {
         const targetBytes = job.fileSize / settings.targetRatio;
-        let lo = 0.2, hi = 0.95;
+        let lo = 0.35, hi = 0.95;
         let best = await encodeAt(hi);
 
         if (best.size > targetBytes) {
@@ -279,8 +307,8 @@ self.onmessage = async ({ data: job }) => {
           if (bottom.size > targetBytes) {
             best = bottom;
           } else {
-            // Binary search for quality
-            for (let step = 0; step < 5; step++) {
+            // Bounded binary search for quality (<= 12 iterations)
+            for (let step = 0; step < 12 && hi - lo > 0.01; step++) {
               const mid = (lo + hi) / 2;
               const test = await encodeAt(mid);
               if (test.size <= targetBytes) {
@@ -307,21 +335,32 @@ self.onmessage = async ({ data: job }) => {
       }
 
       // Compute SSIM score on compressed result
+      let testBmp = null;
+      let testCanvas = null;
       try {
-        const testBmp = await createImageBitmap(outBlob);
-        const testCanvas = new OffscreenCanvas(refW, refH);
+        testBmp = await createImageBitmap(outBlob);
+        testCanvas = new OffscreenCanvas(refW, refH);
         const testCtx = testCanvas.getContext('2d', { willReadFrequently: true });
         testCtx.imageSmoothingQuality = 'high';
         testCtx.drawImage(testBmp, 0, 0, refW, refH);
-        testBmp.close();
         const testLuma = getLuma(testCtx.getImageData(0, 0, refW, refH).data, refW, refH);
         calculatedSsim = ssim(refLuma, testLuma, refW, refH);
       } catch {
         calculatedSsim = 0.95;
+      } finally {
+        if (testBmp) testBmp.close();
+        if (testCanvas) {
+          testCanvas.width = 0;
+          testCanvas.height = 0;
+        }
       }
     }
 
     const outBuf = await outBlob.arrayBuffer();
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
 
     self.postMessage(
       {
@@ -336,6 +375,7 @@ self.onmessage = async ({ data: job }) => {
         srcHeight: srcH,
         ssim: calculatedSsim,
         qualityUsed,
+        scaledNotice,
       },
       [outBuf]
     );

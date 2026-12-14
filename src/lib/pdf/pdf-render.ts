@@ -1,5 +1,7 @@
 'use client';
 
+import { fitDimensionsToCanvasArea, getMaxCanvasArea } from '../image/canvas-limits';
+
 export interface RenderedPageThumbnail {
   pageNumber: number;
   width: number;
@@ -12,6 +14,7 @@ export interface RenderedPageImage {
   blob: Blob;
   width: number;
   height: number;
+  scaledNotice?: string;
 }
 
 async function getPdfJs() {
@@ -25,25 +28,39 @@ export async function renderPdfThumbnails(
   options?: {
     scale?: number;
     maxPages?: number;
+    password?: string;
     onProgress?: (done: number, total: number) => void;
   }
 ): Promise<RenderedPageThumbnail[]> {
   const pdfjs = await getPdfJs();
   const dataCopy = new Uint8Array(bytes instanceof ArrayBuffer ? bytes.slice(0) : bytes);
-  const loadingTask = pdfjs.getDocument({ data: dataCopy });
+  const loadingTask = pdfjs.getDocument({
+    data: dataCopy,
+    password: options?.password,
+  });
   const doc = await loadingTask.promise;
 
   const scale = options?.scale ?? 0.35;
   const totalPages = doc.numPages;
   const limit = options?.maxPages ? Math.min(totalPages, options.maxPages) : totalPages;
+  const maxArea = await getMaxCanvasArea();
   const results: RenderedPageThumbnail[] = [];
 
   try {
     for (let pageNum = 1; pageNum <= limit; pageNum++) {
       const page = await doc.getPage(pageNum);
+      const canvas = document.createElement('canvas');
       try {
-        const viewport = page.getViewport({ scale });
-        const canvas = document.createElement('canvas');
+        const baseViewport = page.getViewport({ scale });
+        const fitted = fitDimensionsToCanvasArea(
+          baseViewport.width,
+          baseViewport.height,
+          maxArea
+        );
+        const viewport = fitted.scaled
+          ? page.getViewport({ scale: scale * fitted.scaleFactor })
+          : baseViewport;
+
         canvas.width = Math.max(1, Math.floor(viewport.width));
         canvas.height = Math.max(1, Math.floor(viewport.height));
         const ctx = canvas.getContext('2d', { alpha: false });
@@ -67,6 +84,8 @@ export async function renderPdfThumbnails(
           dataUrl: canvas.toDataURL('image/jpeg', 0.78),
         });
       } finally {
+        canvas.width = 0;
+        canvas.height = 0;
         page.cleanup();
       }
 
@@ -87,15 +106,20 @@ export async function renderPdfPagesToBlobs(
     scale?: number;
     quality?: number;
     pages?: number[];
+    password?: string;
+    signal?: AbortSignal;
     onProgress?: (done: number, total: number) => void;
   }
 ): Promise<RenderedPageImage[]> {
   const pdfjs = await getPdfJs();
   const dataCopy = new Uint8Array(bytes instanceof ArrayBuffer ? bytes.slice(0) : bytes);
-  const loadingTask = pdfjs.getDocument({ data: dataCopy });
+  const loadingTask = pdfjs.getDocument({
+    data: dataCopy,
+    password: options?.password,
+  });
   const doc = await loadingTask.promise;
 
-  const scale = options?.scale ?? 2.0;
+  const requestedScale = options?.scale ?? 2.0;
   const quality = options?.quality ?? 0.9;
   const mime =
     format === 'png' ? 'image/png' : format === 'webp' ? 'image/webp' : 'image/jpeg';
@@ -105,15 +129,29 @@ export async function renderPdfPagesToBlobs(
       ? options.pages.filter((p) => p >= 1 && p <= doc.numPages)
       : Array.from({ length: doc.numPages }, (_, idx) => idx + 1);
 
+  const maxArea = await getMaxCanvasArea();
   const output: RenderedPageImage[] = [];
 
   try {
+    // Process sequentially — never Promise.all across 50 canvases on mobile RAM
     for (let i = 0; i < targetPages.length; i++) {
+      if (options?.signal?.aborted) {
+        throw new DOMException('Cancelled', 'AbortError');
+      }
       const pageNum = targetPages[i];
       const page = await doc.getPage(pageNum);
+      const canvas = document.createElement('canvas');
       try {
-        const viewport = page.getViewport({ scale });
-        const canvas = document.createElement('canvas');
+        const baseViewport = page.getViewport({ scale: requestedScale });
+        const fitted = fitDimensionsToCanvasArea(
+          baseViewport.width,
+          baseViewport.height,
+          maxArea
+        );
+        const viewport = fitted.scaled
+          ? page.getViewport({ scale: requestedScale * fitted.scaleFactor })
+          : baseViewport;
+
         canvas.width = Math.max(1, Math.floor(viewport.width));
         canvas.height = Math.max(1, Math.floor(viewport.height));
         const ctx = canvas.getContext('2d', { alpha: false });
@@ -130,6 +168,8 @@ export async function renderPdfPagesToBlobs(
           viewport,
         }).promise;
 
+        const outW = canvas.width;
+        const outH = canvas.height;
         const blob = await new Promise<Blob | null>((resolve) =>
           canvas.toBlob(resolve, mime, quality)
         );
@@ -140,10 +180,15 @@ export async function renderPdfPagesToBlobs(
         output.push({
           pageNumber: pageNum,
           blob,
-          width: canvas.width,
-          height: canvas.height,
+          width: outW,
+          height: outH,
+          scaledNotice: fitted.scaled
+            ? `Scaled to ${outW} × ${outH} — the largest this browser can handle.`
+            : undefined,
         });
       } finally {
+        canvas.width = 0;
+        canvas.height = 0;
         page.cleanup();
       }
 

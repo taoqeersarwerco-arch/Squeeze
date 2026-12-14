@@ -20,6 +20,10 @@ import {
   processNoteScanImage,
   type ScanFilterMode,
 } from '@/lib/student/scan-filters';
+import { isImageLike } from '@/lib/workspace/smart-router';
+import { isHeifLike } from '@/lib/image/detect-heic';
+import { normalizeImageInputFile } from '@/lib/image/heic-decode';
+import { SOFT_WARN_IMAGE_BATCH } from '@/lib/image/canvas-limits';
 
 interface ScanQueueItem {
   id: string;
@@ -62,33 +66,46 @@ export function ScanNotesClient() {
     setResult(null);
   };
 
-  const addFiles = (files: FileList | File[]) => {
+  const addFiles = async (files: FileList | File[]) => {
     clearResult();
     setError('');
-    const valid = Array.from(files).filter((f) => {
-      const t = f.type.toLowerCase();
-      const n = f.name.toLowerCase();
-      return (
-        t.startsWith('image/') ||
-        n.endsWith('.jpg') ||
-        n.endsWith('.jpeg') ||
-        n.endsWith('.png') ||
-        n.endsWith('.webp')
-      );
-    });
+    const valid: File[] = [];
+    for (const f of Array.from(files)) {
+      if (isImageLike(f.name, f.type) || (await isHeifLike(f))) {
+        valid.push(f);
+      }
+    }
 
-    const added: ScanQueueItem[] = valid.map((file) => {
-      const url = URL.createObjectURL(file);
-      urlsRef.current.add(url);
-      return {
-        id: `scan-${++nextScanSeq}`,
-        file,
-        rotation: 0,
-        previewUrl: url,
-      };
-    });
+    const added: ScanQueueItem[] = [];
+    for (const file of valid) {
+      try {
+        const norm = await normalizeImageInputFile(file);
+        const url = URL.createObjectURL(norm.file);
+        urlsRef.current.add(url);
+        added.push({
+          id: `scan-${++nextScanSeq}`,
+          file: norm.file,
+          rotation: 0,
+          previewUrl: url,
+        });
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : `Could not open "${file.name}". The photo may be corrupted.`
+        );
+      }
+    }
 
-    if (added.length > 0) setItems((prev) => [...prev, ...added]);
+    if (added.length > 0) {
+      setItems((prev) => {
+        const next = [...prev, ...added];
+        if (next.length > SOFT_WARN_IMAGE_BATCH) {
+          setError(`Heads up: ${next.length} pages added. Exporting in smaller batches stays fastest on mobile.`);
+        }
+        return next;
+      });
+    }
   };
 
   const rotateItem = (id: string) => {
@@ -196,7 +213,7 @@ export function ScanNotesClient() {
             ref={inputRef}
             type="file"
             multiple
-            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif"
             onChange={(e) => {
               if (e.target.files) addFiles(e.target.files);
               e.target.value = '';

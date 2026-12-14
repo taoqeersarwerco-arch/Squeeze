@@ -85,7 +85,9 @@ export function ConversionQueue({
                   <div className="flex items-center gap-2 text-[12px] text-ink-muted">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
                     <span>
-                      {item.status === 'pending'
+                      {item.scaledNotice
+                        ? item.scaledNotice
+                        : item.status === 'pending'
                         ? 'Waiting in line...'
                         : 'Shrinking and saving on your device...'}
                     </span>
@@ -115,6 +117,12 @@ export function ConversionQueue({
                     ) : (
                       <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface text-ink-muted">
                         Ready
+                      </span>
+                    )}
+
+                    {item.scaledNotice && (
+                      <span className="text-[11px] text-ink-subtle">
+                        · {item.scaledNotice}
                       </span>
                     )}
                   </div>

@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  DPI_LADDER,
+  boundedSizeTargetSearch,
+  type SizeTargetResult,
+} from '../size-target';
 import { imagesToPdf, structurallyOptimizePdf } from './pdf-core';
 import { renderPdfPagesToBlobs } from './pdf-render';
 
@@ -9,6 +14,7 @@ export interface PdfCompressOptions {
   mode: PdfCompressionMode;
   targetKb?: number; // used in 'portal' mode (e.g. 200, 500, 1024, 2048)
   stripMetadata?: boolean;
+  signal?: AbortSignal;
   onProgress?: (label: string) => void;
 }
 
@@ -18,17 +24,23 @@ export interface PdfCompressResult {
   compressedBytes: number;
   usedRasterCompression: boolean;
   hitTarget: boolean;
+  targetResult?: SizeTargetResult<Uint8Array>;
 }
 
 /**
  * Compresses a PDF in two clean tiers:
  * 1) Balanced (Text-Safe): rebuilds object streams & clears hidden tags with zero rasterization.
- * 2) Portal Squeeze: if structural cleanup is still above targetKb, re-encodes pages at calibrated DPI/quality.
+ * 2) Portal Squeeze: if structural cleanup exceeds targetKb, runs a bounded quality bisection
+ *    nested inside a finite DPI ladder with AbortSignal support and sequential canvas disposal.
  */
 export async function compressPdf(
   sourceBytes: Uint8Array,
   options: PdfCompressOptions
 ): Promise<PdfCompressResult> {
+  if (options.signal?.aborted) {
+    throw new DOMException('Cancelled', 'AbortError');
+  }
+
   const originalBytes = sourceBytes.byteLength;
   options.onProgress?.('Cleaning file structure...');
 
@@ -37,7 +49,6 @@ export async function compressPdf(
     options.stripMetadata ?? true
   );
 
-  // Use whichever is smaller between original & structural pass when staying text-safe
   const bestStructural =
     optimized.byteLength <= originalBytes ? optimized : sourceBytes;
 
@@ -51,7 +62,8 @@ export async function compressPdf(
     };
   }
 
-  const targetBytes = (options.targetKb ?? 1024) * 1024;
+  const targetKb = options.targetKb ?? 1024;
+  const targetBytes = Math.max(20 * 1024, targetKb * 1024);
   if (bestStructural.byteLength <= targetBytes) {
     return {
       bytes: bestStructural,
@@ -62,52 +74,51 @@ export async function compressPdf(
     };
   }
 
-  // Iterative DPI + JPEG quality pass to meet strict portal KB caps cleanly
-  const attempts: { scale: number; quality: number; label: string }[] = [
-    { scale: 1.5, quality: 0.78, label: 'Shrinking page images cleanly (pass 1)...' },
-    { scale: 1.2, quality: 0.65, label: 'Adjusting clarity to fit limit (pass 2)...' },
-    { scale: 0.95, quality: 0.52, label: 'Applying maximum portal squeeze (pass 3)...' },
-  ];
+  const searchRes = await boundedSizeTargetSearch<Uint8Array>({
+    targetBytes,
+    signal: options.signal,
+    dpiLadder: DPI_LADDER,
+    impossibleSuggestion: `${targetKb} KB can't be reached while keeping all pages readable. Use Split PDF to remove extra pages first, or choose a higher size limit.`,
+    onProgress: ({ dpi, iteration, maxIterations }) => {
+      options.onProgress?.(`Fitting under ${targetKb} KB (${dpi} DPI · step ${iteration}/${maxIterations})...`);
+    },
+    encode: async (dpi, quality) => {
+      // Standard PDF point density is 72 DPI
+      const scale = Math.max(0.75, Math.min(2.0, dpi / 96));
+      const rendered = await renderPdfPagesToBlobs(sourceBytes, 'jpg', {
+        scale,
+        quality,
+        signal: options.signal,
+      });
 
-  let smallestSoFar = bestStructural;
+      const imageEntries: { bytes: Uint8Array; isPng: boolean; width: number; height: number }[] = [];
+      for (const page of rendered) {
+        if (options.signal?.aborted) {
+          throw new DOMException('Cancelled', 'AbortError');
+        }
+        imageEntries.push({
+          bytes: new Uint8Array(await page.blob.arrayBuffer()),
+          isPng: false,
+          width: Math.max(72, Math.round(page.width / scale)),
+          height: Math.max(72, Math.round(page.height / scale)),
+        });
+      }
 
-  for (const pass of attempts) {
-    options.onProgress?.(pass.label);
-    const rendered = await renderPdfPagesToBlobs(sourceBytes, 'jpg', {
-      scale: pass.scale,
-      quality: pass.quality,
-    });
+      const rebuilt = await imagesToPdf(imageEntries, 'fit', 0);
+      return { payload: rebuilt, bytes: rebuilt.byteLength };
+    },
+  });
 
-    const imageEntries = await Promise.all(
-      rendered.map(async (page) => ({
-        bytes: new Uint8Array(await page.blob.arrayBuffer()),
-        isPng: false,
-        width: Math.round(page.width / pass.scale),
-        height: Math.round(page.height / pass.scale),
-      }))
-    );
-
-    const rebuilt = await imagesToPdf(imageEntries, 'fit', 0);
-    if (rebuilt.byteLength < smallestSoFar.byteLength) {
-      smallestSoFar = rebuilt;
-    }
-
-    if (smallestSoFar.byteLength <= targetBytes) {
-      return {
-        bytes: smallestSoFar,
-        originalBytes,
-        compressedBytes: smallestSoFar.byteLength,
-        usedRasterCompression: smallestSoFar !== bestStructural,
-        hitTarget: true,
-      };
-    }
-  }
+  const bestRaster = searchRes.payload;
+  const chosen =
+    bestRaster.byteLength < bestStructural.byteLength ? bestRaster : bestStructural;
 
   return {
-    bytes: smallestSoFar,
+    bytes: chosen,
     originalBytes,
-    compressedBytes: smallestSoFar.byteLength,
-    usedRasterCompression: smallestSoFar !== bestStructural,
-    hitTarget: smallestSoFar.byteLength <= targetBytes,
+    compressedBytes: chosen.byteLength,
+    usedRasterCompression: chosen === bestRaster,
+    hitTarget: chosen.byteLength <= targetBytes,
+    targetResult: searchRes,
   };
 }

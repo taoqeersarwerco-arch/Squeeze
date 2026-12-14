@@ -19,10 +19,12 @@
 
   /* ─── Primary (Signal Amber) & Secondary (Hardware Olive) ─── */
   --primary: #E89B3C;
+  --primary-text: #E89B3C;
   --primary-hover: #F3B463;
   --primary-foreground: #120F0A;
   --primary-soft: rgba(232, 155, 60, 0.14);
   --primary-border: rgba(232, 155, 60, 0.30);
+  --focus-ring: #E89B3C;
 
   --secondary: #97B86E;
   --secondary-hover: #A9CA82;
@@ -45,10 +47,10 @@
   --danger-soft: rgba(235, 111, 104, 0.14);
   --danger-border: rgba(235, 111, 104, 0.30);
 
-  /* ─── Typography Ink Hierarchy (Warm Bone Ivory — Zero Halation) ─── */
+  /* ─── Typography Ink Hierarchy (Warm Bone Ivory — Zero Halation, AA Compliant) ─── */
   --text-primary: #F7F4EC;
   --text-secondary: #A6ABB6;
-  --text-tertiary: #6E7482;
+  --text-tertiary: #8B919F;
 
   /* ─── Concentric Geometry & Feathered Studio Surfaces ─── */
   --radius-tray: 1.75rem;   /* 28px outer tray */
@@ -96,10 +98,12 @@
   --surface-code: #14171E;
 
   --primary: #C8791B;
+  --primary-text: #9A5A10;
   --primary-hover: #B06612;
   --primary-foreground: #FFFDF9;
   --primary-soft: rgba(200, 121, 27, 0.10);
   --primary-border: rgba(200, 121, 27, 0.28);
+  --focus-ring: #9A5A10;
 
   --secondary: #4E6B2E;
   --secondary-hover: #3F5824;
@@ -122,7 +126,7 @@
 
   --text-primary: #181A20;
   --text-secondary: #545966;
-  --text-tertiary: #737885;
+  --text-tertiary: #585D6B;
 
   --glass-surface: rgba(255, 253, 249, 0.84);
   --glass-surface-strong: rgba(255, 253, 249, 0.96);
@@ -223,6 +227,16 @@ body {
 
 h1, h2, h3, .font-display {
   font-family: var(--font-display);
+}
+
+/* Ensure light-theme amber text/links always clear WCAG AA 4.5:1 */
+[data-theme="light"] .text-primary {
+  color: var(--primary-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .tabular-nums {
@@ -496,7 +510,7 @@ input[type="range"]::-moz-range-thumb {
   color: var(--text-secondary);
 }
 .prose-squeeze a {
-  color: var(--primary);
+  color: var(--primary-text);
   text-decoration: underline;
   text-underline-offset: 3px;
   transition: color 150ms;

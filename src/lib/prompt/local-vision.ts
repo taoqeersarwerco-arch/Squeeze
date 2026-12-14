@@ -1,5 +1,7 @@
 'use client';
 
+import { normalizeImageInputFile } from '../image/heic-decode';
+
 type LoadedFlorenceBundle = {
   model: {
     generate: (args: Record<string, unknown>) => Promise<unknown>;
@@ -83,7 +85,12 @@ export async function describeImageLocally(
     const bundle = await cachedFlorence;
     onProgress?.('Creating your prompt...');
 
-    const image = await bundle.RawImage.fromBlob(file);
+    const asFile =
+      file instanceof File
+        ? file
+        : new File([file], 'image.png', { type: file.type || 'image/png' });
+    const norm = await normalizeImageInputFile(asFile);
+    const image = await bundle.RawImage.fromBlob(norm.file);
     const task = '<MORE_DETAILED_CAPTION>';
     const prompts = bundle.processor.construct_prompts(task);
     const inputs = await bundle.processor(image, prompts);

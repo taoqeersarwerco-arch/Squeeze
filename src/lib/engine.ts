@@ -1,10 +1,24 @@
-import { SupportedFormat, ConversionSettings, EngineJobResponse, EngineJobRequest } from './types';
+import {
+  SupportedFormat,
+  SupportedInputFormat,
+  ConversionSettings,
+  EngineJobResponse,
+  EngineJobRequest,
+} from './types';
 import { FORMATS } from './constants';
+import { detectImageMagicKind } from './image/detect-heic';
+import { normalizeImageInputFile } from './image/heic-decode';
+import {
+  computeMemoryAwarePoolSize,
+  getMaxCanvasArea,
+} from './image/canvas-limits';
 
-export function detectFormat(file: File): SupportedFormat | null {
+export function detectFormat(file: File): SupportedInputFormat | null {
   const mime = file.type.toLowerCase();
   const name = file.name.toLowerCase();
 
+  if (mime === 'image/heic' || mime === 'image/heif' || name.endsWith('.heic') || name.endsWith('.heif')) return 'heic';
+  if (mime === 'image/avif' || name.endsWith('.avif')) return 'avif';
   if (mime === 'image/jpeg' || name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'jpg';
   if (mime === 'image/png' || name.endsWith('.png')) return 'png';
   if (mime === 'image/webp' || name.endsWith('.webp')) return 'webp';
@@ -12,6 +26,13 @@ export function detectFormat(file: File): SupportedFormat | null {
   if (mime === 'image/svg+xml' || name.endsWith('.svg')) return 'svg';
 
   return null;
+}
+
+export async function detectFormatWithMagicBytes(file: File): Promise<SupportedInputFormat | null> {
+  const byMeta = detectFormat(file);
+  if (byMeta) return byMeta;
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  return detectImageMagicKind(head);
 }
 
 export function slugify(str: string): string {
@@ -169,9 +190,15 @@ class EngineManager {
           isIPadOS ||
           Boolean((navigator as unknown as { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile));
       const concurrency = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
-      // On mobile and tablet devices, cap to 2 workers to prevent memory pressure from heavy smartphone/tablet camera photos
-      const maxWorkers = isMobile ? 2 : 4;
-      this.poolSize = Math.max(1, Math.min(maxWorkers, concurrency - 1));
+      const deviceMemoryGb =
+        typeof navigator !== 'undefined'
+          ? (navigator as unknown as { deviceMemory?: number }).deviceMemory
+          : undefined;
+      this.poolSize = computeMemoryAwarePoolSize({
+        hardwareConcurrency: concurrency,
+        deviceMemoryGb,
+        isMobile,
+      });
       this.initWorkers();
     }
   }
@@ -235,20 +262,54 @@ class EngineManager {
 
   public async runJob(
     file: File,
-    sourceFormat: SupportedFormat,
+    sourceFormat: SupportedInputFormat,
     settings: ConversionSettings,
-    id: string
+    id: string,
+    onStatus?: (msg: string) => void
   ): Promise<EngineJobResponse> {
+    let workingFile = file;
+    let effectiveSource: SupportedInputFormat = sourceFormat;
+    let scaledNotice: string | undefined;
+
+    // P0-1: Decode HEIC/HEIF/AVIF safely when needed (Safari decodes natively with zero WASM)
+    try {
+      const normalized = await normalizeImageInputFile(file, { onStatus });
+      workingFile = normalized.file;
+      scaledNotice = normalized.scaledNotice;
+      if (normalized.wasHeifDecoded) {
+        effectiveSource = 'png';
+      }
+    } catch (err) {
+      return {
+        id,
+        success: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Could not unpack this photo. It may be damaged or unsupported.',
+      };
+    }
+
+    const maxCanvasArea = await getMaxCanvasArea();
+    const effectiveSettings: ConversionSettings = {
+      ...settings,
+      maxCanvasArea,
+    };
+
     let fileData: ArrayBuffer;
-    let fileType = file.type || 'application/octet-stream';
-    let fileSize = file.size;
+    let fileType = workingFile.type || 'application/octet-stream';
+    let fileSize = workingFile.size;
 
     // Handle SVG source format:
     // Web Workers cannot decode SVG via createImageBitmap(). If target is raster (ico, png, jpg, webp),
     // rasterize on the main thread first into high-resolution PNG bytes.
-    if (sourceFormat === 'svg' && settings.targetFormat !== 'svg') {
+    if (effectiveSource === 'svg' && effectiveSettings.targetFormat !== 'svg') {
       try {
-        const raster = await rasterizeSvgToPng(file, settings.targetFormat, settings.maxEdge);
+        const raster = await rasterizeSvgToPng(
+          workingFile,
+          effectiveSettings.targetFormat,
+          effectiveSettings.maxEdge
+        );
         fileData = raster.pngData;
         fileType = 'image/png';
         fileSize = fileData.byteLength;
@@ -260,23 +321,31 @@ class EngineManager {
         };
       }
     } else {
-      fileData = await file.arrayBuffer();
+      fileData = await workingFile.arrayBuffer();
     }
 
     const job: EngineJobRequest = {
       id,
       fileData,
-      fileName: file.name,
+      fileName: workingFile.name,
       fileType,
       fileSize,
-      sourceFormat: sourceFormat === 'svg' && settings.targetFormat !== 'svg' ? 'png' : sourceFormat,
-      settings,
+      sourceFormat:
+        effectiveSource === 'svg' && effectiveSettings.targetFormat !== 'svg'
+          ? 'png'
+          : effectiveSource,
+      settings: effectiveSettings,
     };
 
-    return new Promise((resolve, reject) => {
+    const res = await new Promise<EngineJobResponse>((resolve, reject) => {
       this.workerQueue.push({ job, resolve, reject });
       this.processNext();
     });
+
+    if (scaledNotice && !res.scaledNotice) {
+      return { ...res, scaledNotice };
+    }
+    return res;
   }
 }
 

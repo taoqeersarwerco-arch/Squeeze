@@ -1,3 +1,6 @@
+import { isHeifBytes } from '../image/detect-heic';
+import { hasPdfMagicHeader } from '../pdf/pdf-preflight';
+
 export type DroppedBatchRoute =
   | 'images'
   | 'single-pdf'
@@ -34,6 +37,9 @@ export function isImageLike(name: string, type: string): boolean {
     n.endsWith('.jpeg') ||
     n.endsWith('.png') ||
     n.endsWith('.webp') ||
+    n.endsWith('.heic') ||
+    n.endsWith('.heif') ||
+    n.endsWith('.avif') ||
     n.endsWith('.svg') ||
     n.endsWith('.ico')
   );
@@ -57,6 +63,15 @@ export function classifyDroppedBatch<T extends { name: string; type: string; siz
     else if (isImageLike(file.name, file.type)) images.push(file);
   }
 
+  return finalizeClassification(pdfs, images, zips);
+}
+
+function finalizeClassification<T>(pdfs: T[], images: T[], zips: T[]): {
+  route: DroppedBatchRoute;
+  pdfs: T[];
+  images: T[];
+  zips: T[];
+} {
   if (pdfs.length === 1 && images.length === 0 && zips.length === 0) {
     return { route: 'single-pdf', pdfs, images, zips };
   }
@@ -74,4 +89,47 @@ export function classifyDroppedBatch<T extends { name: string; type: string; siz
   }
 
   return { route: 'unsupported', pdfs, images, zips };
+}
+
+/**
+ * Magic-byte aware batch classifier (handles Windows/Android files sent as application/octet-stream or empty MIME).
+ */
+export async function classifyDroppedBatchWithMagic(files: File[]): Promise<{
+  route: DroppedBatchRoute;
+  pdfs: File[];
+  images: File[];
+  zips: File[];
+}> {
+  const pdfs: File[] = [];
+  const images: File[] = [];
+  const zips: File[] = [];
+
+  for (const file of files) {
+    if (isPdfLike(file.name, file.type)) {
+      pdfs.push(file);
+      continue;
+    }
+    if (isZipLike(file.name, file.type)) {
+      zips.push(file);
+      continue;
+    }
+    if (isImageLike(file.name, file.type)) {
+      images.push(file);
+      continue;
+    }
+
+    // Fall back to magic bytes when extension/MIME is missing or octet-stream
+    try {
+      const head = new Uint8Array(await file.slice(0, 32).arrayBuffer());
+      if (hasPdfMagicHeader(head)) {
+        pdfs.push(file);
+      } else if (await isHeifBytes(head)) {
+        images.push(file);
+      }
+    } catch {
+      // Ignore unreadable metadata
+    }
+  }
+
+  return finalizeClassification(pdfs, images, zips);
 }

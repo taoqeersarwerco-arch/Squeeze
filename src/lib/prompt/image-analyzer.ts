@@ -1,3 +1,5 @@
+import { decodeNormalizedBitmap } from '../image/heic-decode';
+
 export interface ColorSwatch {
   hex: string;
   name: string;
@@ -552,7 +554,12 @@ export function analyzePixelBuffer(
 }
 
 export async function analyzeImageFile(file: File | Blob): Promise<VisualDnaProfile> {
-  const bitmap = await createImageBitmap(file);
+  const normalizedFile =
+    file instanceof File
+      ? file
+      : new File([file], 'image.png', { type: file.type || 'image/png' });
+  const { bitmap } = await decodeNormalizedBitmap(normalizedFile);
+  const canvas = document.createElement('canvas');
   try {
     const origW = bitmap.width;
     const origH = bitmap.height;
@@ -562,7 +569,6 @@ export async function analyzeImageFile(file: File | Blob): Promise<VisualDnaProf
     const sw = Math.max(16, Math.round(origW * scale));
     const sh = Math.max(16, Math.round(origH * scale));
 
-    const canvas = document.createElement('canvas');
     canvas.width = sw;
     canvas.height = sh;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -577,5 +583,7 @@ export async function analyzeImageFile(file: File | Blob): Promise<VisualDnaProf
     return analyzePixelBuffer(data, sw, sh, origW, origH);
   } finally {
     bitmap.close();
+    canvas.width = 0;
+    canvas.height = 0;
   }
 }

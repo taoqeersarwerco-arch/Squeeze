@@ -2,10 +2,16 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { ImageItem, SupportedFormat, ConversionSettings } from '@/lib/types';
+import {
+  ImageItem,
+  SupportedFormat,
+  SupportedInputFormat,
+  ConversionSettings,
+} from '@/lib/types';
 import { DEFAULT_SETTINGS, FORMATS } from '@/lib/constants';
-import { detectFormat, formatBytes, getEngine } from '@/lib/engine';
-import { classifyDroppedBatch } from '@/lib/workspace/smart-router';
+import { detectFormatWithMagicBytes, formatBytes, getEngine } from '@/lib/engine';
+import { classifyDroppedBatchWithMagic } from '@/lib/workspace/smart-router';
+import { SOFT_WARN_IMAGE_BATCH } from '@/lib/image/canvas-limits';
 import { saveWorkspaceHandoff } from '@/lib/workspace/file-handoff';
 import { Navbar } from './Navbar';
 import { DropZone } from './DropZone';
@@ -17,6 +23,7 @@ import { FaqSection } from './FaqSection';
 import { Footer } from './Footer';
 import { ToolDirectory } from './ToolDirectory';
 import { WorkflowShowcase } from './WorkflowShowcase';
+import { ToolErrorBoundary } from './workspace/ToolErrorBoundary';
 import type { ToolCategoryId } from '@/lib/tools-registry';
 import Link from 'next/link';
 import { ArrowRight, ChevronRight, FileText, X } from 'lucide-react';
@@ -41,6 +48,7 @@ export function ImageConverterApp({
   const [items, setItems] = useState<ImageItem[]>([]);
   const [routedPdfFile, setRoutedPdfFile] = useState<File | null>(null);
   const [routingBusy, setRoutingBusy] = useState(false);
+  const [batchWarning, setBatchWarning] = useState('');
   const [directoryCategory, setDirectoryCategory] = useState<ToolCategoryId>('image');
   const [settings, setSettings] = useState<ConversionSettings>(() => ({
     ...DEFAULT_SETTINGS,
@@ -86,7 +94,12 @@ export function ImageConverterApp({
           item.file,
           item.sourceFormat,
           activeSettings,
-          item.id
+          item.id,
+          (statusMsg) => {
+            setItems((prev) =>
+              prev.map((i) => (i.id === item.id ? { ...i, scaledNotice: statusMsg } : i))
+            );
+          }
         );
 
         if (!res.success || !res.outBlobData) {
@@ -128,6 +141,7 @@ export function ImageConverterApp({
               origHeight: res.srcHeight || 0,
               ssim: res.ssim ?? null,
               qualityUsed: res.qualityUsed ?? null,
+              scaledNotice: res.scaledNotice,
             };
           })
         );
@@ -147,9 +161,9 @@ export function ImageConverterApp({
 
   const handleFilesSelected = useCallback(
     async (files: File[]) => {
-      // Smart file routing on `/` (auto-routes dropped PDFs, mixed batches, or ZIPs)
+      // Smart file routing on `/` (auto-routes dropped PDFs, mixed batches, or ZIPs using magic bytes too)
       if (!initialTargetFormat) {
-        const classified = classifyDroppedBatch(files);
+        const classified = await classifyDroppedBatchWithMagic(files);
         if (classified.route === 'single-pdf') {
           setRoutedPdfFile(classified.pdfs[0]);
           return;
@@ -176,11 +190,19 @@ export function ImageConverterApp({
         }
       }
 
+      if (files.length > SOFT_WARN_IMAGE_BATCH) {
+        setBatchWarning(
+          `Large batch (${files.length} photos) — processing in balanced waves so your browser stays responsive.`
+        );
+      } else {
+        setBatchWarning('');
+      }
+
       const newItems: ImageItem[] = [];
 
-      files.forEach((file) => {
-        const sourceFmt = detectFormat(file);
-        if (!sourceFmt) return;
+      for (const file of files) {
+        const sourceFmt: SupportedInputFormat | null = await detectFormatWithMagicBytes(file);
+        if (!sourceFmt) continue;
 
         const id = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
         const origUrl = URL.createObjectURL(file);
@@ -208,7 +230,7 @@ export function ImageConverterApp({
         };
 
         newItems.push(item);
-      });
+      }
 
       if (newItems.length > 0) {
         setItems((prev) => [...prev, ...newItems]);
@@ -403,8 +425,9 @@ export function ImageConverterApp({
             );
           })()}
 
-          {/* Cockpit Hero Stage: Asymmetric Split when empty, Focused Queue when active */}
-          {!hasItems ? (
+          {/* Cockpit Hero Stage wrapped in ErrorBoundary */}
+          <ToolErrorBoundary toolName={pageTitle || 'Image Converter'}>
+            {!hasItems ? (
             <section className="space-y-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 {/* Left 5 Cols: Plain Student Identity + Preset Tiles */}
@@ -700,6 +723,12 @@ export function ImageConverterApp({
                 presetTargetFormat={initialTargetFormat}
               />
 
+              {batchWarning && (
+                <div className="studio-card p-3.5 border-primary-border bg-primary-soft text-[12px] text-ink">
+                  {batchWarning}
+                </div>
+              )}
+
               <ConversionQueue
                 items={items}
                 onRemoveItem={handleRemoveItem}
@@ -708,6 +737,7 @@ export function ImageConverterApp({
               />
             </section>
           )}
+          </ToolErrorBoundary>
 
           {/* Below-fold Ad Slot */}
           <AdBanner slot="infeed" className="my-4" />

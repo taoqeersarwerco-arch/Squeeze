@@ -6,8 +6,13 @@ import { Archive, Download, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { PdfDropZone } from '@/components/pdf/PdfDropZone';
 import { PdfWorkspaceLayout } from '@/components/pdf/PdfWorkspaceLayout';
+import {
+  PdfPasswordPrompt,
+  PdfPreflightNotices,
+  type PdfPreflightNoticesState,
+} from '@/components/pdf/PdfUnlockCard';
 import { formatBytes } from '@/lib/engine';
-import { getPdfPageCount } from '@/lib/pdf/pdf-core';
+import { inspectAndPreparePdf } from '@/lib/pdf/load-checked-pdf';
 import { renderPdfPagesToBlobs } from '@/lib/pdf/pdf-render';
 import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
@@ -22,6 +27,12 @@ interface ExportedPageCard {
 export function PdfToImageClient() {
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState(0);
+  const [notices, setNotices] = useState<PdfPreflightNoticesState>({});
+  const [lockedPdf, setLockedPdf] = useState<{
+    fileName: string;
+    bytes: Uint8Array;
+    hasDigitalSignatures: boolean;
+  } | null>(null);
   const [format, setFormat] = useState<'jpg' | 'png' | 'webp'>('png');
   const [resolution, setResolution] = useState<number>(2.0);
   const [busy, setBusy] = useState(false);
@@ -30,10 +41,13 @@ export function PdfToImageClient() {
   const [pages, setPages] = useState<ExportedPageCard[]>([]);
 
   const urlsRef = useRef<string[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    const urls = urlsRef.current;
     return () => {
-      urlsRef.current.forEach((u) => URL.revokeObjectURL(u));
+      abortRef.current?.abort();
+      urls.forEach((u) => URL.revokeObjectURL(u));
     };
   }, []);
 
@@ -48,18 +62,40 @@ export function PdfToImageClient() {
     if (!picked) return;
     clearOutputs();
     setError('');
-    setFile(picked);
+    setLockedPdf(null);
+    setNotices({});
+
     try {
-      const count = await getPdfPageCount(await picked.arrayBuffer());
-      setPageCount(count);
+      const outcome = await inspectAndPreparePdf(picked);
+      if (outcome.status === 'corrupt') {
+        setError(outcome.reason);
+        setFile(null);
+        return;
+      }
+      if (outcome.status === 'needs-password') {
+        setFile(null);
+        setLockedPdf({
+          fileName: outcome.fileName,
+          bytes: outcome.encryptedBytes,
+          hasDigitalSignatures: outcome.hasDigitalSignatures,
+        });
+        return;
+      }
+      setFile(outcome.file);
+      setPageCount(outcome.pageCount);
+      setNotices(outcome.notices);
     } catch {
-      setError('Could not read that PDF. Make sure it is not password-locked.');
+      setError("Could not read that PDF — it may be damaged.");
       setFile(null);
     }
   };
 
   const handleConvert = async () => {
     if (!file || busy) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     clearOutputs();
     setError('');
     setBusy(true);
@@ -70,6 +106,7 @@ export function PdfToImageClient() {
       const rendered = await renderPdfPagesToBlobs(buf, format, {
         scale: resolution,
         quality: 0.9,
+        signal: controller.signal,
         onProgress: (done, total) => setProgress(`Rendering pages (${done}/${total})...`),
       });
 
@@ -86,10 +123,15 @@ export function PdfToImageClient() {
       });
       setPages(created);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Could not render pages from this PDF.'
-      );
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setError('Cancelled.');
+      } else {
+        setError(
+          err instanceof Error ? err.message : 'Could not render pages from this PDF.'
+        );
+      }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
       setProgress('');
     }
@@ -140,7 +182,24 @@ export function PdfToImageClient() {
       ]}
     >
       <div className="space-y-5">
-        {!file ? (
+        {lockedPdf ? (
+          <PdfPasswordPrompt
+            fileName={lockedPdf.fileName}
+            encryptedBytes={lockedPdf.bytes}
+            hasDigitalSignatures={lockedPdf.hasDigitalSignatures}
+            onUnlocked={async (unlockedFile, unlockNotices) => {
+              setLockedPdf(null);
+              setFile(unlockedFile);
+              setNotices(unlockNotices);
+              const prep = await inspectAndPreparePdf(unlockedFile);
+              if (prep.status === 'ready') setPageCount(prep.pageCount);
+            }}
+            onCancel={() => {
+              setLockedPdf(null);
+              setError('');
+            }}
+          />
+        ) : !file ? (
           <PdfDropZone
             onFilesSelected={handleSelectFile}
             title="Drop your PDF here to save pages as images"
@@ -149,6 +208,7 @@ export function PdfToImageClient() {
         ) : (
           <div className="studio-tray">
             <div className="studio-card p-6 space-y-5">
+              <PdfPreflightNotices notices={notices} />
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-edge">
                 <div>
                   <p className="text-[14px] font-bold text-ink truncate max-w-md">
@@ -213,6 +273,15 @@ export function PdfToImageClient() {
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-2">
+                {busy && (
+                  <button
+                    type="button"
+                    onClick={() => abortRef.current?.abort()}
+                    className="h-11 px-4 rounded-full bg-surface border border-edge text-[13px] font-semibold text-ink-muted hover:text-ink"
+                  >
+                    Cancel
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleConvert}

@@ -104,14 +104,14 @@ export function AnimatedTabs({
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(item.id)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full font-semibold whitespace-nowrap active:scale-[0.98] transition-colors duration-200 ${padClass} ${
+            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full whitespace-nowrap active:scale-[0.98] transition-colors duration-200 ${padClass} ${
               fullWidth ? 'flex-1' : ''
             } ${
               isActive
                 ? clipInset
-                  ? 'text-primary-foreground'
-                  : 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-ink-muted hover:text-ink'
+                  ? 'font-bold text-primary-foreground underline decoration-current/45 underline-offset-4'
+                  : 'font-bold bg-primary text-primary-foreground shadow-sm underline decoration-current/45 underline-offset-4'
+                : 'font-semibold text-ink-muted hover:text-ink'
             }`}
           >
             <span>{item.label}</span>

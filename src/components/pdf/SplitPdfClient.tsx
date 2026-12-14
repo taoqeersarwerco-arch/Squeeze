@@ -7,12 +7,17 @@ import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { PdfDropZone } from '@/components/pdf/PdfDropZone';
 import { PdfResultBanner } from '@/components/pdf/PdfResultBanner';
 import { PdfWorkspaceLayout } from '@/components/pdf/PdfWorkspaceLayout';
+import {
+  PdfPasswordPrompt,
+  PdfPreflightNotices,
+  type PdfPreflightNoticesState,
+} from '@/components/pdf/PdfUnlockCard';
 import { parsePageRanges, splitEveryN } from '@/lib/pdf/page-ranges';
 import {
   extractPdfPages,
-  getPdfPageCount,
   splitPdfIntoGroups,
 } from '@/lib/pdf/pdf-core';
+import { inspectAndPreparePdf } from '@/lib/pdf/load-checked-pdf';
 import {
   renderPdfThumbnails,
   type RenderedPageThumbnail,
@@ -24,6 +29,12 @@ type SplitMode = 'visual' | 'range' | 'chunks';
 export function SplitPdfClient() {
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState(0);
+  const [notices, setNotices] = useState<PdfPreflightNoticesState>({});
+  const [lockedPdf, setLockedPdf] = useState<{
+    fileName: string;
+    bytes: Uint8Array;
+    hasDigitalSignatures: boolean;
+  } | null>(null);
   const [thumbs, setThumbs] = useState<RenderedPageThumbnail[]>([]);
   const [thumbProgress, setThumbProgress] = useState('');
   const [mode, setMode] = useState<SplitMode>('visual');
@@ -61,30 +72,55 @@ export function SplitPdfClient() {
     setZipResult(null);
   };
 
+  const loadPreparedPdf = async (
+    targetFile: File,
+    count: number,
+    prepNotices: PdfPreflightNoticesState
+  ) => {
+    setFile(targetFile);
+    setPageCount(count);
+    setNotices(prepNotices);
+    setSelectedPages(new Set(count >= 1 ? [1] : []));
+    setRangeText(count >= 3 ? '1-3' : `1-${count}`);
+
+    const buf = new Uint8Array(await targetFile.arrayBuffer());
+    setThumbProgress(`Loading previews (0/${count})...`);
+    const previewPages = await renderPdfThumbnails(buf, {
+      scale: 0.32,
+      onProgress: (done, total) => setThumbProgress(`Loading previews (${done}/${total})...`),
+    });
+    setThumbs(previewPages);
+    setThumbProgress('');
+  };
+
   const handleFileSelect = async (files: File[]) => {
     const picked = files[0];
     if (!picked) return;
     clearOutputs();
     setError('');
     setThumbs([]);
-    setFile(picked);
+    setLockedPdf(null);
+    setNotices({});
 
     try {
-      const buf = new Uint8Array(await picked.arrayBuffer());
-      const count = await getPdfPageCount(buf);
-      setPageCount(count);
-      setSelectedPages(new Set(count >= 1 ? [1] : []));
-      setRangeText(count >= 3 ? '1-3' : `1-${count}`);
-
-      setThumbProgress(`Loading previews (0/${count})...`);
-      const previewPages = await renderPdfThumbnails(buf, {
-        scale: 0.32,
-        onProgress: (done, total) => setThumbProgress(`Loading previews (${done}/${total})...`),
-      });
-      setThumbs(previewPages);
-      setThumbProgress('');
+      const outcome = await inspectAndPreparePdf(picked);
+      if (outcome.status === 'corrupt') {
+        setError(outcome.reason);
+        setFile(null);
+        return;
+      }
+      if (outcome.status === 'needs-password') {
+        setFile(null);
+        setLockedPdf({
+          fileName: outcome.fileName,
+          bytes: outcome.encryptedBytes,
+          hasDigitalSignatures: outcome.hasDigitalSignatures,
+        });
+        return;
+      }
+      await loadPreparedPdf(outcome.file, outcome.pageCount, outcome.notices);
     } catch {
-      setError('Could not read that PDF. Make sure it is not password-locked.');
+      setError("Could not read that PDF — it may be damaged.");
       setFile(null);
       setThumbProgress('');
     }
@@ -191,7 +227,27 @@ export function SplitPdfClient() {
       ]}
     >
       <div className="space-y-5">
-        {!file ? (
+        {lockedPdf ? (
+          <PdfPasswordPrompt
+            fileName={lockedPdf.fileName}
+            encryptedBytes={lockedPdf.bytes}
+            hasDigitalSignatures={lockedPdf.hasDigitalSignatures}
+            onUnlocked={async (unlockedFile, unlockNotices) => {
+              setLockedPdf(null);
+              const prep = await inspectAndPreparePdf(unlockedFile);
+              if (prep.status === 'ready') {
+                await loadPreparedPdf(prep.file, prep.pageCount, {
+                  ...unlockNotices,
+                  largeBatchWarning: prep.notices.largeBatchWarning,
+                });
+              }
+            }}
+            onCancel={() => {
+              setLockedPdf(null);
+              setError('');
+            }}
+          />
+        ) : !file ? (
           <PdfDropZone
             onFilesSelected={handleFileSelect}
             title="Drop your PDF here to pick or split pages"
@@ -200,6 +256,7 @@ export function SplitPdfClient() {
         ) : (
           <div className="studio-tray">
             <div className="studio-card p-6 space-y-5">
+              <PdfPreflightNotices notices={notices} />
               {/* Top Controls */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-edge">
                 <div>

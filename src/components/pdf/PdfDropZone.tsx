@@ -24,7 +24,7 @@ export function PdfDropZone({
   const [isDragging, setIsDragging] = useState(false);
 
   const acceptAttr = acceptImages
-    ? '.pdf,application/pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'
+    ? '.pdf,application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif'
     : '.pdf,application/pdf';
 
   const filterAccepted = (list: FileList | File[]): File[] => {
@@ -36,13 +36,15 @@ export function PdfDropZone({
       if (isPdf) return true;
       if (!acceptImages) return false;
       return (
-        type === 'image/jpeg' ||
-        type === 'image/png' ||
-        type === 'image/webp' ||
+        type.startsWith('image/') ||
+        type === 'application/octet-stream' ||
         name.endsWith('.jpg') ||
         name.endsWith('.jpeg') ||
         name.endsWith('.png') ||
-        name.endsWith('.webp')
+        name.endsWith('.webp') ||
+        name.endsWith('.heic') ||
+        name.endsWith('.heif') ||
+        name.endsWith('.avif')
       );
     });
   };
@@ -118,7 +120,7 @@ export function PdfDropZone({
                 {title || 'Add more files'}
               </p>
               <p className="text-[11px] text-ink-muted truncate">
-                {subtitle || (acceptImages ? 'PDFs, JPG, PNG, or WebP' : 'Drop another PDF here')}
+                {subtitle || (acceptImages ? 'PDFs, JPG, PNG, WebP, or HEIC' : 'Drop another PDF here')}
               </p>
             </div>
           </div>
@@ -141,7 +143,7 @@ export function PdfDropZone({
             <p className="text-[13px] text-ink-muted">
               {subtitle ||
                 (acceptImages
-                  ? 'Supports PDF documents plus JPG, PNG, and WebP photos.'
+                  ? 'Supports PDF documents plus JPG, PNG, WebP, and HEIC/AVIF photos.'
                   : 'Pick any PDF from your computer or phone to get started.')}
             </p>
           </div>

@@ -9,6 +9,7 @@ import {
   STUDENT_KIT_TOOLS,
   type ToolCategoryId,
 } from '@/lib/tools-registry';
+import { ToolErrorBoundary } from './ToolErrorBoundary';
 
 export interface BreadcrumbSegment {
   label: string;
@@ -148,8 +149,10 @@ export function ToolPageShell({
         </div>
       )}
 
-      {/* Main Interactive Tool Area */}
-      {children}
+      {/* Main Interactive Tool Area wrapped in per-route ErrorBoundary */}
+      <ToolErrorBoundary toolName={currentPath || category || 'tool'}>
+        {children}
+      </ToolErrorBoundary>
 
       {/* Sibling Quick-Switch Pills + Plain-English Guide Details */}
       <div className="section-band-soft py-8 px-4">

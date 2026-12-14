@@ -1,5 +1,13 @@
 'use client';
 
+import { fitDimensionsToCanvasArea, getMaxCanvasArea } from '../image/canvas-limits';
+import { decodeNormalizedBitmap } from '../image/heic-decode';
+import {
+  DPI_LADDER,
+  boundedSizeTargetSearch,
+  type SizeTargetResult,
+} from '../size-target';
+
 export interface PortalImagePresetSpec {
   id: 'passport' | 'signature' | 'photo-100kb' | 'custom';
   label: string;
@@ -101,8 +109,8 @@ async function encodeJpeg(canvas: HTMLCanvasElement, quality: number): Promise<B
 }
 
 /**
- * Squeezes any uploaded photo cleanly under targetKb using binary quality search
- * and gentle scaling fallback if needed.
+ * Squeezes any uploaded photo cleanly under targetKb using formally bounded bisection over quality
+ * nested inside a bounded DPI/scale ladder, with AbortSignal support and discriminated output states.
  */
 export async function squeezeImageUnderKb(
   file: File,
@@ -112,72 +120,94 @@ export async function squeezeImageUnderKb(
     targetHeight?: number;
     cropMode?: 'cover' | 'contain';
     boostSignatureContrast?: boolean;
+    signal?: AbortSignal;
+    onStatus?: (msg: string) => void;
   }
-): Promise<{ blob: Blob; width: number; height: number; hitTarget: boolean }> {
-  const bitmap = await createImageBitmap(file);
+): Promise<{
+  result: SizeTargetResult<Blob>;
+  blob: Blob;
+  width: number;
+  height: number;
+  hitTarget: boolean;
+  scaledNotice?: string;
+}> {
+  const { bitmap, scaledNotice } = await decodeNormalizedBitmap(file, {
+    maxEdge: options.targetWidth ? undefined : 1600,
+    onStatus: options.onStatus,
+  });
+
   const targetBytes = Math.max(4 * 1024, options.targetKb * 1024);
+  const maxArea = await getMaxCanvasArea();
 
   try {
-    let w = options.targetWidth ?? bitmap.width;
-    let h = options.targetHeight ?? Math.round((bitmap.height / bitmap.width) * w);
+    let baseW = options.targetWidth ?? bitmap.width;
+    let baseH = options.targetHeight ?? Math.round((bitmap.height / bitmap.width) * baseW);
 
-    // Prevent huge raw camera resolutions from blowing past tiny limits initially
-    if (!options.targetWidth && Math.max(w, h) > 1600) {
-      const cap = 1600 / Math.max(w, h);
-      w = Math.round(w * cap);
-      h = Math.round(h * cap);
-    }
+    const fitted = fitDimensionsToCanvasArea(baseW, baseH, maxArea);
+    baseW = fitted.width;
+    baseH = fitted.height;
 
     const mode = options.cropMode ?? (options.targetHeight ? 'cover' : 'contain');
-    let bestBlob: Blob | null = null;
-    let finalW = w;
-    let finalH = h;
-
-    for (let scalePass = 0; scalePass < 4; scalePass++) {
-      const canvas = drawToSizedCanvas(
-        bitmap,
-        finalW,
-        finalH,
-        mode,
-        Boolean(options.boostSignatureContrast)
-      );
-
-      let lo = 0.25;
-      let hi = 0.94;
-      let passBest: Blob | null = null;
-
-      for (let iter = 0; iter < 6; iter++) {
-        const mid = (lo + hi) / 2;
-        const candidate = await encodeJpeg(canvas, mid);
-        if (candidate.size <= targetBytes) {
-          passBest = candidate;
-          lo = mid;
-        } else {
-          hi = mid;
-        }
-      }
-
-      if (passBest) {
-        return { blob: passBest, width: finalW, height: finalH, hitTarget: true };
-      }
-
-      bestBlob = await encodeJpeg(canvas, 0.28);
-      if (bestBlob.size <= targetBytes) {
-        return { blob: bestBlob, width: finalW, height: finalH, hitTarget: true };
-      }
-
-      // Shrink dimensions slightly on next pass if even low quality exceeded target
-      finalW = Math.max(80, Math.round(finalW * 0.78));
-      finalH = Math.max(60, Math.round(finalH * 0.78));
-    }
-
-    if (!bestBlob) throw new Error('Could not process image.');
-    return {
-      blob: bestBlob,
-      width: finalW,
-      height: finalH,
-      hitTarget: bestBlob.size <= targetBytes,
+    let lastWidth = baseW;
+    let lastHeight = baseH;
+    const canvasState: { dpi: number | null; el: HTMLCanvasElement | null } = {
+      dpi: null,
+      el: null,
     };
+
+    try {
+      const result = await boundedSizeTargetSearch<Blob>({
+        targetBytes,
+        signal: options.signal,
+        impossibleSuggestion: `${options.targetKb} KB can't be reached at this size. Crop tighter, or switch the signature to black-and-white — that usually gets there.`,
+        onProgress: ({ iteration, maxIterations }) => {
+          options.onStatus?.(`Fitting under ${options.targetKb} KB (${iteration}/${maxIterations})...`);
+        },
+        encode: async (dpi, quality) => {
+          if (canvasState.dpi !== dpi || !canvasState.el) {
+            if (canvasState.el) {
+              canvasState.el.width = 0;
+              canvasState.el.height = 0;
+            }
+            const scaleFactor = dpi / DPI_LADDER[0];
+            const nextW = Math.max(80, Math.round(baseW * scaleFactor));
+            const nextH = Math.max(60, Math.round(baseH * scaleFactor));
+            lastWidth = nextW;
+            lastHeight = nextH;
+            canvasState.dpi = dpi;
+            canvasState.el = drawToSizedCanvas(
+              bitmap,
+              nextW,
+              nextH,
+              mode,
+              Boolean(options.boostSignatureContrast)
+            );
+          }
+          const candidate = await encodeJpeg(canvasState.el, quality);
+          return { payload: candidate, bytes: candidate.size };
+        },
+      });
+
+      const blob = result.payload;
+      return {
+        result,
+        blob,
+        width: lastWidth,
+        height: lastHeight,
+        hitTarget: result.status === 'hit',
+        scaledNotice:
+          scaledNotice ??
+          (fitted.scaled
+            ? `Scaled to ${fitted.width} × ${fitted.height} — the largest this browser can handle.`
+            : undefined),
+      };
+    } finally {
+      if (canvasState.el) {
+        canvasState.el.width = 0;
+        canvasState.el.height = 0;
+        canvasState.el = null;
+      }
+    }
   } finally {
     bitmap.close();
   }

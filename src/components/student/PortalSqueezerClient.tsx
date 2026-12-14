@@ -6,9 +6,14 @@ import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { StudentToolLayout } from '@/components/student/StudentToolLayout';
 import { PdfDropZone } from '@/components/pdf/PdfDropZone';
 import { PdfResultBanner } from '@/components/pdf/PdfResultBanner';
+import {
+  PdfPasswordPrompt,
+  PdfPreflightNotices,
+  type PdfPreflightNoticesState,
+} from '@/components/pdf/PdfUnlockCard';
 import { formatBytes } from '@/lib/engine';
 import { compressPdf } from '@/lib/pdf/pdf-compress';
-import { getPdfPageCount } from '@/lib/pdf/pdf-core';
+import { inspectAndPreparePdf } from '@/lib/pdf/load-checked-pdf';
 import {
   PORTAL_IMAGE_PRESETS,
   squeezeImageUnderKb,
@@ -22,6 +27,8 @@ export function PortalSqueezerClient() {
   const [presetId, setPresetId] = useState<'passport' | 'signature' | 'photo-100kb' | 'custom'>('passport');
   const [customKb, setCustomKb] = useState(50);
   const [imgBusy, setImgBusy] = useState(false);
+  const [imgStatus, setImgStatus] = useState('');
+  const [imgGuidance, setImgGuidance] = useState('');
   const [imgOut, setImgOut] = useState<{
     url: string;
     name: string;
@@ -34,9 +41,16 @@ export function PortalSqueezerClient() {
   // PDF portal state
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pdfPages, setPdfPages] = useState(0);
+  const [pdfNotices, setPdfNotices] = useState<PdfPreflightNoticesState>({});
+  const [lockedPdf, setLockedPdf] = useState<{
+    fileName: string;
+    bytes: Uint8Array;
+    hasDigitalSignatures: boolean;
+  } | null>(null);
   const [pdfCapKb, setPdfCapKb] = useState(500);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfStatus, setPdfStatus] = useState('');
+  const [pdfNote, setPdfNote] = useState<string | undefined>(undefined);
   const [pdfOut, setPdfOut] = useState<{
     url: string;
     name: string;
@@ -47,10 +61,12 @@ export function PortalSqueezerClient() {
   const [error, setError] = useState('');
   const imgInputRef = useRef<HTMLInputElement>(null);
   const urlsRef = useRef<string[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const urls = urlsRef.current;
     return () => {
+      abortRef.current?.abort();
       urls.forEach((u) => URL.revokeObjectURL(u));
     };
   }, []);
@@ -65,9 +81,15 @@ export function PortalSqueezerClient() {
 
   const handleRunImageSqueeze = async () => {
     if (!imgFile || imgBusy) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setError('');
+    setImgGuidance('');
     setImgOut(null);
     setImgBusy(true);
+    setImgStatus('Preparing image...');
 
     try {
       const capKb = presetId === 'custom' ? Math.max(10, customKb) : activePreset.targetKb;
@@ -76,10 +98,23 @@ export function PortalSqueezerClient() {
         targetWidth: activePreset.targetWidth,
         targetHeight: activePreset.targetHeight,
         boostSignatureContrast: activePreset.boostSignatureContrast,
+        signal: controller.signal,
+        onStatus: setImgStatus,
       });
 
       const url = trackUrl(URL.createObjectURL(res.blob));
       const base = imgFile.name.replace(/\.[^.]+$/, '') || 'portal-file';
+
+      if (res.result.status === 'impossible') {
+        setImgGuidance(res.result.suggestion);
+      } else if (res.result.status === 'best-effort') {
+        setImgGuidance(
+          `Got as close as ${formatBytes(res.blob.size)} while keeping details readable.`
+        );
+      } else if (res.scaledNotice) {
+        setImgGuidance(res.scaledNotice);
+      }
+
       setImgOut({
         url,
         name: `${base}-${presetId}.jpg`,
@@ -89,9 +124,15 @@ export function PortalSqueezerClient() {
         hitTarget: res.hitTarget,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not prepare that photo.');
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setError('Cancelled.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Could not prepare that photo.');
+      }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setImgBusy(false);
+      setImgStatus('');
     }
   };
 
@@ -99,19 +140,44 @@ export function PortalSqueezerClient() {
     const picked = files[0];
     if (!picked) return;
     setError('');
+    setPdfNote(undefined);
     setPdfOut(null);
-    setPdfFile(picked);
+    setLockedPdf(null);
+    setPdfNotices({});
+
     try {
-      setPdfPages(await getPdfPageCount(await picked.arrayBuffer()));
+      const outcome = await inspectAndPreparePdf(picked);
+      if (outcome.status === 'corrupt') {
+        setError(outcome.reason);
+        setPdfFile(null);
+        return;
+      }
+      if (outcome.status === 'needs-password') {
+        setPdfFile(null);
+        setLockedPdf({
+          fileName: outcome.fileName,
+          bytes: outcome.encryptedBytes,
+          hasDigitalSignatures: outcome.hasDigitalSignatures,
+        });
+        return;
+      }
+      setPdfFile(outcome.file);
+      setPdfPages(outcome.pageCount);
+      setPdfNotices(outcome.notices);
     } catch {
-      setError('Could not read that PDF. Make sure it is not password-locked.');
+      setError("Could not read that PDF — it may be damaged.");
       setPdfFile(null);
     }
   };
 
   const handleRunPdfCap = async () => {
     if (!pdfFile || pdfBusy) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setError('');
+    setPdfNote(undefined);
     setPdfOut(null);
     setPdfBusy(true);
     try {
@@ -120,11 +186,21 @@ export function PortalSqueezerClient() {
         mode: 'portal',
         targetKb: pdfCapKb,
         stripMetadata: true,
+        signal: controller.signal,
         onProgress: setPdfStatus,
       });
       const blob = new Blob([new Uint8Array(out.bytes)], { type: 'application/pdf' });
       const url = trackUrl(URL.createObjectURL(blob));
       const base = pdfFile.name.replace(/\.pdf$/i, '') || 'document';
+
+      if (out.targetResult?.status === 'impossible') {
+        setPdfNote(out.targetResult.suggestion);
+      } else if (!out.hitTarget) {
+        setPdfNote(
+          `Smallest readable PDF was ${formatBytes(out.compressedBytes)}. Try Split PDF to trim extra pages.`
+        );
+      }
+
       setPdfOut({
         url,
         name: `${base}-under-${pdfCapKb}kb.pdf`,
@@ -132,8 +208,13 @@ export function PortalSqueezerClient() {
         originalBytes: out.originalBytes,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not shrink PDF cleanly.');
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setError('Cancelled.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Could not shrink PDF cleanly.');
+      }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setPdfBusy(false);
       setPdfStatus('');
     }
@@ -183,12 +264,13 @@ export function PortalSqueezerClient() {
               <input
                 ref={imgInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) {
                     setImgFile(f);
                     setImgOut(null);
+                    setImgGuidance('');
                     setError('');
                   }
                   e.target.value = '';
@@ -206,6 +288,7 @@ export function PortalSqueezerClient() {
                       onClick={() => {
                         setPresetId(p.id);
                         setImgOut(null);
+                        setImgGuidance('');
                       }}
                       className={`p-3.5 rounded-[var(--radius-inner)] text-left transition-colors active:scale-[0.98] ${
                         active
@@ -250,8 +333,10 @@ export function PortalSqueezerClient() {
                   </p>
                   <p className="text-[12px] text-ink-muted">
                     {imgFile
-                      ? `Original size: ${formatBytes(imgFile.size)}`
-                      : 'Supports JPG, PNG, and WebP photos.'}
+                      ? imgBusy && imgStatus
+                        ? imgStatus
+                        : `Original size: ${formatBytes(imgFile.size)}`
+                      : 'Supports JPG, PNG, WebP, and iPhone HEIC photos.'}
                   </p>
                 </div>
 
@@ -264,6 +349,16 @@ export function PortalSqueezerClient() {
                     <Upload className="w-3.5 h-3.5 text-primary" />
                     <span>{imgFile ? 'Change photo' : 'Choose photo'}</span>
                   </button>
+
+                  {imgBusy && (
+                    <button
+                      type="button"
+                      onClick={() => abortRef.current?.abort()}
+                      className="h-10 px-4 rounded-full bg-surface border border-edge text-[12px] font-semibold text-ink-muted hover:text-ink"
+                    >
+                      Cancel
+                    </button>
+                  )}
 
                   {imgFile && (
                     <button
@@ -278,6 +373,12 @@ export function PortalSqueezerClient() {
                   )}
                 </div>
               </div>
+
+              {imgGuidance && (
+                <div className="studio-tile p-3.5 border-[var(--warning-border)] bg-[var(--warning-soft)] text-[12px] text-ink">
+                  {imgGuidance}
+                </div>
+              )}
 
               {imgOut && (
                 <div className="studio-tile p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 tab-panel-enter">
@@ -315,7 +416,24 @@ export function PortalSqueezerClient() {
           </div>
         ) : (
           <div className="space-y-4 tab-panel-enter">
-            {!pdfFile ? (
+            {lockedPdf ? (
+              <PdfPasswordPrompt
+                fileName={lockedPdf.fileName}
+                encryptedBytes={lockedPdf.bytes}
+                hasDigitalSignatures={lockedPdf.hasDigitalSignatures}
+                onUnlocked={async (unlockedFile, unlockNotices) => {
+                  setLockedPdf(null);
+                  setPdfFile(unlockedFile);
+                  setPdfNotices(unlockNotices);
+                  const prep = await inspectAndPreparePdf(unlockedFile);
+                  if (prep.status === 'ready') setPdfPages(prep.pageCount);
+                }}
+                onCancel={() => {
+                  setLockedPdf(null);
+                  setError('');
+                }}
+              />
+            ) : !pdfFile ? (
               <PdfDropZone
                 onFilesSelected={handlePickPdf}
                 title="Drop your ID or form PDF here"
@@ -324,6 +442,8 @@ export function PortalSqueezerClient() {
             ) : (
               <div className="studio-tray">
                 <div className="studio-card p-6 space-y-5">
+                  <PdfPreflightNotices notices={pdfNotices} />
+
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-[14px] font-bold text-ink">{pdfFile.name}</p>
@@ -336,6 +456,7 @@ export function PortalSqueezerClient() {
                       onClick={() => {
                         setPdfFile(null);
                         setPdfOut(null);
+                        setPdfNote(undefined);
                       }}
                       className="text-[12px] font-semibold text-ink-muted hover:text-ink underline"
                     >
@@ -351,6 +472,7 @@ export function PortalSqueezerClient() {
                         onClick={() => {
                           setPdfCapKb(kb);
                           setPdfOut(null);
+                          setPdfNote(undefined);
                         }}
                         className={`p-3 rounded-[var(--radius-inner)] text-left transition-colors ${
                           pdfCapKb === kb
@@ -365,7 +487,16 @@ export function PortalSqueezerClient() {
                     ))}
                   </div>
 
-                  <div className="flex justify-end">
+                  <div className="flex justify-end gap-2">
+                    {pdfBusy && (
+                      <button
+                        type="button"
+                        onClick={() => abortRef.current?.abort()}
+                        className="h-10 px-4 rounded-full bg-surface border border-edge text-[12px] font-semibold text-ink-muted hover:text-ink"
+                      >
+                        Cancel
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={handleRunPdfCap}
@@ -387,6 +518,7 @@ export function PortalSqueezerClient() {
                 outputBytes={pdfOut.bytes}
                 originalBytes={pdfOut.originalBytes}
                 pageCount={pdfPages}
+                note={pdfNote}
               />
             )}
           </div>

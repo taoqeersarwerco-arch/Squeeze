@@ -28,6 +28,7 @@ import {
 import { consumePromptHandoff } from '@/lib/prompt/prompt-handoff';
 import { describeImageLocally } from '@/lib/prompt/local-vision';
 import { formatBytes } from '@/lib/engine';
+import { normalizeImageInputFile } from '@/lib/image/heic-decode';
 
 const SCENE_CHIPS: { id: SceneTypeHint; label: string }[] = [
   { id: 'auto', label: 'Auto' },
@@ -52,6 +53,7 @@ export function ImageToPromptClient() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [dna, setDna] = useState<VisualDnaProfile | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [statusNotice, setStatusNotice] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState('');
 
@@ -83,24 +85,36 @@ export function ImageToPromptClient() {
   const processLoadedFile = useCallback(async (picked: File) => {
     const runId = ++runIdRef.current;
     setError('');
+    setStatusNotice('');
     setIsCreating(true);
     setSubject('');
     setExtractedText('');
     setIncludeVisibleText(false);
     setManualPromptEdit(null);
-    setFile(picked);
-
-    if (activeUrlRef.current) {
-      URL.revokeObjectURL(activeUrlRef.current);
-    }
-    const url = URL.createObjectURL(picked);
-    activeUrlRef.current = url;
-    setPreviewUrl(url);
 
     try {
+      const normalized = await normalizeImageInputFile(picked, {
+        onStatus: (msg) => {
+          if (runId === runIdRef.current) setStatusNotice(msg);
+        },
+      });
+      if (runId !== runIdRef.current) return;
+
+      const workingFile = normalized.file;
+      setFile(workingFile);
+      if (normalized.scaledNotice) setStatusNotice(normalized.scaledNotice);
+      else setStatusNotice('');
+
+      if (activeUrlRef.current) {
+        URL.revokeObjectURL(activeUrlRef.current);
+      }
+      const url = URL.createObjectURL(workingFile);
+      activeUrlRef.current = url;
+      setPreviewUrl(url);
+
       const [profile, captionResult] = await Promise.allSettled([
-        analyzeImageFile(picked),
-        describeImageLocally(picked),
+        analyzeImageFile(workingFile),
+        describeImageLocally(workingFile),
       ]);
 
       if (runId !== runIdRef.current) return;
@@ -109,15 +123,25 @@ export function ImageToPromptClient() {
         setDna(profile.value);
       } else {
         setDna(null);
-        setError('Could not read that image file. Try a JPG, PNG, or WebP.');
+        setError('Could not read that image file. Try a JPG, PNG, WebP, or HEIC photo.');
       }
 
       if (captionResult.status === 'fulfilled' && captionResult.value) {
         setSubject(captionResult.value);
       }
+    } catch (err) {
+      if (runId === runIdRef.current) {
+        setDna(null);
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Could not read that image file. Try a JPG, PNG, WebP, or HEIC photo.'
+        );
+      }
     } finally {
       if (runId === runIdRef.current) {
         setIsCreating(false);
+        setStatusNotice('');
       }
     }
   }, []);
@@ -282,7 +306,7 @@ export function ImageToPromptClient() {
             <input
               ref={inputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/svg+xml,.jpg,.jpeg,.png,.webp"
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,image/svg+xml,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif"
               onChange={(e) => {
                 const picked = e.target.files?.[0];
                 if (picked) processLoadedFile(picked);
@@ -308,7 +332,7 @@ export function ImageToPromptClient() {
                   e.stopPropagation();
                   setIsDragging(false);
                   const picked = e.dataTransfer.files?.[0];
-                  if (picked && picked.type.startsWith('image/')) {
+                  if (picked) {
                     processLoadedFile(picked);
                   }
                 }}
@@ -326,7 +350,7 @@ export function ImageToPromptClient() {
                       Drop an image to get its prompt
                     </h2>
                     <p className="text-[13px] text-ink-muted">
-                      JPG, PNG, or WebP · Paste any screenshot with{' '}
+                      JPG, PNG, WebP, or iPhone HEIC · Paste any screenshot with{' '}
                       <kbd className="px-1.5 py-0.5 rounded bg-surface border border-edge font-mono text-[11px] text-ink">
                         Ctrl+V
                       </kbd>
@@ -518,7 +542,7 @@ export function ImageToPromptClient() {
                         <div className="rounded-[var(--radius-inner)] bg-surface border border-edge p-6 sm:p-8 space-y-4">
                           <div className="flex items-center gap-2.5 text-[14px] font-semibold text-ink">
                             <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" />
-                            <span>Creating your prompt...</span>
+                            <span>{statusNotice || 'Creating your prompt...'}</span>
                           </div>
                           <div className="space-y-2.5 pt-1">
                             <div className="h-3.5 w-11/12 rounded-full bg-surface-strong animate-pulse" />

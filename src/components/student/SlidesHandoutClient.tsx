@@ -6,7 +6,12 @@ import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { PdfDropZone } from '@/components/pdf/PdfDropZone';
 import { PdfResultBanner } from '@/components/pdf/PdfResultBanner';
 import { StudentToolLayout } from '@/components/student/StudentToolLayout';
-import { getPdfPageCount } from '@/lib/pdf/pdf-core';
+import {
+  PdfPasswordPrompt,
+  PdfPreflightNotices,
+  type PdfPreflightNoticesState,
+} from '@/components/pdf/PdfUnlockCard';
+import { inspectAndPreparePdf } from '@/lib/pdf/load-checked-pdf';
 import {
   createSlideHandoutPdf,
   type SlideLayoutPreset,
@@ -16,6 +21,12 @@ import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 export function SlidesHandoutClient() {
   const [file, setFile] = useState<File | null>(null);
   const [slideCount, setSlideCount] = useState(0);
+  const [notices, setNotices] = useState<PdfPreflightNoticesState>({});
+  const [lockedPdf, setLockedPdf] = useState<{
+    fileName: string;
+    bytes: Uint8Array;
+    hasDigitalSignatures: boolean;
+  } | null>(null);
   const [preset, setPreset] = useState<SlideLayoutPreset>('4-up');
   const [includeBorders, setIncludeBorders] = useState(true);
   const [includeNoteLines, setIncludeNoteLines] = useState(true);
@@ -49,11 +60,30 @@ export function SlidesHandoutClient() {
     if (!picked) return;
     clearResult();
     setError('');
-    setFile(picked);
+    setLockedPdf(null);
+    setNotices({});
+
     try {
-      setSlideCount(await getPdfPageCount(await picked.arrayBuffer()));
+      const outcome = await inspectAndPreparePdf(picked);
+      if (outcome.status === 'corrupt') {
+        setError(outcome.reason);
+        setFile(null);
+        return;
+      }
+      if (outcome.status === 'needs-password') {
+        setFile(null);
+        setLockedPdf({
+          fileName: outcome.fileName,
+          bytes: outcome.encryptedBytes,
+          hasDigitalSignatures: outcome.hasDigitalSignatures,
+        });
+        return;
+      }
+      setFile(outcome.file);
+      setSlideCount(outcome.pageCount);
+      setNotices(outcome.notices);
     } catch {
-      setError('Could not read those slides. Make sure the PDF is not password-locked.');
+      setError("Could not read those slides — the PDF may be damaged.");
       setFile(null);
     }
   };
@@ -120,7 +150,24 @@ export function SlidesHandoutClient() {
       ]}
     >
       <div className="space-y-5">
-        {!file ? (
+        {lockedPdf ? (
+          <PdfPasswordPrompt
+            fileName={lockedPdf.fileName}
+            encryptedBytes={lockedPdf.bytes}
+            hasDigitalSignatures={lockedPdf.hasDigitalSignatures}
+            onUnlocked={async (unlockedFile, unlockNotices) => {
+              setLockedPdf(null);
+              setFile(unlockedFile);
+              setNotices(unlockNotices);
+              const prep = await inspectAndPreparePdf(unlockedFile);
+              if (prep.status === 'ready') setSlideCount(prep.pageCount);
+            }}
+            onCancel={() => {
+              setLockedPdf(null);
+              setError('');
+            }}
+          />
+        ) : !file ? (
           <PdfDropZone
             onFilesSelected={handleSelectFile}
             title="Drop your lecture slide PDF here"
@@ -129,6 +176,7 @@ export function SlidesHandoutClient() {
         ) : (
           <div className="studio-tray">
             <div className="studio-card p-6 space-y-5">
+              <PdfPreflightNotices notices={notices} />
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-edge">
                 <div>
                   <p className="text-[14px] font-bold text-ink truncate max-w-md">{file.name}</p>

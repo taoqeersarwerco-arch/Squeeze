@@ -1,4 +1,5 @@
 export type SupportedFormat = 'jpg' | 'png' | 'webp' | 'ico' | 'svg';
+export type SupportedInputFormat = SupportedFormat | 'heic' | 'avif';
 
 export interface FormatMeta {
   id: SupportedFormat;
@@ -24,12 +25,13 @@ export interface ConversionSettings {
   icoSizes: number[]; // e.g. [16, 32, 48, 64, 128, 256]
   svgTraceDetail: 'low' | 'medium' | 'high'; // for raster -> svg tracing
   slugifyNames: boolean;
+  maxCanvasArea?: number;
 }
 
 export interface ImageItem {
   id: string;
   file: File;
-  sourceFormat: SupportedFormat;
+  sourceFormat: SupportedInputFormat;
   targetFormat: SupportedFormat;
   status: 'pending' | 'processing' | 'done' | 'error';
   progress: number;
@@ -44,6 +46,7 @@ export interface ImageItem {
   ssim: number | null;
   qualityUsed: number | null;
   error?: string;
+  scaledNotice?: string;
   customSettings?: Partial<ConversionSettings>;
 }
 
@@ -53,7 +56,7 @@ export interface EngineJobRequest {
   fileName: string;
   fileType: string;
   fileSize: number;
-  sourceFormat: SupportedFormat;
+  sourceFormat: SupportedInputFormat;
   settings: ConversionSettings;
 }
 
@@ -69,5 +72,6 @@ export interface EngineJobResponse {
   srcHeight?: number;
   ssim?: number | null;
   qualityUsed?: number | null;
+  scaledNotice?: string;
   error?: string;
 }

@@ -17,6 +17,12 @@ import {
 import { PdfDropZone } from '@/components/pdf/PdfDropZone';
 import { PdfResultBanner } from '@/components/pdf/PdfResultBanner';
 import { PdfWorkspaceLayout } from '@/components/pdf/PdfWorkspaceLayout';
+import {
+  PdfPasswordPrompt,
+  PdfPreflightNotices,
+  type PdfPreflightNoticesState,
+} from '@/components/pdf/PdfUnlockCard';
+import { inspectAndPreparePdf } from '@/lib/pdf/load-checked-pdf';
 import { renderPdfPagesToBlobs } from '@/lib/pdf/pdf-render';
 import { commitPdfAnnotations, type PdfAnnotation } from '@/lib/pdf/pdf-edit';
 import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
@@ -35,6 +41,12 @@ let nextAnnSeq = 0;
 export function EditPdfClient() {
   const [file, setFile] = useState<File | null>(null);
   const [pages, setPages] = useState<RenderedEditorPage[]>([]);
+  const [notices, setNotices] = useState<PdfPreflightNoticesState>({});
+  const [lockedPdf, setLockedPdf] = useState<{
+    fileName: string;
+    bytes: Uint8Array;
+    hasDigitalSignatures: boolean;
+  } | null>(null);
   const [pageIdx, setPageIdx] = useState(0);
   const [loadingPages, setLoadingPages] = useState(false);
   const [tool, setTool] = useState<EditTool>('text');
@@ -91,20 +103,15 @@ export function EditPdfClient() {
     setResult(null);
   };
 
-  const handleSelectFile = async (files: File[]) => {
-    const picked = files[0];
-    if (!picked) return;
-    clearResult();
-    clearRenderedPages();
-    setAnnotations([]);
-    setPendingTextPt(null);
-    setError('');
-    setPageIdx(0);
-    setFile(picked);
+  const loadEditorPdf = async (
+    targetFile: File,
+    prepNotices: PdfPreflightNoticesState
+  ) => {
+    setFile(targetFile);
+    setNotices(prepNotices);
     setLoadingPages(true);
-
     try {
-      const bytes = new Uint8Array(await picked.arrayBuffer());
+      const bytes = new Uint8Array(await targetFile.arrayBuffer());
       const rendered = await renderPdfPagesToBlobs(bytes, 'png', {
         scale: 1.5,
       });
@@ -119,10 +126,43 @@ export function EditPdfClient() {
         };
       });
       setPages(list);
-    } catch {
-      setError('Could not open that PDF for editing. Make sure it is not password-locked.');
-      setFile(null);
     } finally {
+      setLoadingPages(false);
+    }
+  };
+
+  const handleSelectFile = async (files: File[]) => {
+    const picked = files[0];
+    if (!picked) return;
+    clearResult();
+    clearRenderedPages();
+    setAnnotations([]);
+    setPendingTextPt(null);
+    setError('');
+    setPageIdx(0);
+    setLockedPdf(null);
+    setNotices({});
+
+    try {
+      const outcome = await inspectAndPreparePdf(picked);
+      if (outcome.status === 'corrupt') {
+        setError(outcome.reason);
+        setFile(null);
+        return;
+      }
+      if (outcome.status === 'needs-password') {
+        setFile(null);
+        setLockedPdf({
+          fileName: outcome.fileName,
+          bytes: outcome.encryptedBytes,
+          hasDigitalSignatures: outcome.hasDigitalSignatures,
+        });
+        return;
+      }
+      await loadEditorPdf(outcome.file, outcome.notices);
+    } catch {
+      setError("Could not open that PDF for editing — it may be damaged.");
+      setFile(null);
       setLoadingPages(false);
     }
   };
@@ -367,7 +407,21 @@ export function EditPdfClient() {
       ]}
     >
       <div className="space-y-5">
-        {!file ? (
+        {lockedPdf ? (
+          <PdfPasswordPrompt
+            fileName={lockedPdf.fileName}
+            encryptedBytes={lockedPdf.bytes}
+            hasDigitalSignatures={lockedPdf.hasDigitalSignatures}
+            onUnlocked={async (unlockedFile, unlockNotices) => {
+              setLockedPdf(null);
+              await loadEditorPdf(unlockedFile, unlockNotices);
+            }}
+            onCancel={() => {
+              setLockedPdf(null);
+              setError('');
+            }}
+          />
+        ) : !file ? (
           <PdfDropZone
             onFilesSelected={handleSelectFile}
             title="Drop your PDF here to type, highlight, or sign"
@@ -376,6 +430,7 @@ export function EditPdfClient() {
         ) : (
           <div className="studio-tray">
             <div className="studio-card p-4 sm:p-6 space-y-5">
+              <PdfPreflightNotices notices={notices} />
               {/* Top Editor Toolbar */}
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-edge">
                 <div className="flex flex-wrap items-center gap-1.5">

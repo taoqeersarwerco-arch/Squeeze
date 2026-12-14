@@ -16,10 +16,15 @@ import { PdfDropZone } from '@/components/pdf/PdfDropZone';
 import { PdfResultBanner } from '@/components/pdf/PdfResultBanner';
 import { PdfWorkspaceLayout } from '@/components/pdf/PdfWorkspaceLayout';
 import {
-  getPdfPageCount,
+  PdfPasswordPrompt,
+  PdfPreflightNotices,
+  type PdfPreflightNoticesState,
+} from '@/components/pdf/PdfUnlockCard';
+import {
   rebuildPdfWithPageOps,
   type OrganizedPageOp,
 } from '@/lib/pdf/pdf-core';
+import { inspectAndPreparePdf } from '@/lib/pdf/load-checked-pdf';
 import { renderPdfThumbnails } from '@/lib/pdf/pdf-render';
 import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
@@ -39,6 +44,12 @@ let nextOrgSeq = 0;
 export function OrganizePdfClient() {
   const [file, setFile] = useState<File | null>(null);
   const [cards, setCards] = useState<EditablePageCard[]>([]);
+  const [notices, setNotices] = useState<PdfPreflightNoticesState>({});
+  const [lockedPdf, setLockedPdf] = useState<{
+    fileName: string;
+    bytes: Uint8Array;
+    hasDigitalSignatures: boolean;
+  } | null>(null);
   const [loadingThumbs, setLoadingThumbs] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -65,18 +76,15 @@ export function OrganizePdfClient() {
     setResult(null);
   };
 
-  const handleSelectFile = async (files: File[]) => {
-    const picked = files[0];
-    if (!picked) return;
-    clearResult();
-    setError('');
-    setCards([]);
-    setFile(picked);
+  const loadOrganizePdf = async (
+    targetFile: File,
+    prepNotices: PdfPreflightNoticesState
+  ) => {
+    setFile(targetFile);
+    setNotices(prepNotices);
     setLoadingThumbs(true);
-
     try {
-      const bytes = new Uint8Array(await picked.arrayBuffer());
-      await getPdfPageCount(bytes);
+      const bytes = new Uint8Array(await targetFile.arrayBuffer());
       const thumbs = await renderPdfThumbnails(bytes, { scale: 0.34 });
       setCards(
         thumbs.map((t) => ({
@@ -90,10 +98,40 @@ export function OrganizePdfClient() {
           dataUrl: t.dataUrl,
         }))
       );
-    } catch {
-      setError('Could not open that PDF. Make sure it is not password-locked.');
-      setFile(null);
     } finally {
+      setLoadingThumbs(false);
+    }
+  };
+
+  const handleSelectFile = async (files: File[]) => {
+    const picked = files[0];
+    if (!picked) return;
+    clearResult();
+    setError('');
+    setCards([]);
+    setLockedPdf(null);
+    setNotices({});
+
+    try {
+      const outcome = await inspectAndPreparePdf(picked);
+      if (outcome.status === 'corrupt') {
+        setError(outcome.reason);
+        setFile(null);
+        return;
+      }
+      if (outcome.status === 'needs-password') {
+        setFile(null);
+        setLockedPdf({
+          fileName: outcome.fileName,
+          bytes: outcome.encryptedBytes,
+          hasDigitalSignatures: outcome.hasDigitalSignatures,
+        });
+        return;
+      }
+      await loadOrganizePdf(outcome.file, outcome.notices);
+    } catch {
+      setError("Could not open that PDF — it may be damaged.");
+      setFile(null);
       setLoadingThumbs(false);
     }
   };
@@ -221,7 +259,27 @@ export function OrganizePdfClient() {
       ]}
     >
       <div className="space-y-5">
-        {!file ? (
+        {lockedPdf ? (
+          <PdfPasswordPrompt
+            fileName={lockedPdf.fileName}
+            encryptedBytes={lockedPdf.bytes}
+            hasDigitalSignatures={lockedPdf.hasDigitalSignatures}
+            onUnlocked={async (unlockedFile, unlockNotices) => {
+              setLockedPdf(null);
+              const prep = await inspectAndPreparePdf(unlockedFile);
+              if (prep.status === 'ready') {
+                await loadOrganizePdf(prep.file, {
+                  ...unlockNotices,
+                  largeBatchWarning: prep.notices.largeBatchWarning,
+                });
+              }
+            }}
+            onCancel={() => {
+              setLockedPdf(null);
+              setError('');
+            }}
+          />
+        ) : !file ? (
           <PdfDropZone
             onFilesSelected={handleSelectFile}
             title="Drop your PDF here to rotate or reorder pages"
@@ -230,6 +288,7 @@ export function OrganizePdfClient() {
         ) : (
           <div className="studio-tray">
             <div className="studio-card p-6 space-y-5">
+              <PdfPreflightNotices notices={notices} />
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-edge">
                 <div>
                   <p className="text-[14px] font-bold text-ink truncate max-w-md">

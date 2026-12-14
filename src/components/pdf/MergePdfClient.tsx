@@ -14,6 +14,11 @@ import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { PdfDropZone } from '@/components/pdf/PdfDropZone';
 import { PdfResultBanner } from '@/components/pdf/PdfResultBanner';
 import { PdfWorkspaceLayout } from '@/components/pdf/PdfWorkspaceLayout';
+import {
+  PdfPasswordPrompt,
+  PdfPreflightNotices,
+  type PdfPreflightNoticesState,
+} from '@/components/pdf/PdfUnlockCard';
 import { formatBytes } from '@/lib/engine';
 import type { PagePaperPreset } from '@/lib/pdf/page-ranges';
 import {
@@ -22,6 +27,9 @@ import {
   normalizeImageFileForPdf,
   type MergeSourceItem,
 } from '@/lib/pdf/pdf-core';
+import { inspectAndPreparePdf } from '@/lib/pdf/load-checked-pdf';
+import { isPdfLike } from '@/lib/workspace/smart-router';
+import { normalizeImageInputFile } from '@/lib/image/heic-decode';
 import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
 interface QueuedMergeItem {
@@ -35,6 +43,12 @@ let nextMergeSeq = 0;
 
 export function MergePdfClient() {
   const [queue, setQueue] = useState<QueuedMergeItem[]>([]);
+  const [notices, setNotices] = useState<PdfPreflightNoticesState>({});
+  const [lockedPdfQueue, setLockedPdfQueue] = useState<{
+    fileName: string;
+    bytes: Uint8Array;
+    hasDigitalSignatures: boolean;
+  } | null>(null);
   const [paperPreset, setPaperPreset] = useState<PagePaperPreset>('a4');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -67,27 +81,48 @@ export function MergePdfClient() {
     const added: QueuedMergeItem[] = [];
 
     for (const file of files) {
-      const isPdf =
-        file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      const isPdf = isPdfLike(file.name, file.type);
       try {
         if (isPdf) {
-          const count = await getPdfPageCount(await file.arrayBuffer());
+          const outcome = await inspectAndPreparePdf(file);
+          if (outcome.status === 'corrupt') {
+            setError(`"${file.name}": ${outcome.reason}`);
+            continue;
+          }
+          if (outcome.status === 'needs-password') {
+            setLockedPdfQueue({
+              fileName: outcome.fileName,
+              bytes: outcome.encryptedBytes,
+              hasDigitalSignatures: outcome.hasDigitalSignatures,
+            });
+            continue;
+          }
+          setNotices((prev) => ({
+            ownerRestrictionNote: prev.ownerRestrictionNote ?? outcome.notices.ownerRestrictionNote,
+            signedWarning: prev.signedWarning ?? outcome.notices.signedWarning,
+            largeBatchWarning: prev.largeBatchWarning ?? outcome.notices.largeBatchWarning,
+          }));
           added.push({
             id: `merge-${++nextMergeSeq}`,
-            file,
+            file: outcome.file,
             kind: 'pdf',
-            pages: count,
+            pages: outcome.pageCount,
           });
         } else {
+          const norm = await normalizeImageInputFile(file);
           added.push({
             id: `merge-${++nextMergeSeq}`,
-            file,
+            file: norm.file,
             kind: 'image',
             pages: 1,
           });
         }
-      } catch {
-        setError(`Could not read "${file.name}". Make sure it is not password-locked.`);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : `Could not read "${file.name}". It may be damaged.`
+        );
       }
     }
 
@@ -190,18 +225,48 @@ export function MergePdfClient() {
       ]}
     >
       <div className="space-y-5">
+        {lockedPdfQueue && (
+          <PdfPasswordPrompt
+            fileName={lockedPdfQueue.fileName}
+            encryptedBytes={lockedPdfQueue.bytes}
+            hasDigitalSignatures={lockedPdfQueue.hasDigitalSignatures}
+            onUnlocked={async (unlockedFile, unlockNotices) => {
+              setLockedPdfQueue(null);
+              const prep = await inspectAndPreparePdf(unlockedFile);
+              if (prep.status === 'ready') {
+                setNotices((prev) => ({
+                  ownerRestrictionNote: prev.ownerRestrictionNote ?? unlockNotices.ownerRestrictionNote,
+                  signedWarning: prev.signedWarning ?? unlockNotices.signedWarning,
+                  largeBatchWarning: prev.largeBatchWarning ?? prep.notices.largeBatchWarning,
+                }));
+                setQueue((prev) => [
+                  ...prev,
+                  {
+                    id: `merge-${++nextMergeSeq}`,
+                    file: prep.file,
+                    kind: 'pdf',
+                    pages: prep.pageCount,
+                  },
+                ]);
+              }
+            }}
+            onCancel={() => setLockedPdfQueue(null)}
+          />
+        )}
+
         <PdfDropZone
           onFilesSelected={handleAddFiles}
           multiple={true}
           acceptImages={true}
           compact={queue.length > 0}
           title={queue.length > 0 ? 'Add more PDFs or photos' : 'Drop PDFs or photos here to combine'}
-          subtitle="Mix PDFs with JPG, PNG, or WebP pictures in one queue."
+          subtitle="Mix PDFs with JPG, PNG, WebP, or iPhone HEIC photos in one queue."
         />
 
         {queue.length > 0 && (
           <div className="studio-tray">
             <div className="studio-card p-5 sm:p-6 space-y-5">
+              <PdfPreflightNotices notices={notices} />
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-edge">
                 <div>
                   <h2 className="text-[15px] font-bold text-ink">

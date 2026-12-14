@@ -1,5 +1,7 @@
 'use client';
 
+import { decodeNormalizedBitmap } from '../image/heic-decode';
+
 export type ScanFilterMode = 'whiteboard' | 'bw-notes' | 'original';
 
 export async function processNoteScanImage(
@@ -8,20 +10,26 @@ export async function processNoteScanImage(
     mode: ScanFilterMode;
     rotationDeg: 0 | 90 | 180 | 270;
     maxEdge?: number;
+    onStatus?: (msg: string) => void;
   }
-): Promise<{ blob: Blob; url: string; width: number; height: number; isPng: boolean }> {
-  const bitmap = await createImageBitmap(file);
-  try {
-    const maxEdge = options.maxEdge ?? 1800;
-    const rawW = bitmap.width;
-    const rawH = bitmap.height;
-    const scale =
-      Math.max(rawW, rawH) > maxEdge ? maxEdge / Math.max(rawW, rawH) : 1;
-    const w = Math.max(1, Math.round(rawW * scale));
-    const h = Math.max(1, Math.round(rawH * scale));
+): Promise<{
+  blob: Blob;
+  url: string;
+  width: number;
+  height: number;
+  isPng: boolean;
+  scaledNotice?: string;
+}> {
+  const { bitmap, scaledNotice } = await decodeNormalizedBitmap(file, {
+    maxEdge: options.maxEdge ?? 1800,
+    onStatus: options.onStatus,
+  });
 
+  const canvas = document.createElement('canvas');
+  try {
+    const w = bitmap.width;
+    const h = bitmap.height;
     const rotatedQuarter = options.rotationDeg === 90 || options.rotationDeg === 270;
-    const canvas = document.createElement('canvas');
     canvas.width = rotatedQuarter ? h : w;
     canvas.height = rotatedQuarter ? w : h;
 
@@ -49,7 +57,6 @@ export async function processNoteScanImage(
           const lum = 0.299 * r + 0.587 * g + 0.114 * b;
           const sat = Math.max(r, g, b) - Math.min(r, g, b);
 
-          // Lift neutral off-white paper/board backgrounds to clean white while preserving ink colors
           if (lum > 165 && sat < 38) {
             d[i] = 252;
             d[i + 1] = 252;
@@ -61,7 +68,6 @@ export async function processNoteScanImage(
           }
         }
       } else {
-        // Crisp B&W ink-on-paper look for handwritten notebook pages
         for (let i = 0; i < d.length; i += 4) {
           const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
           const boosted =
@@ -75,13 +81,17 @@ export async function processNoteScanImage(
       ctx.putImageData(imgData, 0, 0);
     }
 
+    const finalW = canvas.width;
+    const finalH = canvas.height;
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/jpeg', 0.88)
     );
     if (!blob) throw new Error('Could not export scanned page.');
     const url = URL.createObjectURL(blob);
-    return { blob, url, width: canvas.width, height: canvas.height, isPng: false };
+    return { blob, url, width: finalW, height: finalH, isPng: false, scaledNotice };
   } finally {
     bitmap.close();
+    canvas.width = 0;
+    canvas.height = 0;
   }
 }

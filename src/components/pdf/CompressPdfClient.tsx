@@ -6,9 +6,14 @@ import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { PdfDropZone } from '@/components/pdf/PdfDropZone';
 import { PdfResultBanner } from '@/components/pdf/PdfResultBanner';
 import { PdfWorkspaceLayout } from '@/components/pdf/PdfWorkspaceLayout';
+import {
+  PdfPasswordPrompt,
+  PdfPreflightNotices,
+  type PdfPreflightNoticesState,
+} from '@/components/pdf/PdfUnlockCard';
 import { formatBytes } from '@/lib/engine';
-import { getPdfPageCount } from '@/lib/pdf/pdf-core';
 import { compressPdf, type PdfCompressionMode } from '@/lib/pdf/pdf-compress';
+import { inspectAndPreparePdf } from '@/lib/pdf/load-checked-pdf';
 import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
 const PORTAL_CAPS = [
@@ -21,6 +26,12 @@ const PORTAL_CAPS = [
 export function CompressPdfClient() {
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState<number>(0);
+  const [notices, setNotices] = useState<PdfPreflightNoticesState>({});
+  const [lockedPdf, setLockedPdf] = useState<{
+    fileName: string;
+    bytes: Uint8Array;
+    hasDigitalSignatures: boolean;
+  } | null>(null);
   const [mode, setMode] = useState<PdfCompressionMode>('portal');
   const [targetKb, setTargetKb] = useState<number>(500);
   const [stripMetadata, setStripMetadata] = useState(true);
@@ -36,9 +47,11 @@ export function CompressPdfClient() {
   } | null>(null);
 
   const activeUrlRef = useRef<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     return () => {
+      abortRef.current?.abort();
       if (activeUrlRef.current) {
         URL.revokeObjectURL(activeUrlRef.current);
       }
@@ -58,20 +71,43 @@ export function CompressPdfClient() {
     if (!picked) return;
     clearResult();
     setError('');
-    setFile(picked);
+    setLockedPdf(null);
+    setNotices({});
     setPageCount(0);
+    setStatusLabel('Checking PDF...');
     try {
-      const buf = await picked.arrayBuffer();
-      const count = await getPdfPageCount(buf);
-      setPageCount(count);
+      const outcome = await inspectAndPreparePdf(picked);
+      if (outcome.status === 'corrupt') {
+        setError(outcome.reason);
+        setFile(null);
+        return;
+      }
+      if (outcome.status === 'needs-password') {
+        setFile(null);
+        setLockedPdf({
+          fileName: outcome.fileName,
+          bytes: outcome.encryptedBytes,
+          hasDigitalSignatures: outcome.hasDigitalSignatures,
+        });
+        return;
+      }
+      setFile(outcome.file);
+      setPageCount(outcome.pageCount);
+      setNotices(outcome.notices);
     } catch {
-      setError('Could not read that PDF. Make sure it is not password-locked.');
+      setError("Could not open that PDF — it may be damaged.");
       setFile(null);
+    } finally {
+      setStatusLabel('');
     }
   };
 
   const handleCompress = async () => {
     if (!file || busy) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     clearResult();
     setError('');
     setBusy(true);
@@ -82,6 +118,7 @@ export function CompressPdfClient() {
         mode,
         targetKb,
         stripMetadata,
+        signal: controller.signal,
         onProgress: setStatusLabel,
       });
 
@@ -91,10 +128,12 @@ export function CompressPdfClient() {
 
       const base = file.name.replace(/\.pdf$/i, '') || 'document';
       let note: string | undefined;
-      if (mode === 'portal' && !out.hitTarget) {
-        note = `Shrunk as much as possible cleanly (${formatBytes(out.compressedBytes)}), though dense pages kept it above ${targetKb} KB. Try Split PDF to trim extra pages.`;
+      if (out.targetResult?.status === 'impossible') {
+        note = out.targetResult.suggestion;
+      } else if (mode === 'portal' && !out.hitTarget) {
+        note = `Reached ${formatBytes(out.compressedBytes)}, slightly above ${targetKb} KB. Use Split PDF to remove extra pages for a smaller file.`;
       } else if (out.usedRasterCompression) {
-        note = 'Pages were compactly resaved as images so your file fits comfortably under the size limit.';
+        note = 'Pages were compactly resaved so your file fits cleanly under the limit.';
       } else {
         note = 'Text and drawings stayed sharp and selectable.';
       }
@@ -107,12 +146,19 @@ export function CompressPdfClient() {
         note,
       });
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Could not shrink this PDF. Try a different file.'
-      );
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setError('Compression cancelled.');
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Could not shrink this PDF. Try a different file.'
+        );
+      }
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       setBusy(false);
       setStatusLabel('');
     }
@@ -146,7 +192,24 @@ export function CompressPdfClient() {
       ]}
     >
       <div className="space-y-5">
-        {!file ? (
+        {lockedPdf ? (
+          <PdfPasswordPrompt
+            fileName={lockedPdf.fileName}
+            encryptedBytes={lockedPdf.bytes}
+            hasDigitalSignatures={lockedPdf.hasDigitalSignatures}
+            onUnlocked={async (unlockedFile, unlockNotices) => {
+              setLockedPdf(null);
+              setFile(unlockedFile);
+              setNotices(unlockNotices);
+              const prep = await inspectAndPreparePdf(unlockedFile);
+              if (prep.status === 'ready') setPageCount(prep.pageCount);
+            }}
+            onCancel={() => {
+              setLockedPdf(null);
+              setError('');
+            }}
+          />
+        ) : !file ? (
           <PdfDropZone
             onFilesSelected={handleSelectFile}
             title="Drop your PDF here to make it smaller"
@@ -155,6 +218,7 @@ export function CompressPdfClient() {
         ) : (
           <div className="studio-tray">
             <div className="studio-card p-6 space-y-6">
+              <PdfPreflightNotices notices={notices} />
               {/* Loaded PDF Summary */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-edge">
                 <div className="flex items-center gap-3 min-w-0">
@@ -246,6 +310,15 @@ export function CompressPdfClient() {
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-2">
+                {busy && (
+                  <button
+                    type="button"
+                    onClick={() => abortRef.current?.abort()}
+                    className="h-11 px-4 rounded-full bg-surface border border-edge text-[13px] font-semibold text-ink-muted hover:text-ink"
+                  >
+                    Cancel
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleCompress}
