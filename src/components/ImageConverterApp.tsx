@@ -618,45 +618,45 @@ export function ImageConverterApp({
                 </div>
               </div>
 
-              {/* 1-Line Quick Category Jump Strip (Anti-Bounce Navigation) */}
+              {/* Quick Student Space Jump Strip */}
               {!initialTargetFormat && (
                 <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 studio-card text-[12px]">
                   <span className="font-semibold text-ink-muted">
-                    Looking for another tool?
+                    Explore by space:
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => jumpToTools('pdf')}
-                      className="px-3 py-1 rounded-full bg-accent-soft border border-accent-border text-accent font-semibold active:scale-[0.98] transition-colors"
+                      className="px-3.5 py-1.5 rounded-full bg-surface hover:bg-surface-strong border border-edge hover:border-edge-strong text-ink font-semibold active:scale-[0.98] transition-colors"
                     >
-                      PDF Tools · 7 Ready
+                      PDF Tools
                     </button>
                     <button
                       type="button"
                       onClick={() => jumpToTools('student')}
-                      className="px-3 py-1 rounded-full bg-accent-soft border border-accent-border text-accent font-semibold active:scale-[0.98] transition-colors"
+                      className="px-3.5 py-1.5 rounded-full bg-surface hover:bg-surface-strong border border-edge hover:border-edge-strong text-ink font-semibold active:scale-[0.98] transition-colors"
                     >
-                      Student Kit · 6 Ready
+                      Student Kit
                     </button>
                     <button
                       type="button"
                       onClick={() => jumpToTools('image')}
-                      className="px-3 py-1 rounded-full bg-accent-soft border border-accent-border text-accent font-semibold active:scale-[0.98] transition-colors"
+                      className="px-3.5 py-1.5 rounded-full bg-surface hover:bg-surface-strong border border-edge hover:border-edge-strong text-ink font-semibold active:scale-[0.98] transition-colors"
                     >
-                      19 Image Tools · Ready
+                      Image Tools
                     </button>
                     <Link
                       href="/tools/image-to-prompt"
-                      className="px-3 py-1 rounded-full bg-primary-soft border border-primary-border text-primary font-semibold active:scale-[0.98] transition-colors"
+                      className="px-3.5 py-1.5 rounded-full bg-primary-soft border border-primary-border text-primary font-semibold active:scale-[0.98] transition-colors"
                     >
-                      Image to Prompt · New
+                      Image to Prompt
                     </Link>
                     <a
                       href="#faq"
-                      className="px-3 py-1 rounded-full bg-surface hover:bg-surface-strong border border-edge text-ink-muted hover:text-ink font-medium transition-colors"
+                      className="px-3.5 py-1.5 rounded-full bg-surface hover:bg-surface-strong border border-edge text-ink-muted hover:text-ink font-medium transition-colors"
                     >
-                      FAQ
+                      Help
                     </a>
                   </div>
                 </div>

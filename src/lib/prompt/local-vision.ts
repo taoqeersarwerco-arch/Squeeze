@@ -32,7 +32,7 @@ export async function describeImageLocally(
   file: File | Blob,
   onProgress?: (label: string, pct?: number) => void
 ): Promise<string> {
-  onProgress?.('Starting reader...', 8);
+  onProgress?.('Creating your prompt...');
 
   if (!cachedFlorence) {
     cachedFlorence = (async () => {
@@ -64,13 +64,8 @@ export async function describeImageLocally(
             progress?: number;
             file?: string;
           }) => {
-            if (typeof info.progress === 'number') {
-              onProgress?.(
-                `Downloading reader (${Math.round(info.progress)}%)...`,
-                Math.min(92, Math.max(10, Math.round(info.progress)))
-              );
-            } else if (info.status === 'ready') {
-              onProgress?.('Reading image...', 95);
+            if (info.status === 'ready') {
+              onProgress?.('Creating your prompt...');
             }
           },
         }
@@ -86,7 +81,7 @@ export async function describeImageLocally(
 
   try {
     const bundle = await cachedFlorence;
-    onProgress?.('Reading image details...', 96);
+    onProgress?.('Creating your prompt...');
 
     const image = await bundle.RawImage.fromBlob(file);
     const task = '<MORE_DETAILED_CAPTION>';

@@ -19,6 +19,7 @@ import {
   PDF_TOOLS,
   STUDENT_KIT_TOOLS,
   TOOL_CATEGORIES,
+  groupToolsBySpace,
   type StudentToolEntry,
   type ToolCategoryId,
 } from '@/lib/tools-registry';
@@ -55,6 +56,7 @@ export function ToolDirectory({
         (tool) =>
           tool.title.toLowerCase().includes(trimmedQuery) ||
           tool.desc.toLowerCase().includes(trimmedQuery) ||
+          tool.spaceLabel.toLowerCase().includes(trimmedQuery) ||
           tool.keywords.some((kw) => kw.includes(trimmedQuery))
       );
     }
@@ -62,13 +64,19 @@ export function ToolDirectory({
     if (selectedCategory === 'pdf') return PDF_TOOLS;
     if (selectedCategory === 'student') return STUDENT_KIT_TOOLS;
 
-    // For Image Tools, keep height compact by default unless expanded
-    const compressTools = IMAGE_TOOLS.filter((t) => t.group === 'compress');
+    const topTools = IMAGE_TOOLS.filter(
+      (t) => t.group === 'prompt' || t.group === 'compress'
+    );
     const convertTools = IMAGE_TOOLS.filter((t) => t.group === 'convert');
     return showAllImagePairs
-      ? [...compressTools, ...convertTools]
-      : [...compressTools, ...convertTools.slice(0, 6)];
+      ? [...topTools, ...convertTools]
+      : [...topTools, ...convertTools.slice(0, 6)];
   }, [trimmedQuery, selectedCategory, showAllImagePairs]);
+
+  const groupedSpaces = useMemo(
+    () => groupToolsBySpace(visibleTools),
+    [visibleTools]
+  );
 
   const activeCategoryMeta =
     TOOL_CATEGORIES.find((c) => c.id === selectedCategory) ?? TOOL_CATEGORIES[2];
@@ -92,69 +100,49 @@ export function ToolDirectory({
             <h3 className="text-[15px] font-bold text-ink tracking-tight group-hover:text-primary transition-colors">
               {tool.title}
             </h3>
-            <span
-              className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                tool.status === 'live'
-                  ? 'bg-accent-soft text-accent'
-                  : 'bg-surface text-ink-subtle border border-edge'
-              }`}
-            >
-              {tool.status === 'live' ? tool.badge ?? 'Ready' : tool.badge ?? 'Next up'}
-            </span>
+            {tool.badge && (
+              <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary-soft text-primary">
+                {tool.badge}
+              </span>
+            )}
           </div>
           <p className="text-[13px] text-ink-muted leading-relaxed">{tool.desc}</p>
         </div>
 
         <div className="flex items-center justify-between text-[12px] font-semibold pt-1">
-          <span className={tool.status === 'live' ? 'text-primary' : 'text-ink-subtle'}>
-            {tool.status === 'live' ? 'Open tool' : 'Coming soon'}
-          </span>
-          {tool.status === 'live' && (
-            <ArrowRight className="w-3.5 h-3.5 text-primary transition-transform duration-200 group-hover:translate-x-0.5" />
-          )}
+          <span className="text-primary">Open</span>
+          <ArrowRight className="w-3.5 h-3.5 text-primary transition-transform duration-200 group-hover:translate-x-0.5" />
         </div>
       </div>
     );
 
-    if (tool.status === 'live') {
-      if (onSelectFormat && tool.group === 'compress' && tool.targetFormat) {
-        return (
-          <div key={tool.id} className="flex flex-col">
-            <Link
-              href={tool.href}
-              onMouseMove={handleSpotlightMove}
-              className={`group spotlight-card studio-card p-5 transition-colors hover:border-edge-strong active:scale-[0.99] flex-1 ${
-                isCurrentFormat ? 'ring-1 ring-primary/50' : ''
-              }`}
-            >
-              {cardInner}
-            </Link>
-          </div>
-        );
-      }
-
+    if (onSelectFormat && tool.group === 'compress' && tool.targetFormat) {
       return (
-        <Link
-          key={tool.id}
-          href={tool.href}
-          onMouseMove={handleSpotlightMove}
-          className={`group spotlight-card studio-card p-5 transition-colors hover:border-edge-strong active:scale-[0.99] ${
-            isCurrentFormat ? 'ring-1 ring-primary/50' : ''
-          }`}
-        >
-          {cardInner}
-        </Link>
+        <div key={tool.id} className="flex flex-col">
+          <Link
+            href={tool.href}
+            onMouseMove={handleSpotlightMove}
+            className={`group spotlight-card studio-card p-5 transition-colors hover:border-edge-strong active:scale-[0.99] flex-1 ${
+              isCurrentFormat ? 'ring-1 ring-primary/50' : ''
+            }`}
+          >
+            {cardInner}
+          </Link>
+        </div>
       );
     }
 
     return (
-      <div
+      <Link
         key={tool.id}
+        href={tool.href}
         onMouseMove={handleSpotlightMove}
-        className="group spotlight-card studio-card p-5 opacity-90"
+        className={`group spotlight-card studio-card p-5 transition-colors hover:border-edge-strong active:scale-[0.99] ${
+          isCurrentFormat ? 'ring-1 ring-primary/50' : ''
+        }`}
       >
         {cardInner}
-      </div>
+      </Link>
     );
   };
 
@@ -169,7 +157,7 @@ export function ToolDirectory({
             </h2>
             <p className="text-[14px] text-ink-muted">
               {trimmedQuery
-                ? `Showing matches across all categories for “${searchQuery.trim()}”`
+                ? `Showing matches for “${searchQuery.trim()}”`
                 : activeCategoryMeta.description}
             </p>
           </div>
@@ -197,12 +185,6 @@ export function ToolDirectory({
               items={TOOL_CATEGORIES.map((cat) => ({
                 id: cat.id,
                 label: cat.label,
-                badge:
-                  cat.id === 'pdf'
-                    ? `${PDF_TOOLS.length}`
-                    : cat.id === 'student'
-                    ? `${STUDENT_KIT_TOOLS.length}`
-                    : `${IMAGE_TOOLS.length}`,
               }))}
             />
 
@@ -212,22 +194,32 @@ export function ToolDirectory({
                 <GraduationCap className="w-3.5 h-3.5 text-primary" />
               )}
               {selectedCategory === 'image' && (
-                <ImageIcon className="w-3.5 h-3.5 text-accent" />
+                <ImageIcon className="w-3.5 h-3.5 text-primary" />
               )}
-              <span>{activeCategoryMeta.accentLabel}</span>
+              <span>{activeCategoryMeta.tagline}</span>
             </span>
           </div>
         )}
 
-        {/* Cards Grid inside Smooth Tab Panel */}
+        {/* Grouped Sub-spaces inside Smooth Tab Panel */}
         <div
           key={trimmedQuery ? `search-${trimmedQuery}` : `${selectedCategory}-${showAllImagePairs}`}
-          className="tab-panel-enter"
+          className="tab-panel-enter space-y-7"
         >
-          {visibleTools.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {visibleTools.map(renderToolCard)}
-            </div>
+          {groupedSpaces.length > 0 ? (
+            groupedSpaces.map((group) => (
+              <div key={group.space} className="space-y-3">
+                <div className="flex items-center gap-3 px-0.5">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-subtle whitespace-nowrap">
+                    {group.space}
+                  </span>
+                  <span className="h-px flex-1 bg-edge" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {group.items.map(renderToolCard)}
+                </div>
+              </div>
+            ))
           ) : (
             <div className="studio-card p-8 text-center space-y-2">
               <p className="text-[14px] font-semibold text-ink">
@@ -237,13 +229,13 @@ export function ToolDirectory({
                 Try searching for <span className="text-ink">pdf</span>,{' '}
                 <span className="text-ink">slides</span>,{' '}
                 <span className="text-ink">jpg</span>, or{' '}
-                <span className="text-ink">png</span>.
+                <span className="text-ink">prompt</span>.
               </p>
             </div>
           )}
         </div>
 
-        {/* Expand/Collapse for extra Image Convert Pairs (keeps default height compact) */}
+        {/* Expand/Collapse for extra Image Convert Pairs */}
         {!trimmedQuery && selectedCategory === 'image' && (
           <div className="flex justify-center pt-1">
             <button
@@ -253,7 +245,7 @@ export function ToolDirectory({
             >
               <span>
                 {showAllImagePairs
-                  ? 'Show fewer image pairs'
+                  ? 'Show fewer image converters'
                   : `Show all ${IMAGE_TOOLS.length} image tools`}
               </span>
               {showAllImagePairs ? (

@@ -96,7 +96,7 @@ function CommandPaletteDialog({
       title: tool.title,
       subtitle: tool.desc,
       href: tool.href,
-      badge: tool.status === 'live' ? tool.badge ?? 'Ready' : tool.badge ?? 'Next up',
+      badge: tool.spaceLabel,
       keywords: tool.keywords,
     }));
 
@@ -240,13 +240,7 @@ function CommandPaletteDialog({
 
                     <div className="flex items-center gap-2 shrink-0">
                       {item.badge && (
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                            item.badge === 'Ready'
-                              ? 'bg-accent-soft text-accent'
-                              : 'bg-surface-strong text-ink-subtle'
-                          }`}
-                        >
+                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-surface-strong text-ink-subtle">
                           {item.badge}
                         </span>
                       )}

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   ChevronDown,
   FileText,
@@ -19,6 +20,7 @@ import {
   IMAGE_TOOLS,
   PDF_TOOLS,
   STUDENT_KIT_TOOLS,
+  groupToolsBySpace,
 } from '@/lib/tools-registry';
 import { SqueezeLogo } from './SqueezeLogo';
 import { useTheme } from './ThemeProvider';
@@ -32,11 +34,20 @@ interface NavbarProps {
 type DesktopMenu = 'pdf' | 'student' | 'image' | null;
 
 export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
+  const pathname = usePathname();
   const { theme, toggleTheme, mounted } = useTheme();
   const [openMenu, setOpenMenu] = useState<DesktopMenu>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+
+  const activeSection: DesktopMenu = pathname?.startsWith('/pdf') || pathname === '/tools/image-to-pdf'
+    ? 'pdf'
+    : pathname?.startsWith('/student') || pathname === '/tools/zip'
+    ? 'student'
+    : pathname?.startsWith('/compress') || pathname?.startsWith('/convert') || pathname === '/tools/image-to-prompt'
+    ? 'image'
+    : null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -62,10 +73,19 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
   }, []);
 
   const topImageTools = [
-    ...IMAGE_TOOLS.filter((t) => t.id === 'image-to-prompt'),
-    ...IMAGE_TOOLS.filter((t) => t.group === 'compress'),
-    ...IMAGE_TOOLS.filter((t) => t.group === 'convert' && t.id !== 'image-to-prompt').slice(0, 4),
+    ...IMAGE_TOOLS.filter((t) => t.group === 'prompt' || t.group === 'compress'),
+    ...IMAGE_TOOLS.filter((t) => t.group === 'convert').slice(0, 4),
   ];
+
+  const groupedDesktopMenu = openMenu
+    ? groupToolsBySpace(
+        openMenu === 'pdf'
+          ? PDF_TOOLS
+          : openMenu === 'student'
+          ? STUDENT_KIT_TOOLS
+          : topImageTools
+      )
+    : [];
 
   const closeAllMenus = () => {
     setOpenMenu(null);
@@ -91,9 +111,6 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
               <span className="font-display font-bold text-[15px] tracking-tight text-ink">
                 Squeeze
               </span>
-              <span className="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent-soft text-accent border border-accent-border">
-                Private
-              </span>
             </Link>
 
             {/* Desktop Categorized Menu Triggers */}
@@ -103,7 +120,7 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
                 aria-expanded={openMenu === 'pdf'}
                 onClick={() => setOpenMenu((m) => (m === 'pdf' ? null : 'pdf'))}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-[0.98] ${
-                  openMenu === 'pdf'
+                  openMenu === 'pdf' || activeSection === 'pdf'
                     ? 'bg-primary-soft text-primary'
                     : 'text-ink-muted hover:text-ink hover:bg-surface'
                 }`}
@@ -122,7 +139,7 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
                 aria-expanded={openMenu === 'student'}
                 onClick={() => setOpenMenu((m) => (m === 'student' ? null : 'student'))}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-[0.98] ${
-                  openMenu === 'student'
+                  openMenu === 'student' || activeSection === 'student'
                     ? 'bg-primary-soft text-primary'
                     : 'text-ink-muted hover:text-ink hover:bg-surface'
                 }`}
@@ -141,7 +158,7 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
                 aria-expanded={openMenu === 'image'}
                 onClick={() => setOpenMenu((m) => (m === 'image' ? null : 'image'))}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-[0.98] ${
-                  openMenu === 'image'
+                  openMenu === 'image' || activeSection === 'image'
                     ? 'bg-primary-soft text-primary'
                     : 'text-ink-muted hover:text-ink hover:bg-surface'
                 }`}
@@ -158,7 +175,11 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
               <Link
                 href="/learn"
                 onClick={closeAllMenus}
-                className="px-3 py-1.5 rounded-full text-[13px] font-semibold text-ink-muted hover:text-ink hover:bg-surface transition-colors active:scale-[0.98]"
+                className={`px-3 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-[0.98] ${
+                  pathname?.startsWith('/learn')
+                    ? 'bg-primary-soft text-primary'
+                    : 'text-ink-muted hover:text-ink hover:bg-surface'
+                }`}
               >
                 Guides
               </Link>
@@ -221,9 +242,9 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
             </div>
           </div>
 
-          {/* Desktop Category Popover */}
+          {/* Desktop Category Popover grouped by student space */}
           {openMenu && (
-            <div className="hidden md:block absolute left-1/2 -translate-x-1/2 mt-2.5 w-[min(640px,94vw)] studio-tray bg-surface-strong/95 backdrop-blur-xl shadow-2xl tab-panel-enter">
+            <div className="hidden md:block absolute left-1/2 -translate-x-1/2 mt-2.5 w-[min(660px,94vw)] studio-tray bg-surface-strong/95 backdrop-blur-xl shadow-2xl tab-panel-enter">
               <div className="studio-card p-5 space-y-4">
                 <div className="flex items-center justify-between border-b border-edge pb-2.5">
                   <div>
@@ -236,10 +257,10 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
                     </p>
                     <p className="text-[12px] text-ink-muted">
                       {openMenu === 'pdf'
-                        ? 'Shrink, combine, split, and sign study PDFs on your device.'
+                        ? 'Shrink, combine, split, and sign study PDFs.'
                         : openMenu === 'student'
-                        ? 'Built for exam photo limits, lecture handouts, and clean scans.'
-                        : 'Instant format swaps and size shrinking—live right now.'}
+                        ? 'Exam photo presets, lecture handouts, notes, and scans.'
+                        : 'Shrink photos, switch formats, or turn images into prompts.'}
                     </p>
                   </div>
                   <Link
@@ -247,41 +268,46 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
                     onClick={closeAllMenus}
                     className="text-[12px] font-semibold text-primary hover:underline whitespace-nowrap"
                   >
-                    Browse directory →
+                    See all tools →
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  {(openMenu === 'pdf'
-                    ? PDF_TOOLS
-                    : openMenu === 'student'
-                    ? STUDENT_KIT_TOOLS
-                    : topImageTools
-                  ).map((tool) => (
-                    <Link
-                      key={tool.id}
-                      href={tool.href}
-                      onClick={closeAllMenus}
-                      className="studio-tile p-3 hover:bg-surface-strong hover:border-edge-strong transition-colors flex items-start justify-between gap-2 group"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-ink group-hover:text-primary transition-colors">
-                          {tool.title}
-                        </p>
-                        <p className="text-[11px] text-ink-muted line-clamp-1 mt-0.5">
-                          {tool.shortTitle}
-                        </p>
+                <div className="space-y-4">
+                  {groupedDesktopMenu.map((group) => (
+                    <div key={group.space} className="space-y-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-subtle px-0.5">
+                        {group.space}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {group.items.map((tool) => {
+                          const isCurrent = pathname === tool.href;
+                          return (
+                            <Link
+                              key={tool.id}
+                              href={tool.href}
+                              onClick={closeAllMenus}
+                              className={`studio-tile p-3 hover:bg-surface-strong hover:border-edge-strong transition-colors flex items-start justify-between gap-2 group ${
+                                isCurrent ? 'border-primary/60 bg-primary-soft' : ''
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <p className="text-[13px] font-semibold text-ink group-hover:text-primary transition-colors">
+                                  {tool.title}
+                                </p>
+                                <p className="text-[11px] text-ink-muted line-clamp-1 mt-0.5">
+                                  {tool.shortTitle}
+                                </p>
+                              </div>
+                              {tool.badge && (
+                                <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary-soft text-primary">
+                                  {tool.badge}
+                                </span>
+                              )}
+                            </Link>
+                          );
+                        })}
                       </div>
-                      <span
-                        className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                          tool.status === 'live'
-                            ? 'bg-accent-soft text-accent'
-                            : 'bg-surface-strong text-ink-subtle'
-                        }`}
-                      >
-                        {tool.status === 'live' ? 'Ready' : tool.badge ?? 'Next'}
-                      </span>
-                    </Link>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -293,8 +319,8 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
             <div className="md:hidden mt-2.5 studio-tray bg-surface-strong/98 backdrop-blur-xl shadow-2xl tab-panel-enter max-h-[78vh] overflow-y-auto">
               <div className="studio-card p-4 space-y-5">
                 <div className="space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-accent px-1">
-                    Image Tools · Ready now
+                  <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary px-1">
+                    Image Tools
                   </p>
                   <div className="grid grid-cols-2 gap-1.5">
                     {topImageTools.map((tool) => (
@@ -302,7 +328,9 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
                         key={tool.id}
                         href={tool.href}
                         onClick={closeAllMenus}
-                        className="studio-tile px-3 py-2.5 text-[13px] font-semibold text-ink hover:text-primary"
+                        className={`studio-tile px-3 py-2.5 text-[13px] font-semibold hover:text-primary ${
+                          pathname === tool.href ? 'text-primary border-primary/50' : 'text-ink'
+                        }`}
                       >
                         {tool.shortTitle}
                       </Link>
@@ -312,7 +340,7 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
 
                 <div className="space-y-2">
                   <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary px-1">
-                    PDF Tools · Coming next
+                    PDF Tools
                   </p>
                   <div className="grid grid-cols-2 gap-1.5">
                     {PDF_TOOLS.map((tool) => (
@@ -320,7 +348,9 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
                         key={tool.id}
                         href={tool.href}
                         onClick={closeAllMenus}
-                        className="studio-tile px-3 py-2.5 text-[13px] font-medium text-ink-muted"
+                        className={`studio-tile px-3 py-2.5 text-[13px] font-medium hover:text-primary ${
+                          pathname === tool.href ? 'text-primary font-semibold border-primary/50' : 'text-ink'
+                        }`}
                       >
                         {tool.title}
                       </Link>
@@ -330,7 +360,7 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
 
                 <div className="space-y-2">
                   <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary px-1">
-                    Student Kit · Coming next
+                    Student Kit
                   </p>
                   <div className="grid grid-cols-2 gap-1.5">
                     {STUDENT_KIT_TOOLS.map((tool) => (
@@ -338,7 +368,9 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
                         key={tool.id}
                         href={tool.href}
                         onClick={closeAllMenus}
-                        className="studio-tile px-3 py-2.5 text-[13px] font-medium text-ink-muted"
+                        className={`studio-tile px-3 py-2.5 text-[13px] font-medium hover:text-primary ${
+                          pathname === tool.href ? 'text-primary font-semibold border-primary/50' : 'text-ink'
+                        }`}
                       >
                         {tool.title}
                       </Link>

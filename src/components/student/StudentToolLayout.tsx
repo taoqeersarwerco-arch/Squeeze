@@ -33,7 +33,7 @@ interface StudentToolLayoutProps {
 
 export function StudentToolLayout({
   currentPath,
-  badgeText = 'Student Kit · Private on your device',
+  badgeText = 'Student Kit',
   title,
   subtitle,
   quickSummaryTitle,
@@ -54,6 +54,8 @@ export function StudentToolLayout({
       <main className="relative z-10 flex-1">
         <div className="print:hidden">
           <ToolPageShell
+            currentPath={currentPath}
+            category="student"
             breadcrumbs={[
               { label: 'Home', href: '/' },
               { label: 'Student Kit', href: '/#tools' },

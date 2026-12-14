@@ -321,6 +321,14 @@ button:active:not(:disabled), a[role="button"]:active:not(:disabled) {
   animation: tab-panel-in 220ms var(--ease-out) both;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tab-pill-indicator {
     transition: none;

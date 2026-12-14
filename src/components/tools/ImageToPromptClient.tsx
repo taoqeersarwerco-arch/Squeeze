@@ -4,16 +4,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   Check,
-  ChevronDown,
   Copy,
-  Cpu,
-  FileScan,
   Image as ImageIcon,
-  KeyRound,
   Loader2,
-  Palette,
   RotateCcw,
-  ShieldCheck,
   Sparkles,
   Upload,
 } from 'lucide-react';
@@ -33,22 +27,15 @@ import {
 } from '@/lib/prompt/prompt-compiler';
 import { consumePromptHandoff } from '@/lib/prompt/prompt-handoff';
 import { describeImageLocally } from '@/lib/prompt/local-vision';
-import {
-  clearByokConfig,
-  describeImageWithByok,
-  loadSavedByokConfig,
-  saveByokConfig,
-  type ByokProvider,
-} from '@/lib/prompt/byok-vision';
 import { formatBytes } from '@/lib/engine';
 
 const SCENE_CHIPS: { id: SceneTypeHint; label: string }[] = [
   { id: 'auto', label: 'Auto' },
   { id: 'photo', label: 'Photo' },
-  { id: 'product', label: 'Product' },
-  { id: 'portrait', label: 'Portrait' },
   { id: 'illustration', label: 'Illustration' },
-  { id: 'ui', label: 'UI / Poster' },
+  { id: 'ui', label: 'Poster / Design' },
+  { id: 'portrait', label: 'Portrait' },
+  { id: 'product', label: 'Product' },
   { id: 'architecture', label: 'Building' },
 ];
 
@@ -64,49 +51,28 @@ export function ImageToPromptClient() {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [dna, setDna] = useState<VisualDnaProfile | null>(null);
-  const [analyzing, setAnalyzing] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState('');
 
-  // Prompt tuning controls
+  // Clear user-facing settings
   const [target, setTarget] = useState<PromptGeneratorTarget>('chatgpt');
   const [detailLevel, setDetailLevel] = useState<PromptDetailLevel>('balanced');
   const [subject, setSubject] = useState('');
   const [sceneType, setSceneType] = useState<SceneTypeHint>('auto');
-  const [extractedText, setExtractedText] = useState('');
-  const [includeHexColors, setIncludeHexColors] = useState(true);
+  const [includeColors, setIncludeColors] = useState(true);
   const [cleanBackdrop, setCleanBackdrop] = useState(false);
-  const [avoidArtifacts, setAvoidArtifacts] = useState(true);
+  const [includeVisibleText, setIncludeVisibleText] = useState(false);
+  const [extractedText, setExtractedText] = useState('');
+  const [readingText, setReadingText] = useState(false);
 
-  // Interactive DNA toggle switches
-  const [includeMedium, setIncludeMedium] = useState(true);
-  const [includeComposition, setIncludeComposition] = useState(true);
-  const [includeLighting, setIncludeLighting] = useState(true);
-  const [includePalette, setIncludePalette] = useState(true);
-
-  // Optional custom user edit override on generated prompt
+  // Optional user edit override on generated prompt
   const [manualPromptEdit, setManualPromptEdit] = useState<string | null>(null);
-
-  // Optional opt-in OCR state
-  const [ocrBusy, setOcrBusy] = useState(false);
-  const [ocrProgress, setOcrProgress] = useState(0);
-
-  // Optional Semantic AI state (On-device WebGPU OR BYOK)
-  const [localAiBusy, setLocalAiBusy] = useState(false);
-  const [localAiStatus, setLocalAiStatus] = useState('');
-  const [localAiPct, setLocalAiPct] = useState(0);
-  const [showByok, setShowByok] = useState(false);
-  const [byokProvider, setByokProvider] = useState<ByokProvider>(() => loadSavedByokConfig().provider);
-  const [byokKey, setByokKey] = useState(() => loadSavedByokConfig().apiKey);
-  const [byokBusy, setByokBusy] = useState(false);
-  const subjectInputRef = useRef<HTMLTextAreaElement>(null);
-
-  // Copy feedback
   const [copiedPrompt, setCopiedPrompt] = useState(false);
-  const [copiedHex, setCopiedHex] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const activeUrlRef = useRef<string | null>(null);
+  const runIdRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -115,9 +81,12 @@ export function ImageToPromptClient() {
   }, []);
 
   const processLoadedFile = useCallback(async (picked: File) => {
+    const runId = ++runIdRef.current;
     setError('');
-    setAnalyzing(true);
+    setIsCreating(true);
+    setSubject('');
     setExtractedText('');
+    setIncludeVisibleText(false);
     setManualPromptEdit(null);
     setFile(picked);
 
@@ -129,19 +98,31 @@ export function ImageToPromptClient() {
     setPreviewUrl(url);
 
     try {
-      const profile = await analyzeImageFile(picked);
-      setDna(profile);
-    } catch (err) {
-      setDna(null);
-      setError(
-        err instanceof Error ? err.message : 'Could not analyze that image file.'
-      );
+      const [profile, captionResult] = await Promise.allSettled([
+        analyzeImageFile(picked),
+        describeImageLocally(picked),
+      ]);
+
+      if (runId !== runIdRef.current) return;
+
+      if (profile.status === 'fulfilled') {
+        setDna(profile.value);
+      } else {
+        setDna(null);
+        setError('Could not read that image file. Try a JPG, PNG, or WebP.');
+      }
+
+      if (captionResult.status === 'fulfilled' && captionResult.value) {
+        setSubject(captionResult.value);
+      }
     } finally {
-      setAnalyzing(false);
+      if (runId === runIdRef.current) {
+        setIsCreating(false);
+      }
     }
   }, []);
 
-  // Pick up any image handed off from ConversionQueue ("Get Prompt")
+  // Pick up any image handed off from ConversionQueue
   useEffect(() => {
     let cancelled = false;
     consumePromptHandoff().then((res) => {
@@ -182,6 +163,36 @@ export function ImageToPromptClient() {
     return () => window.removeEventListener('paste', onPaste);
   }, [processLoadedFile]);
 
+  const handleToggleVisibleText = async (checked: boolean) => {
+    setIncludeVisibleText(checked);
+    setManualPromptEdit(null);
+    if (!checked) {
+      return;
+    }
+    if (!file || extractedText || readingText) return;
+
+    const currentRun = runIdRef.current;
+    setReadingText(true);
+    try {
+      const { createWorker } = await import('tesseract.js');
+      const worker = await createWorker('eng', 1);
+      try {
+        const res = await worker.recognize(file);
+        if (currentRun === runIdRef.current) {
+          setExtractedText(res.data.text.trim());
+        }
+      } finally {
+        await worker.terminate();
+      }
+    } catch {
+      // Quietly fall back without exposing internal errors
+    } finally {
+      if (currentRun === runIdRef.current) {
+        setReadingText(false);
+      }
+    }
+  };
+
   const compiledPrompt = useMemo(() => {
     if (!dna) return '';
     return compileDetailedPrompt({
@@ -190,14 +201,14 @@ export function ImageToPromptClient() {
       detailLevel,
       subject,
       sceneType,
-      extractedText,
-      includeHexColors,
+      extractedText: includeVisibleText ? extractedText : '',
+      includeHexColors: false,
       cleanBackdrop,
-      avoidArtifacts,
-      includeLighting,
-      includeComposition,
-      includePalette,
-      includeMedium,
+      avoidArtifacts: true,
+      includeLighting: true,
+      includeComposition: true,
+      includePalette: includeColors,
+      includeMedium: true,
     });
   }, [
     dna,
@@ -205,90 +216,13 @@ export function ImageToPromptClient() {
     detailLevel,
     subject,
     sceneType,
+    includeVisibleText,
     extractedText,
-    includeHexColors,
+    includeColors,
     cleanBackdrop,
-    avoidArtifacts,
-    includeLighting,
-    includeComposition,
-    includePalette,
-    includeMedium,
   ]);
 
   const displayedPrompt = manualPromptEdit ?? compiledPrompt;
-
-  const handleReadTextOcr = async () => {
-    if (!file || ocrBusy) return;
-    setError('');
-    setOcrBusy(true);
-    setOcrProgress(8);
-    try {
-      const { createWorker } = await import('tesseract.js');
-      const worker = await createWorker('eng', 1, {
-        logger: (m) => {
-          if (typeof m.progress === 'number') {
-            setOcrProgress(Math.max(8, Math.round(m.progress * 100)));
-          }
-        },
-      });
-      try {
-        const res = await worker.recognize(file);
-        const text = res.data.text.trim();
-        setExtractedText(text);
-        setManualPromptEdit(null);
-      } finally {
-        await worker.terminate();
-      }
-    } catch {
-      setError('Could not scan visible text cleanly from this image.');
-    } finally {
-      setOcrBusy(false);
-    }
-  };
-
-  const handleDescribeLocally = async () => {
-    if (!file || localAiBusy) return;
-    setError('');
-    setLocalAiBusy(true);
-    setLocalAiPct(8);
-    setLocalAiStatus('Starting reader...');
-    try {
-      const caption = await describeImageLocally(file, (label, pct) => {
-        setLocalAiStatus(label);
-        if (typeof pct === 'number') setLocalAiPct(pct);
-      });
-      setSubject(caption);
-      setManualPromptEdit(null);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Could not finish reading this image in your browser.'
-      );
-    } finally {
-      setLocalAiBusy(false);
-      setLocalAiStatus('');
-      setLocalAiPct(0);
-    }
-  };
-
-  const handleDescribeByok = async () => {
-    if (!file || byokBusy) return;
-    setError('');
-    setByokBusy(true);
-    try {
-      saveByokConfig(byokProvider, byokKey);
-      const caption = await describeImageWithByok(file, byokProvider, byokKey);
-      setSubject(caption);
-      setManualPromptEdit(null);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Could not fetch vision description.'
-      );
-    } finally {
-      setByokBusy(false);
-    }
-  };
 
   const handleCopyPrompt = async () => {
     if (!displayedPrompt) return;
@@ -297,64 +231,51 @@ export function ImageToPromptClient() {
     setTimeout(() => setCopiedPrompt(false), 1800);
   };
 
-  const handleCopyHex = async (hex: string) => {
-    await navigator.clipboard.writeText(hex);
-    setCopiedHex(hex);
-    setTimeout(() => setCopiedHex(null), 1400);
-  };
-
-  const handleCopyPaletteLine = async () => {
-    if (!dna) return;
-    const list = dna.palette.map((s) => `${s.name} (${s.hex})`).join(', ');
-    await navigator.clipboard.writeText(list);
-    setCopiedHex('palette');
-    setTimeout(() => setCopiedHex(null), 1400);
-  };
-
   return (
     <div className="relative min-h-[100dvh] flex flex-col bg-transparent text-ink overflow-x-hidden">
       <Navbar />
 
       <main className="relative z-10 flex-1">
         <ToolPageShell
+          currentPath="/tools/image-to-prompt"
+          category="image"
           breadcrumbs={[
             { label: 'Home', href: '/' },
             { label: 'Image Tools', href: '/#tools' },
-            { label: 'Image to Detailed Prompt' },
+            { label: 'Image to Prompt' },
           ]}
-          siblingTitle="Related image & study tools"
+          siblingTitle="More image tools"
           siblings={RELATED_IMAGE_TOOLS}
-          quickSummaryTitle="Turn any reference image into a copy-ready prompt"
-          quickSummaryBody="Squeeze reads your picture's framing, lighting, contrast, color palette (#HEX), texture style, and optional visible text right on your device—then builds tailored prompts for ChatGPT, Midjourney, Gemini, or Flux."
+          quickSummaryTitle="Turn any picture into a ready-to-use prompt"
+          quickSummaryBody="Upload a photo, artwork, or screenshot, pick the app you want to use it in, and copy a clear prompt you can paste right away."
           specsHeading="Image to Prompt at a glance"
           specs={[
-            { label: 'What it reads automatically', value: 'Aspect ratio, framing, top-5 base & accent colors, and directional lighting' },
-            { label: 'Prompt formats', value: 'ChatGPT, Midjourney, Gemini / Flux, and Structured format' },
-            { label: 'Scan visible wording', value: 'Click Scan Text to pull words from signs or slides into your prompt' },
-            { label: 'Privacy', value: '100% on your device · Never uploaded to external servers', highlight: true },
+            { label: 'Works with', value: 'ChatGPT, Gemini, and Midjourney' },
+            { label: 'Quick paste', value: 'Drop a file or press Ctrl+V anywhere on the page' },
+            { label: 'Privacy', value: 'Runs right on your device without uploading files', highlight: true },
           ]}
           faqs={[
             {
-              question: 'Why does Squeeze ask optionally what the main subject is?',
-              answer: 'Because Squeeze never uploads your photo to cloud AI servers, adding a quick 3–6 word subject note (like "leather backpack on desk") lets our prompt compiler combine your exact subject with pixel-accurate lighting, composition, and #HEX colors.',
+              question: 'Can I edit the prompt before copying it?',
+              answer: 'Yes. You can tweak your focus note on the left or edit the finished prompt directly on the right.',
             },
             {
-              question: 'Can I paste a screenshot right from my clipboard?',
-              answer: 'Yes! Press Ctrl+V anywhere on this page to read a copied image or screenshot instantly.',
+              question: 'Can I paste a screenshot straight from my clipboard?',
+              answer: 'Yes! Press Ctrl+V anywhere on this page and Squeeze will start creating your prompt automatically.',
             },
           ]}
         >
-          <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-4 pb-8 space-y-6">
-            <header className="space-y-2.5 max-w-2xl">
+          <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-3 pb-8 space-y-6">
+            <header className="space-y-2 max-w-2xl">
               <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-primary">
                 <span className="w-4 h-px bg-primary" />
-                <span>Private Prompt Builder · Zero Uploads</span>
+                <span>Image Tools</span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink">
-                Image to Detailed Prompt
+                Image to Prompt
               </h1>
               <p className="text-sm sm:text-[15px] text-ink-muted leading-relaxed">
-                Drop any reference picture, poster, or design. Squeeze reads its lighting, colors, framing, and style to craft a detailed prompt you can paste straight into ChatGPT, Gemini, or Midjourney.
+                Drop any picture or artwork to get a clear, ready-to-paste prompt for ChatGPT, Gemini, or Midjourney.
               </p>
             </header>
 
@@ -370,7 +291,7 @@ export function ImageToPromptClient() {
               className="hidden"
             />
 
-            {!file || !dna ? (
+            {!file ? (
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -397,49 +318,38 @@ export function ImageToPromptClient() {
               >
                 <div className="studio-card p-8 sm:p-12 text-center space-y-5">
                   <div className="w-12 h-12 rounded-[var(--radius-inner)] bg-primary-soft border border-primary-border flex items-center justify-center mx-auto text-primary">
-                    {analyzing ? (
-                      <Loader2 className="w-6 h-6 animate-spin" />
-                    ) : (
-                      <Sparkles className="w-6 h-6" />
-                    )}
+                    <Sparkles className="w-6 h-6" />
                   </div>
 
                   <div className="space-y-1.5 max-w-md mx-auto">
                     <h2 className="text-xl font-bold text-ink">
-                      {analyzing
-                        ? 'Reading lighting, palette, and framing...'
-                        : 'Drop an image here to build its prompt'}
+                      Drop an image to get its prompt
                     </h2>
                     <p className="text-[13px] text-ink-muted">
-                      Supports JPG, PNG, and WebP · Paste any screenshot with{' '}
+                      JPG, PNG, or WebP · Paste any screenshot with{' '}
                       <kbd className="px-1.5 py-0.5 rounded bg-surface border border-edge font-mono text-[11px] text-ink">
                         Ctrl+V
                       </kbd>
                     </p>
                   </div>
 
-                  <div className="flex flex-col items-center gap-2.5">
+                  <div className="flex flex-col items-center gap-2">
                     <button
                       type="button"
                       onClick={() => inputRef.current?.click()}
                       className="inline-flex items-center gap-2.5 pl-5 pr-2 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[14px] font-semibold shadow-md active:scale-[0.98]"
                     >
-                      <span>Choose Reference Image</span>
+                      <span>Choose Image</span>
                       <span className="w-7 h-7 rounded-full bg-black/15 flex items-center justify-center">
                         <ArrowUpRight className="w-4 h-4" />
                       </span>
                     </button>
-
-                    <p className="inline-flex items-center gap-1.5 text-[11px] text-ink-subtle">
-                      <ShieldCheck className="w-3.5 h-3.5 text-accent" />
-                      <span>Analyzed right in your browser · Never sent to external AI servers</span>
-                    </p>
                   </div>
                 </div>
               </div>
             ) : (
               <div className="grid lg:grid-cols-12 gap-5 items-start">
-                {/* Left 5 Cols: Image Preview + Visual DNA + Subject Input */}
+                {/* 1. Input Column */}
                 <div className="lg:col-span-5 space-y-4">
                   <div className="studio-tray">
                     <div className="studio-card p-5 space-y-4">
@@ -448,8 +358,8 @@ export function ImageToPromptClient() {
                           <p className="text-[13px] font-bold text-ink truncate">
                             {file.name}
                           </p>
-                          <p className="text-[11px] font-mono text-ink-muted">
-                            {dna.width}×{dna.height} · Ratio {dna.aspectRatioLabel} · {formatBytes(file.size)}
+                          <p className="text-[11px] text-ink-muted">
+                            {formatBytes(file.size)}
                           </p>
                         </div>
                         <button
@@ -463,124 +373,24 @@ export function ImageToPromptClient() {
                       </div>
 
                       {previewUrl && (
-                        <div className="rounded-[var(--radius-inner)] bg-surface border border-edge overflow-hidden flex items-center justify-center max-h-64 p-2">
+                        <div className="rounded-[var(--radius-inner)] bg-surface border border-edge overflow-hidden flex items-center justify-center max-h-72 p-2">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={previewUrl}
                             alt={file.name}
-                            className="max-h-60 w-auto object-contain rounded-lg"
+                            className="max-h-64 w-auto object-contain rounded-lg"
                           />
                         </div>
                       )}
 
-                      {/* Extracted Top-5 Swatch Palette */}
-                      <div className="space-y-2 pt-1">
-                        <div className="flex items-center justify-between text-[12px]">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-                            <Palette className="w-3.5 h-3.5 text-primary" />
-                            <span>Detected Palette</span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={handleCopyPaletteLine}
-                            className="text-[11px] font-semibold text-primary hover:underline"
-                          >
-                            {copiedHex === 'palette' ? 'Copied all' : 'Copy list'}
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-5 gap-1.5">
-                          {dna.palette.map((sw) => (
-                            <button
-                              key={sw.hex}
-                              type="button"
-                              onClick={() => handleCopyHex(sw.hex)}
-                              title={`${sw.name} (${sw.hex}) — click to copy`}
-                              className="group studio-tile p-1.5 text-center hover:border-edge-strong transition-colors"
-                            >
-                              <div
-                                className="w-full h-7 rounded-md border border-black/10 mb-1"
-                                style={{ backgroundColor: sw.hex }}
-                              />
-                              <span className="block font-mono text-[9px] font-semibold text-ink truncate">
-                                {copiedHex === sw.hex ? 'Copied' : sw.hex}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Toggleable Visual DNA Chips */}
-                      <div className="space-y-2 pt-1">
-                        <p className="text-[12px] font-semibold text-ink">
-                          Visual traits included (click to toggle)
-                        </p>
-                        <div className="flex flex-wrap gap-1.5 text-[11px]">
-                          {[
-                            {
-                              label: dna.lightingChipLabel,
-                              active: includeLighting,
-                              toggle: () => {
-                                setManualPromptEdit(null);
-                                setIncludeLighting((v) => !v);
-                              },
-                            },
-                            {
-                              label: dna.compositionChipLabel,
-                              active: includeComposition,
-                              toggle: () => {
-                                setManualPromptEdit(null);
-                                setIncludeComposition((v) => !v);
-                              },
-                            },
-                            {
-                              label: dna.paletteChipLabel,
-                              active: includePalette,
-                              toggle: () => {
-                                setManualPromptEdit(null);
-                                setIncludePalette((v) => !v);
-                              },
-                            },
-                            {
-                              label: dna.mediumChipLabel,
-                              active: includeMedium,
-                              toggle: () => {
-                                setManualPromptEdit(null);
-                                setIncludeMedium((v) => !v);
-                              },
-                            },
-                          ].map((chip) => (
-                            <button
-                              key={chip.label}
-                              type="button"
-                              onClick={chip.toggle}
-                              className={`px-2.5 py-1 rounded-full font-semibold transition-colors ${
-                                chip.active
-                                  ? 'bg-accent-soft border border-accent-border text-accent'
-                                  : 'bg-surface border border-edge text-ink-subtle line-through'
-                              }`}
-                            >
-                              {chip.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Subject Note & Opt-in Text Reader */}
-                  <div className="studio-tray">
-                    <div className="studio-card p-5 space-y-4">
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5 pt-1">
                         <label
                           htmlFor="subject-input"
                           className="block text-[12px] font-semibold text-ink"
                         >
-                          What&apos;s in this image?{' '}
-                          <span className="text-ink-subtle font-normal">(auto-filled or editable)</span>
+                          Focus or extra notes
                         </label>
                         <textarea
-                          ref={subjectInputRef}
                           id="subject-input"
                           rows={3}
                           value={subject}
@@ -588,16 +398,60 @@ export function ImageToPromptClient() {
                             setManualPromptEdit(null);
                             setSubject(e.target.value);
                           }}
-                          placeholder="Click Read Image or type what you see..."
+                          placeholder={
+                            isCreating
+                              ? 'Reading your image...'
+                              : 'Add or adjust what you want emphasized...'
+                          }
                           className="w-full p-3 rounded-[var(--radius-inner)] bg-surface border border-edge text-[13px] text-ink placeholder:text-ink-subtle leading-relaxed focus:outline-none focus:border-primary/60 resize-y"
                         />
                       </div>
+                    </div>
+                  </div>
+                </div>
 
-                      <div className="space-y-1.5">
-                        <span className="block text-[12px] font-semibold text-ink">
-                          Scene style preset
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
+                {/* 2. Settings + 3. Output Column */}
+                <div className="lg:col-span-7 space-y-4">
+                  <div className="studio-tray">
+                    <div className="studio-card p-5 sm:p-6 space-y-5 tab-panel-enter">
+                      {/* Simple Settings */}
+                      <div className="space-y-3.5 pb-4 border-b border-edge">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <AnimatedTabs
+                            ariaLabel="Target app"
+                            value={target}
+                            size="sm"
+                            onChange={(id) => {
+                              setManualPromptEdit(null);
+                              setTarget(id as PromptGeneratorTarget);
+                            }}
+                            items={[
+                              { id: 'chatgpt', label: 'ChatGPT' },
+                              { id: 'gemini', label: 'Gemini' },
+                              { id: 'midjourney', label: 'Midjourney' },
+                            ]}
+                          />
+
+                          <AnimatedTabs
+                            ariaLabel="Prompt length"
+                            value={detailLevel}
+                            size="sm"
+                            onChange={(id) => {
+                              setManualPromptEdit(null);
+                              setDetailLevel(id as PromptDetailLevel);
+                            }}
+                            items={[
+                              { id: 'concise', label: 'Short' },
+                              { id: 'balanced', label: 'Balanced' },
+                              { id: 'detailed', label: 'Detailed' },
+                            ]}
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] font-semibold text-ink-subtle mr-1">
+                            Style:
+                          </span>
                           {SCENE_CHIPS.map((sc) => {
                             const active = sceneType === sc.id;
                             return (
@@ -619,284 +473,19 @@ export function ImageToPromptClient() {
                             );
                           })}
                         </div>
-                      </div>
 
-                      <div className="pt-2 border-t border-edge space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-[12px] font-semibold text-ink">
-                            Image helpers
-                          </span>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={handleReadTextOcr}
-                              disabled={ocrBusy}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-strong border border-edge text-[11px] font-semibold text-ink hover:border-primary/50"
-                            >
-                              {ocrBusy ? (
-                                <Loader2 className="w-3 h-3 animate-spin text-primary" />
-                              ) : (
-                                <FileScan className="w-3 h-3 text-primary" />
-                              )}
-                              <span>
-                                {ocrBusy
-                                  ? `Reading text (${ocrProgress}%)`
-                                  : 'Scan Text'}
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={handleDescribeLocally}
-                              disabled={localAiBusy}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-soft border border-primary-border text-[11px] font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
-                            >
-                              {localAiBusy ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <Cpu className="w-3 h-3" />
-                              )}
-                              <span>
-                                {localAiBusy ? 'Processing...' : 'Read Image'}
-                              </span>
-                            </button>
-                          </div>
-                        </div>
-
-                        {localAiStatus && (
-                          <p className="text-[11px] text-primary font-medium">
-                            {localAiStatus}
-                          </p>
-                        )}
-
-                        {extractedText && (
-                          <input
-                            type="text"
-                            aria-label="Detected visible text"
-                            value={extractedText}
-                            onChange={(e) => {
-                              setManualPromptEdit(null);
-                              setExtractedText(e.target.value);
-                            }}
-                            className="w-full h-9 px-3 rounded-lg bg-surface border border-edge text-[12px] font-mono text-ink"
-                          />
-                        )}
-
-                        {/* Collapsible Own-Key Option */}
-                        <div className="pt-1">
-                          <button
-                            type="button"
-                            onClick={() => setShowByok((s) => !s)}
-                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted hover:text-ink"
-                          >
-                            <KeyRound className="w-3 h-3 text-primary" />
-                            <span>Use my own AI key (optional)</span>
-                            <ChevronDown
-                              className={`w-3 h-3 transition-transform duration-200 ${
-                                showByok ? 'rotate-180' : ''
-                              }`}
-                            />
-                          </button>
-
-                          {showByok && (
-                            <div className="mt-2.5 studio-tile p-3 space-y-2.5 tab-panel-enter">
-                              <div className="flex items-center gap-2 text-[11px]">
-                                <select
-                                  aria-label="AI Provider"
-                                  value={byokProvider}
-                                  onChange={(e) => {
-                                    const p = e.target.value as ByokProvider;
-                                    setByokProvider(p);
-                                    saveByokConfig(p, byokKey);
-                                  }}
-                                  className="h-8 px-2 rounded-lg bg-surface-strong border border-edge text-ink font-semibold"
-                                >
-                                  <option value="gemini">Google Gemini</option>
-                                  <option value="openai">OpenAI ChatGPT</option>
-                                </select>
-                                <input
-                                  type="password"
-                                  value={byokKey}
-                                  onChange={(e) => {
-                                    setByokKey(e.target.value);
-                                    saveByokConfig(byokProvider, e.target.value);
-                                  }}
-                                  placeholder="Paste your key..."
-                                  aria-label="Your own AI key"
-                                  className="flex-1 h-8 px-2.5 rounded-lg bg-surface-strong border border-edge text-ink font-mono text-[11px]"
-                                />
-                              </div>
-
-                              <div className="flex items-center justify-between gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setByokKey('');
-                                    clearByokConfig();
-                                  }}
-                                  className="text-[10px] text-ink-subtle hover:text-ink"
-                                >
-                                  Clear key
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleDescribeByok}
-                                  disabled={byokBusy || !byokKey.trim()}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold disabled:opacity-50"
-                                >
-                                  {byokBusy && <Loader2 className="w-3 h-3 animate-spin" />}
-                                  <span>{byokBusy ? 'Processing...' : 'Read with Key'}</span>
-                                </button>
-                              </div>
-                              <p className="text-[10px] text-ink-subtle">
-                                Kept only in this browser tab while you work and sent straight to your chosen service.
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right 7 Cols: Honest AI Reading Step -> Multi-Target Prompt Compiler */}
-                <div className="lg:col-span-7 space-y-4">
-                  <div className="studio-tray">
-                    {subject.trim().length === 0 && manualPromptEdit === null ? (
-                      <div className="studio-card p-6 sm:p-8 space-y-6 tab-panel-enter">
-                        <div className="space-y-2">
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent-soft text-accent text-[11px] font-semibold">
-                            <Sparkles className="w-3 h-3" />
-                            <span>Colors, lighting &amp; framing ready</span>
-                          </div>
-                          <h2 className="text-xl font-bold text-ink tracking-tight">
-                            Next: Let Squeeze read what&apos;s in your picture
-                          </h2>
-                          <p className="text-[13px] text-ink-muted leading-relaxed">
-                            Click <strong className="text-ink">Read Image &amp; Build Prompt</strong> below to read the subjects, style, and setting privately on your device—or type a quick description yourself.
-                          </p>
-                        </div>
-
-                        <div className="studio-tile p-4 space-y-2 text-[12px]">
-                          <p className="font-semibold text-ink">Already detected:</p>
-                          <ul className="space-y-1 text-ink-muted">
-                            <li>
-                              • <strong className="text-ink">Shape &amp; Framing:</strong> {dna.aspectRatioLabel} ({dna.orientationLabel})
-                            </li>
-                            <li>
-                              • <strong className="text-ink">Lighting:</strong> {dna.lightingDescription}
-                            </li>
-                            <li>
-                              • <strong className="text-ink">Main Colors:</strong>{' '}
-                              {dna.palette.map((p) => `${p.name} (${p.hex})`).join(', ')}
-                            </li>
-                          </ul>
-                        </div>
-
-                        {localAiBusy && (
-                          <div className="studio-tile p-4 space-y-2">
-                            <div className="flex items-center justify-between text-[12px]">
-                              <span className="font-semibold text-primary">{localAiStatus}</span>
-                              <span className="font-mono text-ink">{localAiPct}%</span>
-                            </div>
-                            <div className="h-2 w-full rounded-full bg-surface-strong overflow-hidden">
-                              <div
-                                className="h-full bg-primary transition-all duration-200"
-                                style={{ width: `${localAiPct}%` }}
-                              />
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="flex flex-wrap items-center gap-3 pt-1">
-                          <button
-                            type="button"
-                            onClick={handleDescribeLocally}
-                            disabled={localAiBusy}
-                            className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold shadow-md active:scale-[0.98] transition-colors disabled:opacity-60"
-                          >
-                            {localAiBusy ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <Cpu className="w-4 h-4" />
-                            )}
-                            <span>
-                              {localAiBusy
-                                ? 'Reading image...'
-                                : 'Read Image & Build Prompt'}
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setShowByok(true)}
-                            className="inline-flex items-center gap-1.5 h-11 px-4 rounded-full bg-surface hover:bg-surface-strong border border-edge text-[12px] font-semibold text-ink transition-colors"
-                          >
-                            <KeyRound className="w-3.5 h-3.5 text-primary" />
-                            <span>Use my own AI key</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => subjectInputRef.current?.focus()}
-                            className="text-[12px] font-semibold text-ink-muted hover:text-ink underline underline-offset-4 px-1"
-                          >
-                            Type manually
-                          </button>
-                        </div>
-
-                        <p className="text-[11px] text-ink-subtle">
-                          Downloads the reader once on first use, works privately on your device, and costs nothing to run.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="studio-card p-5 sm:p-6 space-y-5 tab-panel-enter">
-                        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-edge">
-                          <AnimatedTabs
-                            ariaLabel="Target AI generator"
-                            value={target}
-                            size="sm"
-                            onChange={(id) => {
-                              setManualPromptEdit(null);
-                              setTarget(id as PromptGeneratorTarget);
-                            }}
-                            items={[
-                              { id: 'chatgpt', label: 'ChatGPT' },
-                              { id: 'midjourney', label: 'Midjourney' },
-                              { id: 'gemini', label: 'Gemini / Flux' },
-                              { id: 'structured', label: 'Structured' },
-                            ]}
-                          />
-
-                          <AnimatedTabs
-                            ariaLabel="Prompt detail depth"
-                            value={detailLevel}
-                            size="sm"
-                            onChange={(id) => {
-                              setManualPromptEdit(null);
-                              setDetailLevel(id as PromptDetailLevel);
-                            }}
-                            items={[
-                              { id: 'concise', label: 'Short' },
-                              { id: 'balanced', label: 'Balanced' },
-                              { id: 'detailed', label: 'Detailed' },
-                            ]}
-                          />
-                        </div>
-
-                        {/* Constraints Row */}
                         <div className="flex flex-wrap gap-x-5 gap-y-2 text-[12px] text-ink-muted">
                           <label className="inline-flex items-center gap-2 cursor-pointer">
                             <input
                               type="checkbox"
-                              checked={includeHexColors}
+                              checked={includeColors}
                               onChange={(e) => {
                                 setManualPromptEdit(null);
-                                setIncludeHexColors(e.target.checked);
+                                setIncludeColors(e.target.checked);
                               }}
                               className="w-3.5 h-3.5 accent-[var(--primary)]"
                             />
-                            <span>Include exact #HEX codes</span>
+                            <span>Match original colors</span>
                           </label>
                           <label className="inline-flex items-center gap-2 cursor-pointer">
                             <input
@@ -908,77 +497,91 @@ export function ImageToPromptClient() {
                               }}
                               className="w-3.5 h-3.5 accent-[var(--primary)]"
                             />
-                            <span>Keep background clean</span>
+                            <span>Simple clean background</span>
                           </label>
                           <label className="inline-flex items-center gap-2 cursor-pointer">
                             <input
                               type="checkbox"
-                              checked={avoidArtifacts}
-                              onChange={(e) => {
-                                setManualPromptEdit(null);
-                                setAvoidArtifacts(e.target.checked);
-                              }}
+                              checked={includeVisibleText}
+                              onChange={(e) => handleToggleVisibleText(e.target.checked)}
                               className="w-3.5 h-3.5 accent-[var(--primary)]"
                             />
-                            <span>Exclude watermarks &amp; blur</span>
+                            <span>
+                              {readingText ? 'Checking text...' : 'Include text in image'}
+                            </span>
                           </label>
                         </div>
+                      </div>
 
-                        {/* Editable Prompt Output Area */}
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between text-[12px]">
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-                              <ImageIcon className="w-3.5 h-3.5 text-primary" />
-                              <span>Ready-to-paste prompt</span>
-                            </span>
-                            {manualPromptEdit !== null && (
-                              <button
-                                type="button"
-                                onClick={() => setManualPromptEdit(null)}
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
-                              >
-                                <RotateCcw className="w-3 h-3" />
-                                <span>Reset to auto prompt</span>
-                              </button>
-                            )}
+                      {/* Output State */}
+                      {isCreating ? (
+                        <div className="rounded-[var(--radius-inner)] bg-surface border border-edge p-6 sm:p-8 space-y-4">
+                          <div className="flex items-center gap-2.5 text-[14px] font-semibold text-ink">
+                            <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" />
+                            <span>Creating your prompt...</span>
+                          </div>
+                          <div className="space-y-2.5 pt-1">
+                            <div className="h-3.5 w-11/12 rounded-full bg-surface-strong animate-pulse" />
+                            <div className="h-3.5 w-full rounded-full bg-surface-strong animate-pulse" />
+                            <div className="h-3.5 w-4/5 rounded-full bg-surface-strong animate-pulse" />
+                            <div className="h-3.5 w-2/3 rounded-full bg-surface-strong animate-pulse" />
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between text-[12px]">
+                              <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                                <ImageIcon className="w-3.5 h-3.5 text-primary" />
+                                <span>Your prompt</span>
+                              </span>
+                              {manualPromptEdit !== null && (
+                                <button
+                                  type="button"
+                                  onClick={() => setManualPromptEdit(null)}
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                                >
+                                  <RotateCcw className="w-3 h-3" />
+                                  <span>Reset</span>
+                                </button>
+                              )}
+                            </div>
+
+                            <textarea
+                              value={displayedPrompt}
+                              onChange={(e) => setManualPromptEdit(e.target.value)}
+                              rows={11}
+                              aria-label="Generated image prompt"
+                              className="w-full p-4 rounded-[var(--radius-inner)] bg-surface border border-edge text-[13px] text-ink leading-relaxed focus:outline-none focus:border-primary/60 resize-y"
+                            />
                           </div>
 
-                          <textarea
-                            value={displayedPrompt}
-                            onChange={(e) => setManualPromptEdit(e.target.value)}
-                            rows={12}
-                            aria-label="Generated image prompt"
-                            className={`w-full p-4 rounded-[var(--radius-inner)] bg-surface border border-edge text-[13px] text-ink leading-relaxed focus:outline-none focus:border-primary/60 resize-y ${
-                              target === 'structured' ? 'font-mono text-[12px]' : ''
-                            }`}
-                          />
-                        </div>
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <p className="text-[11px] text-ink-subtle">
+                              Edit anything above, or copy and paste straight into your AI app.
+                            </p>
 
-                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                          <p className="text-[11px] text-ink-subtle">
-                            You can tweak any line above before copying into ChatGPT or Gemini.
-                          </p>
-
-                          <button
-                            type="button"
-                            onClick={handleCopyPrompt}
-                            className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[14px] font-semibold shadow-md active:scale-[0.98] transition-colors"
-                          >
-                            {copiedPrompt ? (
-                              <>
-                                <Check className="w-4 h-4" />
-                                <span>Copied Prompt!</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-4 h-4" />
-                                <span>Copy Prompt</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                            <button
+                              type="button"
+                              onClick={handleCopyPrompt}
+                              className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[14px] font-semibold shadow-md active:scale-[0.98] transition-colors"
+                            >
+                              {copiedPrompt ? (
+                                <>
+                                  <Check className="w-4 h-4" />
+                                  <span>Copied!</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-4 h-4" />
+                                  <span>Copy Prompt</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

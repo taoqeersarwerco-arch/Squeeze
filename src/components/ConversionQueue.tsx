@@ -114,13 +114,7 @@ export function ConversionQueue({
                       </span>
                     ) : (
                       <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface text-ink-muted">
-                        Converted cleanly
-                      </span>
-                    )}
-
-                    {item.ssim !== null && item.ssim > 0 && (
-                      <span className="text-ink-subtle">
-                        Clarity kept: <strong className="text-ink-muted">{Math.round(item.ssim * 100)}%</strong>
+                        Ready
                       </span>
                     )}
                   </div>

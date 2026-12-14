@@ -34,7 +34,7 @@ interface PdfWorkspaceLayoutProps {
 
 export function PdfWorkspaceLayout({
   currentPath,
-  badgeText = 'PDF Studio · Private on your device',
+  badgeText = 'PDF Tools',
   title,
   subtitle,
   quickSummaryTitle,
@@ -52,6 +52,8 @@ export function PdfWorkspaceLayout({
 
       <main className="relative z-10 flex-1">
         <ToolPageShell
+          currentPath={currentPath}
+          category="pdf"
           breadcrumbs={[
             { label: 'Home', href: '/' },
             { label: 'PDF Tools', href: '/#tools' },
