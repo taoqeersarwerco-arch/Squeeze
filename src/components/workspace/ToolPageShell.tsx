@@ -10,6 +10,7 @@ import {
   type ToolCategoryId,
 } from '@/lib/tools-registry';
 import { ToolErrorBoundary } from './ToolErrorBoundary';
+import { ToolFeedbackWidget } from '../feedback/ToolFeedbackWidget';
 
 export interface BreadcrumbSegment {
   label: string;
@@ -239,6 +240,8 @@ export function ToolPageShell({
               </div>
             </section>
           )}
+
+          <ToolFeedbackWidget toolId={currentPath || category || 'tool'} />
         </div>
       </div>
 

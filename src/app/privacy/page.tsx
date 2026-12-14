@@ -60,7 +60,10 @@ export default function PrivacyPage() {
             <section className="space-y-2">
               <h2 className="text-base font-bold text-ink">3. What leaves vs. what is downloaded</h2>
               <p>
-                <strong className="text-ink">What leaves your device:</strong> nothing you upload. Your browser saves only your light/dark theme choice locally. Squeeze uses zero accounts, no analytics, no third-party fonts, and no third-party scripts. If we ever add self-hosted cookieless analytics in the future, we will disclose it on this page before shipping it.
+                <strong className="text-ink">What leaves your device:</strong> nothing you upload. Your browser saves only your light/dark theme choice and Reduce Motion preference locally. Squeeze uses zero accounts, no advertising scripts, no cookies, no third-party fonts, and no third-party trackers.
+              </p>
+              <p>
+                <strong className="text-ink">First-party cookieless event counts &amp; optional feedback:</strong> tools send anonymous aggregate event names (<em>tool_started</em>, <em>tool_completed</em>, <em>tool_errored</em>, optional <em>model_download_*</em>, and thumbs-up/down <em>tool_feedback</em>) to Squeeze&apos;s own first-party endpoint (<span className="font-mono text-ink">/api/telemetry</span>). We never log filenames, file contents, image dimensions, IP tracking cookies, or personal identifiers.
               </p>
               <p>
                 <strong className="text-ink">What is downloaded:</strong> only when you explicitly confirm a one-time AI download — the OCR language file for <em>Copy Text from Photo</em> (fetched once from <span className="font-mono text-ink">cdn.jsdelivr.net</span>) or the on-device vision model for <em>Image to Prompt</em> (fetched once from <span className="font-mono text-ink">huggingface.co</span>). You can inspect or delete cached models anytime on our{' '}

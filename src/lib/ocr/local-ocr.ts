@@ -1,6 +1,8 @@
 'use client';
 
 import { markModelReady } from '../model-cache';
+import { beginWorkerJob } from '../perf/motion-budget';
+import { trackToolEvent } from '../analytics';
 
 export interface OcrProgressUpdate {
   phase: 'downloading' | 'preparing' | 'reading';
@@ -17,6 +19,7 @@ export async function recognizeTextLocally(
   lang: string = 'eng',
   onProgress?: (update: OcrProgressUpdate) => void
 ): Promise<string> {
+  const endJob = beginWorkerJob();
   const { createWorker } = await import('tesseract.js');
 
   const worker = await createWorker(lang, 1, {
@@ -42,8 +45,10 @@ export async function recognizeTextLocally(
   try {
     const res = await worker.recognize(imageInput);
     markModelReady('tesseract-eng');
+    trackToolEvent({ event: 'model_download_completed', tool: 'tesseract-eng' });
     return res.data.text.trim();
   } finally {
     await worker.terminate();
+    endJob();
   }
 }

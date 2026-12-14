@@ -24,6 +24,7 @@ import {
 } from '@/lib/tools-registry';
 import { SqueezeLogo } from './SqueezeLogo';
 import { useTheme } from './ThemeProvider';
+import { useMotionPhysics } from './motion/SmoothScrollProvider';
 import { CommandPaletteModal } from './CommandPaletteModal';
 
 interface NavbarProps {
@@ -36,6 +37,7 @@ type DesktopMenu = 'pdf' | 'student' | 'image' | null;
 export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
   const pathname = usePathname();
   const { theme, toggleTheme, mounted } = useTheme();
+  const motion = useMotionPhysics();
   const [openMenu, setOpenMenu] = useState<DesktopMenu>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -215,6 +217,34 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Options</span>
+                </button>
+              )}
+
+              {motion && (
+                <button
+                  type="button"
+                  onClick={motion.toggleReducedMotion}
+                  aria-pressed={motion.reducedMotion}
+                  aria-label={
+                    motion.reducedMotion
+                      ? 'Reduced motion enabled — click to restore subtle background motion'
+                      : 'Reduce motion — pause subtle background shader and smooth scroll'
+                  }
+                  title={motion.reducedMotion ? 'Motion paused' : 'Reduce motion'}
+                  className={`inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full border text-[11px] font-semibold active:scale-[0.97] transition-colors ${
+                    motion.reducedMotion
+                      ? 'bg-primary-soft border-primary-border text-primary'
+                      : 'bg-surface hover:bg-surface-strong border-edge hover:border-edge-strong text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      motion.reducedMotion ? 'bg-primary' : 'bg-ink-subtle'
+                    }`}
+                  />
+                  <span className="hidden lg:inline">
+                    {motion.reducedMotion ? 'Calm UI' : 'Motion'}
+                  </span>
                 </button>
               )}
 

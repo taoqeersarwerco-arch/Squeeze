@@ -7,6 +7,7 @@ import {
 } from '../size-target';
 import { imagesToPdf, structurallyOptimizePdf } from './pdf-core';
 import { renderPdfPagesToBlobs } from './pdf-render';
+import { beginWorkerJob } from '../perf/motion-budget';
 
 export type PdfCompressionMode = 'balanced' | 'portal';
 
@@ -41,6 +42,8 @@ export async function compressPdf(
     throw new DOMException('Cancelled', 'AbortError');
   }
 
+  const endJob = beginWorkerJob();
+  try {
   const originalBytes = sourceBytes.byteLength;
   options.onProgress?.('Cleaning file structure...');
 
@@ -121,4 +124,7 @@ export async function compressPdf(
     hitTarget: chosen.byteLength <= targetBytes,
     targetResult: searchRes,
   };
+  } finally {
+    endJob();
+  }
 }

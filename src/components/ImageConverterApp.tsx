@@ -24,7 +24,9 @@ import { Footer } from './Footer';
 import { ToolDirectory } from './ToolDirectory';
 import { WorkflowShowcase } from './WorkflowShowcase';
 import { OfflineProofCard } from './OfflineProofCard';
+import { ToolFeedbackWidget } from './feedback/ToolFeedbackWidget';
 import { ToolErrorBoundary } from './workspace/ToolErrorBoundary';
+import { trackToolEvent } from '@/lib/analytics';
 import type { ToolCategoryId } from '@/lib/tools-registry';
 import Link from 'next/link';
 import { ArrowRight, ChevronRight, FileText, X } from 'lucide-react';
@@ -83,6 +85,8 @@ export function ImageConverterApp({
 
   const processItem = useCallback(
     async (item: ImageItem, activeSettings: ConversionSettings) => {
+      const toolKey = initialTargetFormat ? `/convert/${initialTargetFormat}` : '/';
+      trackToolEvent({ event: 'tool_started', tool: toolKey });
       setItems((prev) =>
         prev.map((i) =>
           i.id === item.id ? { ...i, status: 'processing', error: undefined } : i
@@ -106,6 +110,8 @@ export function ImageConverterApp({
         if (!res.success || !res.outBlobData) {
           throw new Error(res.error || 'Conversion failed.');
         }
+
+        trackToolEvent({ event: 'tool_completed', tool: toolKey });
 
         let outBlob = new Blob([res.outBlobData], { type: res.outMime || 'application/octet-stream' });
         let outSize = res.outSize || outBlob.size;
@@ -148,6 +154,11 @@ export function ImageConverterApp({
         );
       } catch (err: unknown) {
         const errorMessage = err instanceof Error ? err.message : 'Failed';
+        trackToolEvent({
+          event: 'tool_errored',
+          tool: toolKey,
+          errorClass: err instanceof Error ? err.name : 'Error',
+        });
         setItems((prev) =>
           prev.map((i) =>
             i.id === item.id
@@ -157,7 +168,7 @@ export function ImageConverterApp({
         );
       }
     },
-    []
+    [initialTargetFormat]
   );
 
   const handleFilesSelected = useCallback(
@@ -763,6 +774,8 @@ export function ImageConverterApp({
 
           {/* Plain-English FAQ */}
           <FaqSection />
+
+          <ToolFeedbackWidget toolId={initialTargetFormat ? `/convert/${initialTargetFormat}` : '/'} />
         </div>
       </main>
 

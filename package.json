@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --input-type=module -e \"import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import path from 'node:path'; const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.test.ts') ? [path.join(d, e.name)] : []); execFileSync('npx', ['tsx', '--test', ...walk('src')], { stdio: 'inherit', shell: true });\"",
+    "verify:bundle": "node scripts/verify-bundle-budget.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

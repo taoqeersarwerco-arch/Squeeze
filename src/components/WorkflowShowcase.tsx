@@ -2,14 +2,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, ArrowUp, Check, FileText, GraduationCap, Image as ImageIcon } from 'lucide-react';
 import type { SupportedFormat } from '@/lib/types';
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { useMotionPhysics } from '@/components/motion/SmoothScrollProvider';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface WorkflowShowcaseProps {
   onSelectFormat?: (targetFormat: SupportedFormat) => void;
@@ -112,28 +108,47 @@ export function WorkflowShowcase({
   useEffect(() => {
     const el = trayRef.current;
     if (!el) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      motion?.reducedMotion
+    ) {
+      return;
+    }
 
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        el,
-        { opacity: 0, y: 18 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.55,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: el,
-            start: 'top 86%',
-            once: true,
-          },
-        }
-      );
-    }, sectionRef);
+    let cancelled = false;
+    let revertFn: (() => void) | null = null;
 
-    return () => ctx.revert();
-  }, []);
+    import('gsap')
+      .then(async ({ default: gsap }) => {
+        const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+        if (cancelled || !sectionRef.current || !trayRef.current) return;
+        gsap.registerPlugin(ScrollTrigger);
+        const ctx = gsap.context(() => {
+          gsap.fromTo(
+            trayRef.current,
+            { opacity: 0, y: 18 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.55,
+              ease: 'power3.out',
+              scrollTrigger: {
+                trigger: trayRef.current,
+                start: 'top 86%',
+                once: true,
+              },
+            }
+          );
+        }, sectionRef);
+        revertFn = () => ctx.revert();
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+      revertFn?.();
+    };
+  }, [motion?.reducedMotion]);
 
   const currentStage = STAGES.find((s) => s.id === activeId) ?? STAGES[0];
 

@@ -12,6 +12,7 @@ import {
   type PdfPreflightNoticesState,
 } from '@/components/pdf/PdfUnlockCard';
 import { formatBytes } from '@/lib/engine';
+import { trackToolEvent } from '@/lib/analytics';
 import { compressPdf } from '@/lib/pdf/pdf-compress';
 import { inspectAndPreparePdf } from '@/lib/pdf/load-checked-pdf';
 import {
@@ -81,6 +82,7 @@ export function PortalSqueezerClient() {
 
   const handleRunImageSqueeze = async () => {
     if (!imgFile || imgBusy) return;
+    trackToolEvent({ event: 'tool_started', tool: '/student/portal-squeezer' });
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -123,10 +125,16 @@ export function PortalSqueezerClient() {
         height: res.height,
         hitTarget: res.hitTarget,
       });
+      trackToolEvent({ event: 'tool_completed', tool: '/student/portal-squeezer' });
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         setError('Cancelled.');
       } else {
+        trackToolEvent({
+          event: 'tool_errored',
+          tool: '/student/portal-squeezer',
+          errorClass: err instanceof Error ? err.name : 'Error',
+        });
         setError(err instanceof Error ? err.message : 'Could not prepare that photo.');
       }
     } finally {

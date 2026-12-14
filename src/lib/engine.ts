@@ -12,6 +12,7 @@ import {
   computeMemoryAwarePoolSize,
   getMaxCanvasArea,
 } from './image/canvas-limits';
+import { beginWorkerJob } from './perf/motion-budget';
 
 export function detectFormat(file: File): SupportedInputFormat | null {
   const mime = file.type.toLowerCase();
@@ -267,6 +268,8 @@ class EngineManager {
     id: string,
     onStatus?: (msg: string) => void
   ): Promise<EngineJobResponse> {
+    const endJob = beginWorkerJob();
+    try {
     let workingFile = file;
     let effectiveSource: SupportedInputFormat = sourceFormat;
     let scaledNotice: string | undefined;
@@ -346,6 +349,9 @@ class EngineManager {
       return { ...res, scaledNotice };
     }
     return res;
+    } finally {
+      endJob();
+    }
   }
 }
 

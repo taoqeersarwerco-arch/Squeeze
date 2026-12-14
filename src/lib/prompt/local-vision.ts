@@ -2,6 +2,8 @@
 
 import { normalizeImageInputFile } from '../image/heic-decode';
 import { markModelReady } from '../model-cache';
+import { beginWorkerJob } from '../perf/motion-budget';
+import { trackToolEvent } from '../analytics';
 
 export interface VisionProgressUpdate {
   phase: 'downloading' | 'preparing' | 'running';
@@ -127,6 +129,7 @@ export async function describeImageLocally(
         totalCachedBytes += entry.total;
       });
       markModelReady('florence2', totalCachedBytes || undefined);
+      trackToolEvent({ event: 'model_download_completed', tool: 'florence2' });
 
       return {
         model: model as unknown as LoadedFlorenceBundle['model'],
@@ -137,46 +140,51 @@ export async function describeImageLocally(
   }
 
   try {
-    const bundle = await cachedFlorence;
-    onProgress?.({ phase: 'running' });
+    const endJob = beginWorkerJob();
+    try {
+      const bundle = await cachedFlorence;
+      onProgress?.({ phase: 'running' });
 
-    const asFile =
-      file instanceof File
-        ? file
-        : new File([file], 'image.png', { type: file.type || 'image/png' });
-    const norm = await normalizeImageInputFile(asFile);
-    const image = await bundle.RawImage.fromBlob(norm.file);
-    const task = '<MORE_DETAILED_CAPTION>';
-    const prompts = bundle.processor.construct_prompts(task);
-    const inputs = await bundle.processor(image, prompts);
+      const asFile =
+        file instanceof File
+          ? file
+          : new File([file], 'image.png', { type: file.type || 'image/png' });
+      const norm = await normalizeImageInputFile(asFile);
+      const image = await bundle.RawImage.fromBlob(norm.file);
+      const task = '<MORE_DETAILED_CAPTION>';
+      const prompts = bundle.processor.construct_prompts(task);
+      const inputs = await bundle.processor(image, prompts);
 
-    const generatedIds = await bundle.model.generate({
-      ...inputs,
-      max_new_tokens: 180,
-    });
+      const generatedIds = await bundle.model.generate({
+        ...inputs,
+        max_new_tokens: 180,
+      });
 
-    const decoded =
-      bundle.processor.tokenizer?.batch_decode(generatedIds, {
-        skip_special_tokens: false,
-      })?.[0] || '';
+      const decoded =
+        bundle.processor.tokenizer?.batch_decode(generatedIds, {
+          skip_special_tokens: false,
+        })?.[0] || '';
 
-    const parsed = bundle.processor.post_process_generation(
-      decoded,
-      task,
-      image.size
-    );
+      const parsed = bundle.processor.post_process_generation(
+        decoded,
+        task,
+        image.size
+      );
 
-    const rawCaption = parsed?.[task];
-    const text =
-      typeof rawCaption === 'string'
-        ? rawCaption.trim()
-        : decoded.replace(/<[^>]+>/g, '').trim();
+      const rawCaption = parsed?.[task];
+      const text =
+        typeof rawCaption === 'string'
+          ? rawCaption.trim()
+          : decoded.replace(/<[^>]+>/g, '').trim();
 
-    if (!text) {
-      throw new Error('On-device vision returned an empty caption.');
+      if (!text) {
+        throw new Error('On-device vision returned an empty caption.');
+      }
+
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    } finally {
+      endJob();
     }
-
-    return text.charAt(0).toUpperCase() + text.slice(1);
   } catch (err) {
     cachedFlorence = null;
     throw err;

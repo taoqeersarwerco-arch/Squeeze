@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { CheckCircle2, Cpu, Download, Wifi } from 'lucide-react';
 import { formatBytes } from '@/lib/engine';
+import { trackToolEvent } from '@/lib/analytics';
 import {
   isMeteredConnection,
   LOCAL_MODEL_SPECS,
@@ -121,7 +122,10 @@ export function ModelConsentCard({
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <button
           type="button"
-          onClick={onAccept}
+          onClick={() => {
+            trackToolEvent({ event: 'model_download_started', tool: modelId });
+            onAccept();
+          }}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-semibold shadow-sm active:scale-[0.98]"
         >
           <Download className="w-3.5 h-3.5" />
@@ -130,7 +134,10 @@ export function ModelConsentCard({
         {onDecline && (
           <button
             type="button"
-            onClick={onDecline}
+            onClick={() => {
+              trackToolEvent({ event: 'model_download_abandoned', tool: modelId });
+              onDecline();
+            }}
             className="px-3.5 py-2 rounded-full bg-surface border border-edge text-[12px] font-medium text-ink-muted hover:text-ink"
           >
             Not now

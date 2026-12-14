@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { ImageItem } from '@/lib/types';
 import { formatBytes, formatFileName } from '@/lib/engine';
-import JSZip from 'jszip';
 import { Archive, Download, Loader2, Trash2 } from 'lucide-react';
 
 interface BatchDockProps {
@@ -38,6 +37,7 @@ export function BatchDock({ items, onClearAll, slugifyNames }: BatchDockProps) {
 
     setZipping(true);
     try {
+      const { default: JSZip } = await import('jszip');
       const zip = new JSZip();
       const usedNames = new Map<string, number>();
 
