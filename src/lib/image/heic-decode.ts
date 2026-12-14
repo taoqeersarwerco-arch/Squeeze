@@ -137,7 +137,11 @@ export async function decodeNormalizedBitmap(
 
   let rawBmp: ImageBitmap | null = null;
   try {
-    rawBmp = await createImageBitmap(norm.file);
+    try {
+      rawBmp = await createImageBitmap(norm.file, { imageOrientation: 'from-image' });
+    } catch {
+      rawBmp = await createImageBitmap(norm.file);
+    }
     let targetW = rawBmp.width;
     let targetH = rawBmp.height;
 
@@ -155,11 +159,21 @@ export async function decodeNormalizedBitmap(
     }
 
     // Re-decode/downsample cleanly during decode when supported
-    const resized = await createImageBitmap(norm.file, {
-      resizeWidth: fitted.width,
-      resizeHeight: fitted.height,
-      resizeQuality: 'high',
-    });
+    let resized: ImageBitmap;
+    try {
+      resized = await createImageBitmap(norm.file, {
+        imageOrientation: 'from-image',
+        resizeWidth: fitted.width,
+        resizeHeight: fitted.height,
+        resizeQuality: 'high',
+      });
+    } catch {
+      resized = await createImageBitmap(norm.file, {
+        resizeWidth: fitted.width,
+        resizeHeight: fitted.height,
+        resizeQuality: 'high',
+      });
+    }
     return {
       bitmap: resized,
       scaledNotice:

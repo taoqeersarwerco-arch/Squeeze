@@ -37,6 +37,8 @@ let nextScanSeq = 0;
 export function ScanNotesClient() {
   const [items, setItems] = useState<ScanQueueItem[]>([]);
   const [mode, setMode] = useState<ScanFilterMode>('whiteboard');
+  const [intensity, setIntensity] = useState(78);
+  const [autoTrim, setAutoTrim] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{
@@ -155,6 +157,8 @@ export function ScanNotesClient() {
         const res = await processNoteScanImage(item.file, {
           mode,
           rotationDeg: item.rotation,
+          intensity: intensity / 100,
+          autoTrim,
         });
         URL.revokeObjectURL(res.url);
         processed.push({
@@ -279,6 +283,40 @@ export function ScanNotesClient() {
                 </button>
               </div>
 
+              {mode !== 'original' && (
+                <div className="studio-tile p-3.5 flex flex-wrap items-center justify-between gap-4 text-[12px]">
+                  <div className="flex items-center gap-3 flex-1 min-w-[200px]">
+                    <label htmlFor="scan-intensity" className="font-semibold text-ink shrink-0">
+                      Filter strength ({intensity}%)
+                    </label>
+                    <input
+                      id="scan-intensity"
+                      type="range"
+                      min={20}
+                      max={100}
+                      value={intensity}
+                      onChange={(e) => {
+                        clearResult();
+                        setIntensity(Number(e.target.value));
+                      }}
+                      className="w-full max-w-xs accent-[var(--primary)]"
+                    />
+                  </div>
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-ink">
+                    <input
+                      type="checkbox"
+                      checked={autoTrim}
+                      onChange={(e) => {
+                        clearResult();
+                        setAutoTrim(e.target.checked);
+                      }}
+                      className="w-4 h-4 accent-[var(--primary)]"
+                    />
+                    <span>Auto-trim dark desk edges</span>
+                  </label>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
                 {items.map((item, idx) => (
                   <div key={item.id} className="studio-tile p-2.5 space-y-2">
@@ -291,9 +329,9 @@ export function ScanNotesClient() {
                           transform: `rotate(${item.rotation}deg)`,
                           filter:
                             mode === 'bw-notes'
-                              ? 'grayscale(1) contrast(1.45) brightness(1.08)'
+                              ? `grayscale(1) contrast(${(1.1 + (intensity / 100) * 0.5).toFixed(2)}) brightness(${(1.02 + (intensity / 100) * 0.1).toFixed(2)})`
                               : mode === 'whiteboard'
-                              ? 'contrast(1.22) brightness(1.08)'
+                              ? `contrast(${(1.05 + (intensity / 100) * 0.3).toFixed(2)}) brightness(${(1.02 + (intensity / 100) * 0.08).toFixed(2)})`
                               : 'none',
                         }}
                         className="max-w-full max-h-full object-contain transition-transform duration-200"

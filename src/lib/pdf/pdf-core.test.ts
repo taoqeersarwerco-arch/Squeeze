@@ -68,7 +68,9 @@ test('structurallyOptimizePdf clears private metadata when requested', async () 
   const raw = await doc.save();
 
   const cleaned = await structurallyOptimizePdf(raw, true);
-  const loaded = await PDFDocument.load(cleaned);
+  const loaded = await PDFDocument.load(cleaned, { updateMetadata: false });
   assert.equal(loaded.getAuthor() ?? '', '');
   assert.equal(loaded.getTitle() ?? '', '');
+  assert.equal(loaded.getCreator(), 'Squeeze');
+  assert.equal(loaded.getProducer(), 'Squeeze');
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, FileText, Plus, ShieldCheck } from 'lucide-react';
 
 interface PdfDropZoneProps {
@@ -22,38 +22,69 @@ export function PdfDropZone({
 }: PdfDropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [rejectedFiles, setRejectedFiles] = useState<string[]>([]);
 
   const acceptAttr = acceptImages
     ? '.pdf,application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif'
     : '.pdf,application/pdf';
 
-  const filterAccepted = (list: FileList | File[]): File[] => {
-    const arr = Array.from(list);
-    return arr.filter((file) => {
-      const name = file.name.toLowerCase();
-      const type = file.type.toLowerCase();
-      const isPdf = type === 'application/pdf' || name.endsWith('.pdf');
-      if (isPdf) return true;
-      if (!acceptImages) return false;
-      return (
-        type.startsWith('image/') ||
-        type === 'application/octet-stream' ||
-        name.endsWith('.jpg') ||
-        name.endsWith('.jpeg') ||
-        name.endsWith('.png') ||
-        name.endsWith('.webp') ||
-        name.endsWith('.heic') ||
-        name.endsWith('.heif') ||
-        name.endsWith('.avif')
-      );
-    });
-  };
+  const filterAccepted = useCallback(
+    (list: FileList | File[]): { valid: File[]; rejected: string[] } => {
+      const arr = Array.from(list);
+      const valid: File[] = [];
+      const rejected: string[] = [];
+
+      for (const file of arr) {
+        const name = file.name.toLowerCase();
+        const type = file.type.toLowerCase();
+        const isPdf = type === 'application/pdf' || name.endsWith('.pdf');
+        const isImg =
+          acceptImages &&
+          (type.startsWith('image/') ||
+            type === 'application/octet-stream' ||
+            /\.(jpe?g|png|webp|heic|heif|avif)$/i.test(name));
+        if (isPdf || isImg) {
+          valid.push(file);
+        } else {
+          rejected.push(
+            `${file.name} (${acceptImages ? 'needs PDF or photo' : 'needs .pdf file'})`
+          );
+        }
+      }
+      return { valid, rejected };
+    },
+    [acceptImages]
+  );
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const targetEl = e.target as HTMLElement | null;
+      if (
+        targetEl &&
+        (targetEl.tagName === 'INPUT' ||
+          targetEl.tagName === 'TEXTAREA' ||
+          targetEl.isContentEditable)
+      ) {
+        return;
+      }
+      if (!e.clipboardData?.files?.length) return;
+      const { valid, rejected } = filterAccepted(e.clipboardData.files);
+      setRejectedFiles(rejected);
+      if (valid.length > 0) {
+        e.preventDefault();
+        onFilesSelected(multiple ? valid : [valid[0]]);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [filterAccepted, multiple, onFilesSelected]);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
-    const valid = filterAccepted(e.dataTransfer.files);
+    const { valid, rejected } = filterAccepted(e.dataTransfer.files);
+    setRejectedFiles(rejected);
     if (valid.length > 0) {
       onFilesSelected(multiple ? valid : [valid[0]]);
     }
@@ -61,7 +92,8 @@ export function PdfDropZone({
 
   const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
-    const valid = filterAccepted(e.target.files);
+    const { valid, rejected } = filterAccepted(e.target.files);
+    setRejectedFiles(rejected);
     if (valid.length > 0) {
       onFilesSelected(multiple ? valid : [valid[0]]);
     }
@@ -103,11 +135,26 @@ export function PdfDropZone({
       <input
         ref={inputRef}
         type="file"
+        aria-label={title || 'Select PDF file'}
         multiple={multiple}
         accept={acceptAttr}
         onChange={handleInput}
-        className="hidden"
+        className="sr-only"
       />
+
+      {rejectedFiles.length > 0 && (
+        <div
+          role="alert"
+          className="mb-3 rounded-[var(--radius-inner)] bg-[var(--danger-soft)] border border-[var(--danger-border)] px-3.5 py-2.5 text-[12px] text-ink space-y-1"
+        >
+          <p className="font-semibold">Some files could not be opened here:</p>
+          {rejectedFiles.map((msg) => (
+            <p key={msg} className="font-mono text-[11px] text-ink-muted truncate">
+              {msg}
+            </p>
+          ))}
+        </div>
+      )}
 
       {compact ? (
         <div className="studio-card px-5 py-4 flex items-center justify-between gap-4 hover:border-edge-strong transition-colors">

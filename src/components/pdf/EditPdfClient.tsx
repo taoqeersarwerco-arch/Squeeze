@@ -8,10 +8,12 @@ import {
   Highlighter,
   Loader2,
   PenTool,
+  Redo2,
   Save,
   Signature,
   Type,
   Undo2,
+  Upload,
   X,
 } from 'lucide-react';
 import { PdfDropZone } from '@/components/pdf/PdfDropZone';
@@ -26,6 +28,7 @@ import { inspectAndPreparePdf } from '@/lib/pdf/load-checked-pdf';
 import { renderPdfPagesToBlobs } from '@/lib/pdf/pdf-render';
 import { commitPdfAnnotations, type PdfAnnotation } from '@/lib/pdf/pdf-edit';
 import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
+import { useBeforeUnloadGuard } from '@/lib/hooks/useBeforeUnloadGuard';
 
 type EditTool = 'text' | 'highlight' | 'whiteout' | 'ink' | 'signature';
 
@@ -54,7 +57,12 @@ export function EditPdfClient() {
   const [highlightColor, setHighlightColor] = useState('#FACC15');
   const [textSize, setTextSize] = useState(14);
   const [annotations, setAnnotations] = useState<PdfAnnotation[]>([]);
+  const [redoStack, setRedoStack] = useState<PdfAnnotation[]>([]);
+  const [zoomPct, setZoomPct] = useState(100);
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
+  const [rememberSig, setRememberSig] = useState(false);
+  const [sigTab, setSigTab] = useState<'draw' | 'type' | 'upload'>('draw');
+  const [typedSig, setTypedSig] = useState('');
   const [showSigModal, setShowSigModal] = useState(false);
 
   // Interactive draft states
@@ -82,7 +90,17 @@ export function EditPdfClient() {
   const pageUrlsRef = useRef<string[]>([]);
   const outUrlRef = useRef<string | null>(null);
 
+  useBeforeUnloadGuard(annotations.length > 0 && !result);
+
   useEffect(() => {
+    try {
+      const savedSig = localStorage.getItem('squeeze-saved-signature');
+      if (savedSig && savedSig.startsWith('data:image/')) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setSignatureDataUrl(savedSig);
+        setRememberSig(true);
+      }
+    } catch {}
     return () => {
       pageUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
       if (outUrlRef.current) URL.revokeObjectURL(outUrlRef.current);
@@ -191,20 +209,16 @@ export function EditPdfClient() {
         setShowSigModal(true);
         return;
       }
-      clearResult();
-      setAnnotations((prev) => [
-        ...prev,
-        {
-          id: `ann-${++nextAnnSeq}`,
-          type: 'signature',
-          pageIndex: pageIdx,
-          xPct: Math.max(0, xPct - 0.1),
-          yPct: Math.max(0, yPct - 0.04),
-          widthPct: 0.22,
-          heightPct: 0.08,
-          pngDataUrl: signatureDataUrl,
-        },
-      ]);
+      pushAnnotation({
+        id: `ann-${++nextAnnSeq}`,
+        type: 'signature',
+        pageIndex: pageIdx,
+        xPct: Math.max(0, xPct - 0.1),
+        yPct: Math.max(0, yPct - 0.04),
+        widthPct: 0.22,
+        heightPct: 0.08,
+        pngDataUrl: signatureDataUrl,
+      });
       return;
     }
 
@@ -237,38 +251,30 @@ export function EditPdfClient() {
       const widthPct = Math.abs(dragBox.currX - dragBox.startX);
       const heightPct = Math.abs(dragBox.currY - dragBox.startY);
       if (widthPct > 0.01 && heightPct > 0.01) {
-        clearResult();
-        setAnnotations((prev) => [
-          ...prev,
-          {
-            id: `ann-${++nextAnnSeq}`,
-            type: tool === 'whiteout' ? 'whiteout' : 'highlight',
-            pageIndex: pageIdx,
-            xPct,
-            yPct,
-            widthPct,
-            heightPct,
-            colorHex: tool === 'whiteout' ? '#FFFFFF' : highlightColor,
-          },
-        ]);
+        pushAnnotation({
+          id: `ann-${++nextAnnSeq}`,
+          type: tool === 'whiteout' ? 'whiteout' : 'highlight',
+          pageIndex: pageIdx,
+          xPct,
+          yPct,
+          widthPct,
+          heightPct,
+          colorHex: tool === 'whiteout' ? '#FFFFFF' : highlightColor,
+        });
       }
       setDragBox(null);
     }
 
     if (inkPoints) {
       if (inkPoints.length >= 2) {
-        clearResult();
-        setAnnotations((prev) => [
-          ...prev,
-          {
-            id: `ann-${++nextAnnSeq}`,
-            type: 'ink',
-            pageIndex: pageIdx,
-            points: inkPoints,
-            colorHex: inkColor,
-            strokeWidth: 2,
-          },
-        ]);
+        pushAnnotation({
+          id: `ann-${++nextAnnSeq}`,
+          type: 'ink',
+          pageIndex: pageIdx,
+          points: inkPoints,
+          colorHex: inkColor,
+          strokeWidth: 2,
+        });
       }
       setInkPoints(null);
     }
@@ -279,28 +285,64 @@ export function EditPdfClient() {
       setPendingTextPt(null);
       return;
     }
-    clearResult();
-    setAnnotations((prev) => [
-      ...prev,
-      {
-        id: `ann-${++nextAnnSeq}`,
-        type: 'text',
-        pageIndex: pageIdx,
-        xPct: pendingTextPt.xPct,
-        yPct: pendingTextPt.yPct,
-        text: draftText.trim(),
-        fontSize: textSize,
-        colorHex: inkColor,
-      },
-    ]);
+    pushAnnotation({
+      id: `ann-${++nextAnnSeq}`,
+      type: 'text',
+      pageIndex: pageIdx,
+      xPct: pendingTextPt.xPct,
+      yPct: pendingTextPt.yPct,
+      text: draftText.trim(),
+      fontSize: textSize,
+      colorHex: inkColor,
+    });
     setPendingTextPt(null);
     setDraftText('');
   };
 
-  const handleUndo = () => {
+  const pushAnnotation = (ann: PdfAnnotation) => {
     clearResult();
-    setAnnotations((prev) => prev.slice(0, -1));
+    setRedoStack([]);
+    setAnnotations((prev) => [...prev, ann]);
   };
+
+  const handleUndo = React.useCallback(() => {
+    setAnnotations((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1];
+      setRedoStack((r) => [...r, last]);
+      return prev.slice(0, -1);
+    });
+  }, []);
+
+  const handleRedo = React.useCallback(() => {
+    setRedoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const item = prev[prev.length - 1];
+      setAnnotations((a) => [...a, item]);
+      return prev.slice(0, -1);
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!file) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          handleRedo();
+        } else {
+          handleUndo();
+        }
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [file, handleUndo, handleRedo]);
 
   const handleSavePdf = async () => {
     if (!file || busy) return;
@@ -363,12 +405,59 @@ export function EditPdfClient() {
     sigDrawingRef.current = false;
   };
 
-  const saveSignature = () => {
-    const canvas = sigCanvasRef.current;
-    if (!canvas) return;
-    setSignatureDataUrl(canvas.toDataURL('image/png'));
+  const persistSignatureChoice = (dataUrl: string) => {
+    setSignatureDataUrl(dataUrl);
+    try {
+      if (rememberSig) {
+        localStorage.setItem('squeeze-saved-signature', dataUrl);
+      } else {
+        localStorage.removeItem('squeeze-saved-signature');
+      }
+    } catch {}
     setShowSigModal(false);
     setTool('signature');
+  };
+
+  const saveSignature = () => {
+    if (sigTab === 'type') {
+      const cleaned = typedSig.trim();
+      if (!cleaned) return;
+      const tmp = document.createElement('canvas');
+      tmp.width = 440;
+      tmp.height = 160;
+      const tctx = tmp.getContext('2d');
+      if (tctx) {
+        tctx.clearRect(0, 0, tmp.width, tmp.height);
+        tctx.fillStyle = '#181A20';
+        tctx.font = 'italic 54px Georgia, "Times New Roman", serif';
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'middle';
+        tctx.fillText(cleaned, tmp.width / 2, tmp.height / 2);
+        persistSignatureChoice(tmp.toDataURL('image/png'));
+      }
+      return;
+    }
+    const canvas = sigCanvasRef.current;
+    if (!canvas) return;
+    persistSignatureChoice(canvas.toDataURL('image/png'));
+  };
+
+  const handleUploadSigFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        persistSignatureChoice(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const clearSavedSignature = () => {
+    setSignatureDataUrl(null);
+    setRememberSig(false);
+    try {
+      localStorage.removeItem('squeeze-saved-signature');
+    } catch {}
   };
 
   const clearSignatureCanvas = () => {
@@ -515,23 +604,64 @@ export function EditPdfClient() {
                   )}
 
                   {tool === 'signature' && (
-                    <button
-                      type="button"
-                      onClick={() => setShowSigModal(true)}
-                      className="px-3 py-1.5 rounded-full bg-surface border border-edge text-[12px] font-semibold text-ink-muted hover:text-ink"
-                    >
-                      {signatureDataUrl ? 'Redraw signature' : 'Draw signature'}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowSigModal(true)}
+                        className="px-3 py-1.5 rounded-full bg-surface border border-edge text-[12px] font-semibold text-ink-muted hover:text-ink"
+                      >
+                        {signatureDataUrl ? 'Change signature' : 'Create signature'}
+                      </button>
+                      {signatureDataUrl && (
+                        <button
+                          type="button"
+                          onClick={clearSavedSignature}
+                          className="px-2.5 py-1.5 rounded-full bg-surface border border-edge text-[11px] font-semibold text-ink-subtle hover:text-ink"
+                        >
+                          Clear saved
+                        </button>
+                      )}
+                    </div>
                   )}
+
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-edge text-[11px] font-mono text-ink-muted">
+                    <label htmlFor="pdf-zoom-range" className="sr-only">
+                      Page zoom percentage
+                    </label>
+                    <span>Zoom</span>
+                    <input
+                      id="pdf-zoom-range"
+                      type="range"
+                      min={100}
+                      max={225}
+                      step={25}
+                      value={zoomPct}
+                      onChange={(e) => setZoomPct(Number(e.target.value))}
+                      className="w-16 accent-[var(--primary)]"
+                    />
+                    <span className="text-ink font-semibold">{zoomPct}%</span>
+                  </div>
 
                   <button
                     type="button"
                     onClick={handleUndo}
                     disabled={annotations.length === 0}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface border border-edge text-[12px] font-semibold text-ink-muted hover:text-ink disabled:opacity-40"
+                    title="Undo (Ctrl+Z)"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-surface border border-edge text-[12px] font-semibold text-ink-muted hover:text-ink disabled:opacity-40"
                   >
                     <Undo2 className="w-3.5 h-3.5" />
                     <span>Undo</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleRedo}
+                    disabled={redoStack.length === 0}
+                    title="Redo (Ctrl+Shift+Z)"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-surface border border-edge text-[12px] font-semibold text-ink-muted hover:text-ink disabled:opacity-40"
+                  >
+                    <Redo2 className="w-3.5 h-3.5" />
+                    <span>Redo</span>
                   </button>
 
                   <button
@@ -603,17 +733,26 @@ export function EditPdfClient() {
                   <span>Loading interactive page canvas...</span>
                 </div>
               ) : (
-                <div className="flex justify-center overflow-x-auto py-2">
+                <div className="overflow-auto py-2">
                   <div
                     ref={stageRef}
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={handlePointerUp}
-                    className={`relative bg-white shadow-xl border border-black/15 select-none touch-none max-w-full ${
+                    className={`relative mx-auto bg-white shadow-xl border border-black/15 select-none touch-none ${
                       tool === 'text' ? 'cursor-text' : 'cursor-crosshair'
                     }`}
-                    style={{ width: 'min(760px, 100%)', aspectRatio: `${currentPage.width} / ${currentPage.height}` }}
+                    style={{
+                      width: `${Math.round((760 * zoomPct) / 100)}px`,
+                      minWidth: '100%',
+                      aspectRatio: `${currentPage.width} / ${currentPage.height}`,
+                    }}
                   >
+                    {/* Subtle form alignment snap guides */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-1/2 border-l border-dashed border-primary/25"
+                    />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={currentPage.url}
@@ -798,18 +937,21 @@ export function EditPdfClient() {
         )}
       </div>
 
-      {/* Signature Drawing Modal */}
+      {/* Signature Creation Modal (Draw / Type / Upload + Opt-in Storage) */}
       {showSigModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--backdrop-scrim)] backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="Draw Signature"
+          aria-label="Add Signature"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setShowSigModal(false);
+          }}
         >
           <div className="w-full max-w-md studio-tray bg-surface-strong shadow-2xl">
             <div className="studio-card p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-[16px] font-bold text-ink">Draw your signature</h2>
+                <h2 className="text-[16px] font-bold text-ink">Create your signature</h2>
                 <button
                   type="button"
                   onClick={() => setShowSigModal(false)}
@@ -820,31 +962,106 @@ export function EditPdfClient() {
                 </button>
               </div>
 
-              <canvas
-                ref={sigCanvasRef}
-                width={440}
-                height={180}
-                onPointerDown={startSigStroke}
-                onPointerMove={moveSigStroke}
-                onPointerUp={endSigStroke}
-                className="w-full h-44 rounded-[var(--radius-inner)] bg-white border border-black/15 cursor-crosshair touch-none"
-              />
+              <div className="flex gap-1.5 p-1 rounded-full bg-surface border border-edge text-[12px] font-semibold">
+                {(['draw', 'type', 'upload'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setSigTab(t)}
+                    className={`flex-1 py-1.5 rounded-full capitalize transition-colors ${
+                      sigTab === t
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {t === 'draw' ? 'Draw' : t === 'type' ? 'Type' : 'Upload'}
+                  </button>
+                ))}
+              </div>
+
+              {sigTab === 'draw' && (
+                <canvas
+                  ref={sigCanvasRef}
+                  width={440}
+                  height={180}
+                  onPointerDown={startSigStroke}
+                  onPointerMove={moveSigStroke}
+                  onPointerUp={endSigStroke}
+                  className="w-full h-44 rounded-[var(--radius-inner)] bg-white border border-black/15 cursor-crosshair touch-none"
+                />
+              )}
+
+              {sigTab === 'type' && (
+                <div className="space-y-3">
+                  <input
+                    type="text"
+                    value={typedSig}
+                    onChange={(e) => setTypedSig(e.target.value)}
+                    placeholder="Type your full name..."
+                    aria-label="Type signature name"
+                    className="w-full h-10 px-3 rounded-[var(--radius-inner)] bg-surface border border-edge text-[14px] text-ink focus:outline-none"
+                  />
+                  <div className="h-28 rounded-[var(--radius-inner)] bg-white border border-black/15 flex items-center justify-center px-4 overflow-hidden">
+                    <span
+                      className="text-3xl italic text-[#181A20]"
+                      style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+                    >
+                      {typedSig.trim() || 'Signature preview'}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {sigTab === 'upload' && (
+                <label className="flex flex-col items-center justify-center h-36 rounded-[var(--radius-inner)] bg-surface border border-dashed border-edge-strong cursor-pointer text-center p-4 space-y-2 hover:border-primary">
+                  <Upload className="w-5 h-5 text-primary" />
+                  <span className="text-[12px] font-semibold text-ink">
+                    Choose a clear signature PNG or JPG
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadSigFile(f);
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+              )}
+
+              <label className="inline-flex items-center gap-2 text-[12px] text-ink-muted cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={rememberSig}
+                  onChange={(e) => setRememberSig(e.target.checked)}
+                  className="w-3.5 h-3.5 accent-[var(--primary)]"
+                />
+                <span>Remember signature on this device</span>
+              </label>
 
               <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={clearSignatureCanvas}
-                  className="text-[12px] font-semibold text-ink-muted hover:text-ink"
-                >
-                  Clear pad
-                </button>
-                <button
-                  type="button"
-                  onClick={saveSignature}
-                  className="px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold"
-                >
-                  Use Signature
-                </button>
+                {sigTab === 'draw' ? (
+                  <button
+                    type="button"
+                    onClick={clearSignatureCanvas}
+                    className="text-[12px] font-semibold text-ink-muted hover:text-ink"
+                  >
+                    Clear pad
+                  </button>
+                ) : (
+                  <span />
+                )}
+                {sigTab !== 'upload' && (
+                  <button
+                    type="button"
+                    onClick={saveSignature}
+                    disabled={sigTab === 'type' && !typedSig.trim()}
+                    className="px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold disabled:opacity-50"
+                  >
+                    Use Signature
+                  </button>
+                )}
               </div>
             </div>
           </div>

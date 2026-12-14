@@ -39,6 +39,7 @@ export function SplitPdfClient() {
   const [thumbProgress, setThumbProgress] = useState('');
   const [mode, setMode] = useState<SplitMode>('visual');
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set());
+  const [lastClickedPage, setLastClickedPage] = useState<number | null>(null);
   const [rangeText, setRangeText] = useState('1-3');
   const [chunkSize, setChunkSize] = useState(5);
   const [busy, setBusy] = useState(false);
@@ -126,14 +127,23 @@ export function SplitPdfClient() {
     }
   };
 
-  const togglePage = (p: number) => {
+  const togglePage = (p: number, shiftKey = false) => {
     clearOutputs();
     setSelectedPages((prev) => {
       const next = new Set(prev);
-      if (next.has(p)) next.delete(p);
-      else next.add(p);
+      if (shiftKey && lastClickedPage !== null) {
+        const lo = Math.min(lastClickedPage, p);
+        const hi = Math.max(lastClickedPage, p);
+        for (let page = lo; page <= hi; page += 1) {
+          next.add(page);
+        }
+      } else {
+        if (next.has(p)) next.delete(p);
+        else next.add(p);
+      }
       return next;
     });
+    setLastClickedPage(p);
   };
 
   const handleRunSplit = async () => {
@@ -326,7 +336,7 @@ export function SplitPdfClient() {
                           <button
                             key={t.pageNumber}
                             type="button"
-                            onClick={() => togglePage(t.pageNumber)}
+                            onClick={(e) => togglePage(t.pageNumber, e.shiftKey)}
                             className={`group p-2 rounded-[var(--radius-inner)] text-left transition-colors ${
                               isSelected
                                 ? 'bg-primary-soft border border-primary'

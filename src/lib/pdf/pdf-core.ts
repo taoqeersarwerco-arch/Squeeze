@@ -32,6 +32,22 @@ async function getPdfLib() {
   return import('pdf-lib');
 }
 
+export function applySqueezePdfMetadata(doc: {
+  setTitle: (v: string) => void;
+  setAuthor: (v: string) => void;
+  setSubject: (v: string) => void;
+  setCreator: (v: string) => void;
+  setProducer: (v: string) => void;
+  setKeywords: (v: string[]) => void;
+}): void {
+  doc.setTitle('');
+  doc.setAuthor('');
+  doc.setSubject('');
+  doc.setKeywords([]);
+  doc.setCreator('Squeeze');
+  doc.setProducer('Squeeze');
+}
+
 export async function getPdfPageCount(bytes: ArrayBuffer | Uint8Array): Promise<number> {
   const { PDFDocument } = await getPdfLib();
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: false });
@@ -58,6 +74,7 @@ export async function extractPdfPages(
   for (const page of copied) {
     outDoc.addPage(page);
   }
+  applySqueezePdfMetadata(outDoc);
   return outDoc.save({ useObjectStreams: true });
 }
 
@@ -118,6 +135,7 @@ export async function rebuildPdfWithPageOps(
     throw new Error('No pages remained after edits.');
   }
 
+  applySqueezePdfMetadata(outDoc);
   return outDoc.save({ useObjectStreams: true });
 }
 
@@ -158,6 +176,7 @@ export async function mergeInputsToPdf(
     });
   }
 
+  applySqueezePdfMetadata(outDoc);
   return outDoc.save({ useObjectStreams: true });
 }
 
@@ -189,6 +208,7 @@ export async function imagesToPdf(
     });
   }
 
+  applySqueezePdfMetadata(outDoc);
   return outDoc.save({ useObjectStreams: true });
 }
 
@@ -205,12 +225,7 @@ export async function structurallyOptimizePdf(
   }
 
   if (stripMetadata) {
-    outDoc.setTitle('');
-    outDoc.setAuthor('');
-    outDoc.setSubject('');
-    outDoc.setCreator('');
-    outDoc.setProducer('');
-    outDoc.setKeywords([]);
+    applySqueezePdfMetadata(outDoc);
   }
 
   return outDoc.save({ useObjectStreams: true, addDefaultPage: false });

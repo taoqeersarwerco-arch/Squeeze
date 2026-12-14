@@ -1,25 +1,46 @@
 'use client';
 
-import { markModelReady } from '../model-cache';
+import { markModelReady, type LocalModelId } from '../model-cache';
 import { beginWorkerJob } from '../perf/motion-budget';
 import { trackToolEvent } from '../analytics';
+
+export type OcrLanguage = 'eng' | 'hin' | 'ben';
 
 export interface OcrProgressUpdate {
   phase: 'downloading' | 'preparing' | 'reading';
   percent?: number;
 }
 
+export interface OcrStructuredResult {
+  text: string;
+  lowConfidenceWords: string[];
+}
+
+export function getOcrModelIdForLanguage(lang: OcrLanguage): LocalModelId {
+  if (lang === 'hin') return 'tesseract-hin';
+  if (lang === 'ben') return 'tesseract-ben';
+  return 'tesseract-eng';
+}
+
+function normalizeParagraphs(raw: string): string {
+  return raw
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 /**
  * Runs Tesseract.js using self-hosted worker & WASM files (/workers/tesseract/)
  * so third-party JavaScript never runs from an external CDN under strict CSP.
- * Only the traineddata language pack fetches from cdn.jsdelivr.net once and caches locally.
  */
-export async function recognizeTextLocally(
+export async function recognizeTextWithMeta(
   imageInput: File | Blob,
-  lang: string = 'eng',
+  lang: OcrLanguage = 'eng',
   onProgress?: (update: OcrProgressUpdate) => void
-): Promise<string> {
+): Promise<OcrStructuredResult> {
   const endJob = beginWorkerJob();
+  const modelId = getOcrModelIdForLanguage(lang);
   const { createWorker } = await import('tesseract.js');
 
   const worker = await createWorker(lang, 1, {
@@ -44,11 +65,63 @@ export async function recognizeTextLocally(
 
   try {
     const res = await worker.recognize(imageInput);
-    markModelReady('tesseract-eng');
-    trackToolEvent({ event: 'model_download_completed', tool: 'tesseract-eng' });
-    return res.data.text.trim();
+    markModelReady(modelId);
+    trackToolEvent({ event: 'model_download_completed', tool: modelId });
+
+    const dataObj = res.data as {
+      text: string;
+      blocks?: Array<{
+        paragraphs?: Array<{
+          lines?: Array<{
+            words?: Array<{ text?: string; confidence?: number }>;
+          }>;
+        }>;
+      }> | null;
+      words?: Array<{ text?: string; confidence?: number }>;
+    };
+
+    const collectedWords: Array<{ text?: string; confidence?: number }> = [];
+    if (Array.isArray(dataObj.words)) {
+      collectedWords.push(...dataObj.words);
+    } else if (Array.isArray(dataObj.blocks)) {
+      for (const blk of dataObj.blocks) {
+        for (const para of blk.paragraphs ?? []) {
+          for (const line of para.lines ?? []) {
+            collectedWords.push(...(line.words ?? []));
+          }
+        }
+      }
+    }
+
+    const unclearSet = new Set<string>();
+    for (const w of collectedWords) {
+      const cleaned = (w.text || '').trim();
+      if (
+        cleaned.length >= 2 &&
+        typeof w.confidence === 'number' &&
+        w.confidence > 0 &&
+        w.confidence < 72
+      ) {
+        unclearSet.add(cleaned);
+        if (unclearSet.size >= 12) break;
+      }
+    }
+
+    return {
+      text: normalizeParagraphs(dataObj.text || ''),
+      lowConfidenceWords: Array.from(unclearSet),
+    };
   } finally {
     await worker.terminate();
     endJob();
   }
+}
+
+export async function recognizeTextLocally(
+  imageInput: File | Blob,
+  lang: OcrLanguage = 'eng',
+  onProgress?: (update: OcrProgressUpdate) => void
+): Promise<string> {
+  const out = await recognizeTextWithMeta(imageInput, lang, onProgress);
+  return out.text;
 }

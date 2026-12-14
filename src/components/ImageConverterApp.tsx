@@ -10,6 +10,7 @@ import {
 } from '@/lib/types';
 import { DEFAULT_SETTINGS, FORMATS } from '@/lib/constants';
 import { detectFormatWithMagicBytes, formatBytes, getEngine } from '@/lib/engine';
+import { useBeforeUnloadGuard } from '@/lib/hooks/useBeforeUnloadGuard';
 import { classifyDroppedBatchWithMagic } from '@/lib/workspace/smart-router';
 import { SOFT_WARN_IMAGE_BATCH } from '@/lib/image/canvas-limits';
 import { saveWorkspaceHandoff } from '@/lib/workspace/file-handoff';
@@ -24,6 +25,7 @@ import { Footer } from './Footer';
 import { ToolDirectory } from './ToolDirectory';
 import { WorkflowShowcase } from './WorkflowShowcase';
 import { OfflineProofCard } from './OfflineProofCard';
+import { InstallAppBanner } from './InstallAppBanner';
 import { ToolFeedbackWidget } from './feedback/ToolFeedbackWidget';
 import { ToolErrorBoundary } from './workspace/ToolErrorBoundary';
 import { trackToolEvent } from '@/lib/analytics';
@@ -60,6 +62,20 @@ export function ImageConverterApp({
   const [prevTargetFormat, setPrevTargetFormat] = useState(initialTargetFormat);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const activeUrlsRef = useRef<Set<string>>(new Set());
+
+  const hasInFlight = items.some((i) => i.status === 'processing' || i.status === 'pending');
+  useBeforeUnloadGuard(hasInFlight);
+
+  useEffect(() => {
+    if (initialTargetFormat) return;
+    try {
+      const savedFmt = localStorage.getItem('squeeze-last-target-format') as SupportedFormat | null;
+      if (savedFmt && savedFmt in FORMATS) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setSettings((prev) => ({ ...prev, targetFormat: savedFmt }));
+      }
+    } catch {}
+  }, [initialTargetFormat]);
 
   if (initialTargetFormat !== prevTargetFormat) {
     setPrevTargetFormat(initialTargetFormat);
@@ -340,6 +356,11 @@ export function ImageConverterApp({
         ...(goalOverride ? { goal: goalOverride } : {}),
       };
       setSettings(nextSettings);
+      if (!initialTargetFormat) {
+        try {
+          localStorage.setItem('squeeze-last-target-format', newFormat);
+        } catch {}
+      }
       setItems((prev) => prev.map((item) => ({ ...item, targetFormat: newFormat })));
       if (items.length > 0) {
         items.forEach((item) => {
@@ -347,7 +368,7 @@ export function ImageConverterApp({
         });
       }
     },
-    [items, processItem, settings]
+    [initialTargetFormat, items, processItem, settings]
   );
 
   const hasItems = items.length > 0;
@@ -708,6 +729,8 @@ export function ImageConverterApp({
                 onUpdateTargetFormat={handleUpdateTargetFormat}
                 slugifyNames={settings.slugifyNames}
               />
+
+              <InstallAppBanner show={items.some((i) => i.status === 'done')} />
             </section>
           )}
           </ToolErrorBoundary>

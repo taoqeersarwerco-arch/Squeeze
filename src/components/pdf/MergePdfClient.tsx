@@ -197,6 +197,7 @@ export function MergePdfClient() {
   };
 
   const totalPagesEstimate = queue.reduce((sum, q) => sum + q.pages, 0);
+  const totalBytesEstimate = queue.reduce((sum, q) => sum + q.file.size, 0);
 
   useWorkspaceHandoff('merge', (files) => handleAddFiles(files));
 
@@ -271,7 +272,7 @@ export function MergePdfClient() {
                 <div>
                   <h2 className="text-[15px] font-bold text-ink">
                     File Order ({queue.length} {queue.length === 1 ? 'item' : 'items'} · {totalPagesEstimate}{' '}
-                    {totalPagesEstimate === 1 ? 'page' : 'pages'})
+                    {totalPagesEstimate === 1 ? 'page' : 'pages'} · ~{formatBytes(totalBytesEstimate)})
                   </h2>
                   <p className="text-[12px] text-ink-muted">
                     Files are joined from top to bottom.

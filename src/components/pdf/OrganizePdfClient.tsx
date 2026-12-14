@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Copy,
   FilePlus2,
+  GripVertical,
   Loader2,
   RotateCcw,
   RotateCw,
@@ -52,6 +53,8 @@ export function OrganizePdfClient() {
   } | null>(null);
   const [loadingThumbs, setLoadingThumbs] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [dropTargetIdx, setDropTargetIdx] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{
     url: string;
@@ -343,15 +346,55 @@ export function OrganizePdfClient() {
                   {cards.map((card, idx) => (
                     <div
                       key={card.id}
-                      className="studio-tile p-3 flex flex-col justify-between gap-2.5"
+                      draggable
+                      tabIndex={0}
+                      aria-label={`Page ${idx + 1}. Drag or press Alt+ArrowLeft / Alt+ArrowUp and Alt+ArrowRight / Alt+ArrowDown to reorder.`}
+                      onDragStart={() => setDragIdx(idx)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (dropTargetIdx !== idx) setDropTargetIdx(idx);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (dragIdx !== null && dragIdx !== idx) {
+                          clearResult();
+                          setCards((prev) => {
+                            const next = [...prev];
+                            const [picked] = next.splice(dragIdx, 1);
+                            next.splice(idx, 0, picked);
+                            return next;
+                          });
+                        }
+                        setDragIdx(null);
+                        setDropTargetIdx(null);
+                      }}
+                      onDragEnd={() => {
+                        setDragIdx(null);
+                        setDropTargetIdx(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowUp')) {
+                          e.preventDefault();
+                          moveCard(idx, -1);
+                        } else if (e.altKey && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) {
+                          e.preventDefault();
+                          moveCard(idx, 1);
+                        }
+                      }}
+                      className={`studio-tile p-3 flex flex-col justify-between gap-2.5 cursor-grab active:cursor-grabbing transition-shadow ${
+                        dropTargetIdx === idx && dragIdx !== idx ? 'ring-2 ring-primary' : ''
+                      }`}
                     >
                       <div className="flex items-center justify-between text-[11px] font-semibold">
-                        <span className="text-ink">
-                          #{idx + 1}{' '}
-                          <span className="text-ink-subtle font-normal">
-                            {card.kind === 'blank'
-                              ? '(Blank)'
-                              : `(Orig ${card.originalPageNumber})`}
+                        <span className="inline-flex items-center gap-1 text-ink">
+                          <GripVertical className="w-3 h-3 text-ink-subtle shrink-0" />
+                          <span>
+                            #{idx + 1}{' '}
+                            <span className="text-ink-subtle font-normal">
+                              {card.kind === 'blank'
+                                ? '(Blank)'
+                                : `(Orig ${card.originalPageNumber})`}
+                            </span>
                           </span>
                         </span>
                         {card.rotationDelta !== 0 && (

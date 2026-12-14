@@ -1,4 +1,4 @@
-export type LocalModelId = 'florence2' | 'tesseract-eng';
+export type LocalModelId = 'florence2' | 'tesseract-eng' | 'tesseract-hin' | 'tesseract-ben';
 
 export interface LocalModelSpec {
   id: LocalModelId;
@@ -28,6 +28,24 @@ export const LOCAL_MODEL_SPECS: Record<LocalModelId, LocalModelSpec> = {
     approxBytes: 15 * 1024 * 1024,
     cdnHost: 'cdn.jsdelivr.net',
     matchSubstrings: ['eng.traineddata', '@tesseract.js-data/eng'],
+  },
+  'tesseract-hin': {
+    id: 'tesseract-hin',
+    label: 'Printed Text Reader (Hindi OCR)',
+    usedBy: 'Copy Text from Photo (Devanagari)',
+    approxSizeLabel: '~12 MB',
+    approxBytes: 12 * 1024 * 1024,
+    cdnHost: 'cdn.jsdelivr.net',
+    matchSubstrings: ['hin.traineddata', '@tesseract.js-data/hin'],
+  },
+  'tesseract-ben': {
+    id: 'tesseract-ben',
+    label: 'Printed Text Reader (Bengali OCR)',
+    usedBy: 'Copy Text from Photo (Bengali)',
+    approxSizeLabel: '~12 MB',
+    approxBytes: 12 * 1024 * 1024,
+    cdnHost: 'cdn.jsdelivr.net',
+    matchSubstrings: ['ben.traineddata', '@tesseract.js-data/ben'],
   },
 };
 
@@ -244,7 +262,12 @@ export async function inspectCachedModels(): Promise<CachedModelSnapshot[]> {
   const readyRec = readJsonRecord(READY_STORAGE_KEY);
   const snapshots: CachedModelSnapshot[] = [];
 
-  for (const id of ['florence2', 'tesseract-eng'] as LocalModelId[]) {
+  for (const id of [
+    'florence2',
+    'tesseract-eng',
+    'tesseract-hin',
+    'tesseract-ben',
+  ] as LocalModelId[]) {
     const spec = LOCAL_MODEL_SPECS[id];
     const info =
       id === 'florence2'
@@ -285,7 +308,7 @@ export async function deleteCachedModel(id: LocalModelId): Promise<void> {
     }
   }
 
-  if (id === 'tesseract-eng' && typeof indexedDB !== 'undefined') {
+  if (id.startsWith('tesseract-') && typeof indexedDB !== 'undefined') {
     await new Promise<void>((resolve) => {
       try {
         const openReq = indexedDB.open(TESSERACT_IDB_NAME);

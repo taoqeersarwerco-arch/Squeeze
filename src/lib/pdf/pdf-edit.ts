@@ -1,3 +1,5 @@
+import { applySqueezePdfMetadata } from './pdf-core';
+
 export type PdfAnnotation =
   | {
       id: string;
@@ -370,5 +372,6 @@ export async function commitPdfAnnotations(
     }
   }
 
+  applySqueezePdfMetadata(doc);
   return doc.save({ useObjectStreams: true });
 }

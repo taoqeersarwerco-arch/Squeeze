@@ -19,13 +19,27 @@ import {
   hasModelConsent,
   isModelReadyLocally,
 } from '@/lib/model-cache';
-import { recognizeTextLocally } from '@/lib/ocr/local-ocr';
+import {
+  getOcrModelIdForLanguage,
+  recognizeTextWithMeta,
+  type OcrLanguage,
+} from '@/lib/ocr/local-ocr';
+
+const OCR_LANG_STORAGE_KEY = 'squeeze-ocr-lang';
+
+const OCR_LANGUAGES: { id: OcrLanguage; label: string }[] = [
+  { id: 'eng', label: 'English' },
+  { id: 'hin', label: 'Hindi (हिन्दी)' },
+  { id: 'ben', label: 'Bengali (বাংলা)' },
+];
 
 export function OcrClient() {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [lang, setLang] = useState<OcrLanguage>('eng');
   const [busy, setBusy] = useState(false);
   const [extractedText, setExtractedText] = useState('');
+  const [lowConfidenceWords, setLowConfidenceWords] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [modelReady, setModelReady] = useState(false);
@@ -39,58 +53,81 @@ export function OcrClient() {
   const pendingFileRef = useRef<File | null>(null);
   const runIdRef = useRef(0);
 
+  const activeModelId = getOcrModelIdForLanguage(lang);
+
   useEffect(() => {
-    isModelReadyLocally('tesseract-eng').then((ready) => setModelReady(ready));
+    try {
+      const saved = localStorage.getItem(OCR_LANG_STORAGE_KEY);
+      if (saved === 'eng' || saved === 'hin' || saved === 'ben') {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setLang(saved);
+      }
+    } catch {}
     return () => {
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     };
   }, []);
 
-  const runOcrWithPermission = useCallback(async (picked: File) => {
-    const runId = ++runIdRef.current;
-    setError('');
-    setBusy(true);
-    setDownloadPct(undefined);
+  useEffect(() => {
+    isModelReadyLocally(activeModelId).then((ready) => setModelReady(ready));
+  }, [activeModelId]);
 
-    try {
-      const normalized = await normalizeImageInputFile(picked);
-      if (runId !== runIdRef.current) return;
+  const runOcrWithPermission = useCallback(
+    async (picked: File, targetLang: OcrLanguage) => {
+      const runId = ++runIdRef.current;
+      setError('');
+      setBusy(true);
+      setDownloadPct(undefined);
 
-      const text = await recognizeTextLocally(normalized.file, 'eng', (upd) => {
+      try {
+        const normalized = await normalizeImageInputFile(picked);
         if (runId !== runIdRef.current) return;
-        if (upd.phase === 'downloading') {
-          setDownloadingModel(true);
-          setDownloadPct(upd.percent);
-        } else {
-          setDownloadingModel(false);
-        }
-      });
 
-      if (runId === runIdRef.current) {
-        setModelReady(true);
-        setNeedsConsent(false);
-        setDeclined(false);
-        setDownloadingModel(false);
-        setExtractedText(text);
-      }
-    } catch (err) {
-      if (runId === runIdRef.current) {
-        setDownloadingModel(false);
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Could not read text clearly from that image. Try a sharper photo.'
+        const out = await recognizeTextWithMeta(
+          normalized.file,
+          targetLang,
+          (upd) => {
+            if (runId !== runIdRef.current) return;
+            if (upd.phase === 'downloading') {
+              setDownloadingModel(true);
+              setDownloadPct(upd.percent);
+            } else {
+              setDownloadingModel(false);
+            }
+          }
         );
+
+        if (runId === runIdRef.current) {
+          setModelReady(true);
+          setNeedsConsent(false);
+          setDeclined(false);
+          setDownloadingModel(false);
+          setExtractedText(out.text);
+          setLowConfidenceWords(out.lowConfidenceWords);
+        }
+      } catch (err) {
+        if (runId === runIdRef.current) {
+          setDownloadingModel(false);
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Could not read text clearly from that image. Try a sharper photo.'
+          );
+        }
+      } finally {
+        if (runId === runIdRef.current) {
+          setBusy(false);
+        }
       }
-    } finally {
-      if (runId === runIdRef.current) {
-        setBusy(false);
-      }
-    }
-  }, []);
+    },
+    []
+  );
 
   const handleFileChosen = useCallback(
-    async (picked: File) => {
+    async (picked: File, overrideLang?: OcrLanguage) => {
+      const targetLang = overrideLang ?? lang;
+      const targetModelId = getOcrModelIdForLanguage(targetLang);
+
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
       const nextUrl = URL.createObjectURL(picked);
       previewUrlRef.current = nextUrl;
@@ -98,30 +135,69 @@ export function OcrClient() {
       setFile(picked);
       setPreviewUrl(nextUrl);
       setExtractedText('');
+      setLowConfidenceWords([]);
       setError('');
       setDeclined(false);
       pendingFileRef.current = picked;
 
-      const ready = await isModelReadyLocally('tesseract-eng');
+      const ready = await isModelReadyLocally(targetModelId);
       setModelReady(ready);
 
-      if (ready || hasModelConsent('tesseract-eng')) {
+      if (ready || hasModelConsent(targetModelId)) {
         setNeedsConsent(false);
-        void runOcrWithPermission(picked);
+        void runOcrWithPermission(picked, targetLang);
       } else {
         setNeedsConsent(true);
       }
     },
-    [runOcrWithPermission]
+    [lang, runOcrWithPermission]
   );
 
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i += 1) {
+        if (items[i].type.startsWith('image/')) {
+          const pasted = items[i].getAsFile();
+          if (pasted) {
+            e.preventDefault();
+            void handleFileChosen(pasted);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [handleFileChosen]);
+
+  const handleChangeLanguage = (nextLang: OcrLanguage) => {
+    setLang(nextLang);
+    try {
+      localStorage.setItem(OCR_LANG_STORAGE_KEY, nextLang);
+    } catch {}
+    if (file) {
+      void handleFileChosen(file, nextLang);
+    }
+  };
+
   const handleConfirmDownload = () => {
-    grantModelConsent('tesseract-eng');
+    grantModelConsent(activeModelId);
     setNeedsConsent(false);
     setDeclined(false);
     const queued = pendingFileRef.current || file;
     if (queued) {
-      void runOcrWithPermission(queued);
+      void runOcrWithPermission(queued, lang);
     }
   };
 
@@ -146,12 +222,12 @@ export function OcrClient() {
     <StudentToolLayout
       currentPath="/student/ocr"
       title="Copy Text from Photo"
-      subtitle="Upload a screenshot, textbook page, or slide photo and copy the words right into your notes."
+      subtitle="Upload or paste (Ctrl+V) a screenshot, textbook page, or slide photo and copy the words right into your notes."
       quickSummaryTitle="Turn screenshots and book photos into editable text"
-      quickSummaryBody="Pick any clear photo of printed text on the left, then copy or save the text on the right."
+      quickSummaryBody="Supports English, Hindi, and Bengali printed text. Keeps paragraph breaks intact and flags uncertain words so you can proofread quickly."
       specsHeading="Copy Text from Photo at a glance"
       specs={[
-        { label: 'Best inputs', value: 'Screenshots, printed pages, textbook photos, crisp lecture slides' },
+        { label: 'Languages', value: 'English, Hindi (हिन्दी), and Bengali (বাংলা) downloaded on demand' },
         { label: 'Save as', value: 'Copy straight to clipboard or download as a .txt note' },
         { label: 'Privacy', value: 'Runs right on your device · Nothing uploaded', highlight: true },
       ]}
@@ -162,7 +238,7 @@ export function OcrClient() {
         },
         {
           question: 'Can I edit the text before copying?',
-          answer: 'Yes, click inside the output box to fix or trim anything before copying.',
+          answer: 'Yes, click inside the output box to fix or trim anything before copying. Uncertain words are listed below for quick checking.',
         },
       ]}
     >
@@ -172,13 +248,14 @@ export function OcrClient() {
             <input
               ref={inputRef}
               type="file"
+              aria-label="Choose screenshot or photo to read text"
               accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif"
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) handleFileChosen(f);
                 e.target.value = '';
               }}
-              className="hidden"
+              className="sr-only"
             />
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -193,7 +270,7 @@ export function OcrClient() {
                     </p>
                     {modelReady && (
                       <ModelConsentCard
-                        modelId="tesseract-eng"
+                        modelId={activeModelId}
                         state="ready"
                         onAccept={handleConfirmDownload}
                       />
@@ -202,12 +279,28 @@ export function OcrClient() {
                   <p className="text-[12px] text-ink-muted">
                     {file
                       ? formatBytes(file.size)
-                      : 'Supports JPG, PNG, WebP, and iPhone HEIC photos.'}
+                      : 'Supports JPG, PNG, WebP, HEIC, or Ctrl+V paste.'}
                   </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <label htmlFor="ocr-lang" className="sr-only">
+                  Document language
+                </label>
+                <select
+                  id="ocr-lang"
+                  value={lang}
+                  onChange={(e) => handleChangeLanguage(e.target.value as OcrLanguage)}
+                  className="h-10 px-3 rounded-full bg-surface border border-edge text-[12px] font-semibold text-ink focus:outline-none"
+                >
+                  {OCR_LANGUAGES.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+
                 <button
                   type="button"
                   onClick={() => inputRef.current?.click()}
@@ -221,7 +314,7 @@ export function OcrClient() {
 
             {needsConsent && !modelReady && (
               <ModelConsentCard
-                modelId="tesseract-eng"
+                modelId={activeModelId}
                 state={declined ? 'declined' : 'needs-consent'}
                 onAccept={handleConfirmDownload}
                 onDecline={() => {
@@ -233,7 +326,7 @@ export function OcrClient() {
 
             {declined && !needsConsent && !modelReady && (
               <ModelConsentCard
-                modelId="tesseract-eng"
+                modelId={activeModelId}
                 state="declined"
                 onAccept={handleConfirmDownload}
               />
@@ -241,7 +334,7 @@ export function OcrClient() {
 
             {downloadingModel && (
               <ModelConsentCard
-                modelId="tesseract-eng"
+                modelId={activeModelId}
                 state="downloading"
                 percent={downloadPct}
                 onAccept={handleConfirmDownload}
@@ -305,17 +398,37 @@ export function OcrClient() {
                       </div>
                     </div>
                   ) : (
-                    <textarea
-                      value={extractedText}
-                      onChange={(e) => setExtractedText(e.target.value)}
-                      placeholder={
-                        needsConsent || declined
-                          ? 'Approve the one-time language download above to extract printed text.'
-                          : 'No printed words were found in this image.'
-                      }
-                      rows={10}
-                      className="w-full flex-1 p-3 rounded-lg bg-surface-strong border border-edge text-[13px] text-ink leading-relaxed focus:outline-none"
-                    />
+                    <>
+                      <textarea
+                        value={extractedText}
+                        onChange={(e) => setExtractedText(e.target.value)}
+                        aria-label="Extracted text"
+                        placeholder={
+                          needsConsent || declined
+                            ? 'Approve the one-time language download above to extract printed text.'
+                            : 'No printed words were found in this image.'
+                        }
+                        rows={10}
+                        className="w-full flex-1 p-3 rounded-lg bg-surface-strong border border-edge text-[13px] text-ink leading-relaxed focus:outline-none"
+                      />
+                      {lowConfidenceWords.length > 0 && (
+                        <div className="text-[11px] text-ink-muted space-y-1">
+                          <span className="font-semibold text-ink">
+                            Double-check these unclear words:
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {lowConfidenceWords.map((w) => (
+                              <span
+                                key={w}
+                                className="px-1.5 py-0.5 rounded bg-primary-soft/60 text-ink underline decoration-primary decoration-dotted underline-offset-2 font-mono"
+                              >
+                                {w}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

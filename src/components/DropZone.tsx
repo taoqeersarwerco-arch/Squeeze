@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Plus, ShieldCheck } from 'lucide-react';
 import { FORMATS } from '@/lib/constants';
 import { SupportedFormat } from '@/lib/types';
@@ -24,7 +24,40 @@ export function DropZone({
   const frontSheetRef = useRef<HTMLDivElement>(null);
   const backSheetRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [rejectedFiles, setRejectedFiles] = useState<string[]>([]);
   const motion = useMotionPhysics();
+
+  const validateAndDispatch = useCallback(
+    (incoming: File[]) => {
+      const accepted: File[] = [];
+      const rejected: string[] = [];
+      const allowedExt = /\.(jpe?g|png|webp|ico|svg|heic|heif|avif|pdf|zip)$/i;
+
+      for (const file of incoming) {
+        const t = file.type.toLowerCase();
+        const n = file.name.toLowerCase();
+        const isSupportedImage =
+          t.startsWith('image/') || /\.(jpe?g|png|webp|ico|svg|heic|heif|avif)$/i.test(n);
+        const isExtra =
+          acceptAllFiles &&
+          (t === 'application/pdf' || t === 'application/zip' || allowedExt.test(n));
+
+        if (isSupportedImage || isExtra || t === 'application/octet-stream') {
+          accepted.push(file);
+        } else {
+          rejected.push(
+            `${file.name} (${file.type || 'unknown file type'} — unsupported)`
+          );
+        }
+      }
+
+      setRejectedFiles(rejected);
+      if (accepted.length > 0) {
+        onFilesSelected(accepted);
+      }
+    },
+    [acceptAllFiles, onFilesSelected]
+  );
 
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
@@ -49,13 +82,13 @@ export function DropZone({
       }
       if (pastedFiles.length > 0) {
         e.preventDefault();
-        onFilesSelected(pastedFiles);
+        validateAndDispatch(pastedFiles);
       }
     };
 
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [onFilesSelected]);
+  }, [validateAndDispatch]);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -80,7 +113,7 @@ export function DropZone({
     motion?.setDraggingFile(false);
 
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      onFilesSelected(Array.from(e.dataTransfer.files));
+      validateAndDispatch(Array.from(e.dataTransfer.files));
     }
   };
 
@@ -113,7 +146,7 @@ export function DropZone({
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      onFilesSelected(Array.from(e.target.files));
+      validateAndDispatch(Array.from(e.target.files));
       e.target.value = '';
     }
   };
@@ -152,6 +185,7 @@ export function DropZone({
       <input
         ref={inputRef}
         type="file"
+        aria-label={acceptAllFiles ? 'Select image, PDF, or ZIP files' : 'Select image files'}
         multiple
         accept={
           acceptAllFiles
@@ -159,8 +193,22 @@ export function DropZone({
             : 'image/*,.ico,.svg,.webp,.png,.jpg,.jpeg,.heic,.heif,.avif'
         }
         onChange={handleFileInput}
-        className="hidden"
+        className="sr-only"
       />
+
+      {rejectedFiles.length > 0 && (
+        <div
+          role="alert"
+          className="mb-3 rounded-[var(--radius-inner)] bg-[var(--danger-soft)] border border-[var(--danger-border)] px-3.5 py-2.5 text-[12px] text-ink space-y-1"
+        >
+          <p className="font-semibold">Some files could not be added:</p>
+          {rejectedFiles.map((msg) => (
+            <p key={msg} className="font-mono text-[11px] text-ink-muted truncate">
+              {msg}
+            </p>
+          ))}
+        </div>
+      )}
 
       {hasItems ? (
         <div className="studio-card px-5 py-4 flex items-center justify-between gap-4 hover:border-edge-strong transition-colors">

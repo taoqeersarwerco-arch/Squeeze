@@ -534,3 +534,25 @@ html[data-reduce-motion='1'] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  html[data-theme='dark'] {
+    --edge: rgba(255, 255, 255, 0.34);
+    --edge-strong: rgba(255, 255, 255, 0.65);
+    --text-muted: #d1d5db;
+    --text-subtle: #b4bac7;
+  }
+
+  html[data-theme='light'] {
+    --edge: rgba(24, 26, 32, 0.36);
+    --edge-strong: rgba(24, 26, 32, 0.72);
+    --text-muted: #222630;
+    --text-subtle: #323746;
+  }
+}
