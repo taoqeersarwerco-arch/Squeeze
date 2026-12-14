@@ -1,7 +1,17 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, Loader2, ShieldCheck, Upload } from 'lucide-react';
+import Link from 'next/link';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  HelpCircle,
+  Loader2,
+  ShieldCheck,
+  Upload,
+} from 'lucide-react';
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { StudentToolLayout } from '@/components/student/StudentToolLayout';
 import { PdfDropZone } from '@/components/pdf/PdfDropZone';
@@ -19,14 +29,49 @@ import {
   PORTAL_IMAGE_PRESETS,
   squeezeImageUnderKb,
 } from '@/lib/student/portal-image';
+import {
+  PORTAL_PRESETS,
+  PORTAL_VERIFICATION_NOTICE,
+  type PortalPreset,
+} from '@/lib/student/portal-presets';
 
-export function PortalSqueezerClient() {
-  const [tab, setTab] = useState<'image' | 'pdf'>('image');
+interface PortalSqueezerClientProps {
+  initialPreset?: PortalPreset;
+}
+
+const REJECTION_CHECKLIST = [
+  'Background not plain white or light cream (patterns/doors behind your head trigger rejection).',
+  'Face covers less than 70–80% of frame height or ears/forehead are cropped off.',
+  'File size falls just above or below the portal KB range (e.g., SSC rejects signatures under 10 KB too).',
+  'Wrong aspect orientation (landscape selfie uploaded into portrait 3.5 × 4.5 cm slot).',
+  'Strong shadow behind head or harsh flash glare across spectacles.',
+];
+
+export function PortalSqueezerClient({ initialPreset }: PortalSqueezerClientProps) {
+  const initialIsDocPdf = initialPreset?.format === 'pdf';
+  const [tab, setTab] = useState<'image' | 'pdf'>(initialIsDocPdf ? 'pdf' : 'image');
+  const [selectedOfficialPreset, setSelectedOfficialPreset] = useState<PortalPreset | null>(
+    initialPreset ?? null
+  );
 
   // Image portal state
   const [imgFile, setImgFile] = useState<File | null>(null);
-  const [presetId, setPresetId] = useState<'passport' | 'signature' | 'photo-100kb' | 'custom'>('passport');
-  const [customKb, setCustomKb] = useState(50);
+  const [imgBeforeUrl, setImgBeforeUrl] = useState<string | null>(null);
+  const [presetId, setPresetId] = useState<'passport' | 'signature' | 'photo-100kb' | 'custom'>(
+    initialPreset && initialPreset.format !== 'pdf'
+      ? 'custom'
+      : 'passport'
+  );
+  const [customKb, setCustomKb] = useState(
+    initialPreset && initialPreset.format !== 'pdf'
+      ? Math.round(initialPreset.maxBytes / 1024)
+      : 50
+  );
+  const [customDims, setCustomDims] = useState<{ w?: number; h?: number } | null>(
+    initialPreset?.dimensions ?? null
+  );
+  const [verticalBias, setVerticalBias] = useState(0);
+  const [splitPercent, setSplitPercent] = useState(50);
   const [imgBusy, setImgBusy] = useState(false);
   const [imgStatus, setImgStatus] = useState('');
   const [imgGuidance, setImgGuidance] = useState('');
@@ -37,6 +82,7 @@ export function PortalSqueezerClient() {
     width: number;
     height: number;
     hitTarget: boolean;
+    sharpnessLabel?: 'Still sharp' | 'Getting soft — try a tighter crop';
   } | null>(null);
 
   // PDF portal state
@@ -48,7 +94,11 @@ export function PortalSqueezerClient() {
     bytes: Uint8Array;
     hasDigitalSignatures: boolean;
   } | null>(null);
-  const [pdfCapKb, setPdfCapKb] = useState(500);
+  const [pdfCapKb, setPdfCapKb] = useState(
+    initialPreset?.format === 'pdf'
+      ? Math.round(initialPreset.maxBytes / 1024)
+      : 500
+  );
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfStatus, setPdfStatus] = useState('');
   const [pdfNote, setPdfNote] = useState<string | undefined>(undefined);
@@ -77,8 +127,32 @@ export function PortalSqueezerClient() {
     return url;
   };
 
+  const applyOfficialPreset = (preset: PortalPreset) => {
+    setSelectedOfficialPreset(preset);
+    setError('');
+    setImgOut(null);
+    setImgGuidance('');
+    setPdfOut(null);
+    setPdfNote(undefined);
+
+    if (preset.format === 'pdf') {
+      setTab('pdf');
+      setPdfCapKb(Math.round(preset.maxBytes / 1024));
+    } else {
+      setTab('image');
+      setPresetId('custom');
+      setCustomKb(Math.round(preset.maxBytes / 1024));
+      setCustomDims(preset.dimensions ?? null);
+    }
+  };
+
   const activePreset =
     PORTAL_IMAGE_PRESETS.find((p) => p.id === presetId) ?? PORTAL_IMAGE_PRESETS[0];
+
+  const isSignatureFlow =
+    presetId === 'signature' || selectedOfficialPreset?.category === 'signature';
+  const isPassportFlow =
+    presetId === 'passport' || selectedOfficialPreset?.category === 'photo';
 
   const handleRunImageSqueeze = async () => {
     if (!imgFile || imgBusy) return;
@@ -95,17 +169,35 @@ export function PortalSqueezerClient() {
 
     try {
       const capKb = presetId === 'custom' ? Math.max(10, customKb) : activePreset.targetKb;
+      const targetWidth =
+        presetId === 'custom'
+          ? customDims?.w ?? selectedOfficialPreset?.dimensions?.w
+          : activePreset.targetWidth;
+      const targetHeight =
+        presetId === 'custom'
+          ? customDims?.h ?? selectedOfficialPreset?.dimensions?.h
+          : activePreset.targetHeight;
+
       const res = await squeezeImageUnderKb(imgFile, {
         targetKb: capKb,
-        targetWidth: activePreset.targetWidth,
-        targetHeight: activePreset.targetHeight,
-        boostSignatureContrast: activePreset.boostSignatureContrast,
+        targetWidth,
+        targetHeight,
+        boostSignatureContrast:
+          activePreset.boostSignatureContrast || selectedOfficialPreset?.category === 'signature',
+        verticalBias: isPassportFlow ? verticalBias : 0,
         signal: controller.signal,
         onStatus: setImgStatus,
       });
 
       const url = trackUrl(URL.createObjectURL(res.blob));
-      const base = imgFile.name.replace(/\.[^.]+$/, '') || 'portal-file';
+      const slugBase =
+        selectedOfficialPreset
+          ? `${selectedOfficialPreset.portalSlug}-${selectedOfficialPreset.requirementSlug}`
+          : presetId === 'passport'
+          ? 'passport-photo-50kb'
+          : presetId === 'signature'
+          ? 'signature-20kb'
+          : `portal-photo-${capKb}kb`;
 
       if (res.result.status === 'impossible') {
         setImgGuidance(res.result.suggestion);
@@ -113,17 +205,23 @@ export function PortalSqueezerClient() {
         setImgGuidance(
           `Got as close as ${formatBytes(res.blob.size)} while keeping details readable.`
         );
+      } else if (selectedOfficialPreset?.minBytes && res.blob.size < selectedOfficialPreset.minBytes) {
+        const minKb = Math.round(selectedOfficialPreset.minBytes / 1024);
+        setImgGuidance(
+          `Heads up: file landed at ${formatBytes(res.blob.size)}, which is smaller than this portal's ${minKb} KB minimum. Upload a higher-resolution photo if the portal requires ${minKb}+ KB.`
+        );
       } else if (res.scaledNotice) {
         setImgGuidance(res.scaledNotice);
       }
 
       setImgOut({
         url,
-        name: `${base}-${presetId}.jpg`,
+        name: `${slugBase}.jpg`,
         size: res.blob.size,
         width: res.width,
         height: res.height,
         hitTarget: res.hitTarget,
+        sharpnessLabel: res.sharpnessLabel,
       });
       trackToolEvent({ event: 'tool_completed', tool: '/student/portal-squeezer' });
     } catch (err) {
@@ -173,13 +271,14 @@ export function PortalSqueezerClient() {
       setPdfPages(outcome.pageCount);
       setPdfNotices(outcome.notices);
     } catch {
-      setError("Could not read that PDF — it may be damaged.");
+      setError('Could not read that PDF — it may be damaged.');
       setPdfFile(null);
     }
   };
 
   const handleRunPdfCap = async () => {
     if (!pdfFile || pdfBusy) return;
+    trackToolEvent({ event: 'tool_started', tool: '/student/portal-squeezer-pdf' });
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -215,10 +314,16 @@ export function PortalSqueezerClient() {
         bytes: out.compressedBytes,
         originalBytes: out.originalBytes,
       });
+      trackToolEvent({ event: 'tool_completed', tool: '/student/portal-squeezer-pdf' });
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         setError('Cancelled.');
       } else {
+        trackToolEvent({
+          event: 'tool_errored',
+          tool: '/student/portal-squeezer-pdf',
+          errorClass: err instanceof Error ? err.name : 'Error',
+        });
         setError(err instanceof Error ? err.message : 'Could not shrink PDF cleanly.');
       }
     } finally {
@@ -228,31 +333,117 @@ export function PortalSqueezerClient() {
     }
   };
 
+  const headingTitle = selectedOfficialPreset
+    ? `${selectedOfficialPreset.label} (${Math.round(selectedOfficialPreset.maxBytes / 1024)} KB ${selectedOfficialPreset.format.toUpperCase()})`
+    : 'Exam & Form Squeezer';
+
   return (
     <StudentToolLayout
-      currentPath="/student/portal-squeezer"
-      title="Exam & Form Squeezer"
-      subtitle="Hit strict KB upload caps and exact exam dimensions for passport photos, signatures, and application PDFs—without uploading IDs to random websites."
+      currentPath={
+        selectedOfficialPreset
+          ? `/exam/${selectedOfficialPreset.portalSlug}/${selectedOfficialPreset.requirementSlug}`
+          : '/student/portal-squeezer'
+      }
+      title={headingTitle}
+      subtitle={
+        selectedOfficialPreset?.notes ||
+        'Hit strict KB upload caps and exact exam dimensions for passport photos, signatures, and application PDFs—without uploading IDs to random websites.'
+      }
       quickSummaryTitle="Never get rejected by a portal file limit again"
-      quickSummaryBody="Pick Passport Photo (< 50 KB), Exam Signature (< 20 KB), or a strict PDF ceiling like 200 KB or 500 KB. Squeeze automatically finds the sharpest file that fits under your target size."
+      quickSummaryBody="Pick an official portal preset (SSC, UPSC, JEE Main, NEET, IBPS) or set a custom KB limit. Squeeze finds the sharpest file that fits while stripping camera GPS tags automatically."
       specsHeading="Exam & Form Squeezer at a glance"
       specs={[
-        { label: 'Photo & Signature presets', value: 'Passport 413×531 (< 50 KB), Signature 320×120 (< 20 KB), Custom KB' },
-        { label: 'Document PDF presets', value: 'Under 200 KB, Under 500 KB, Under 1 MB' },
-        { label: 'Privacy for IDs', value: '100% on your device · Zero server uploads', highlight: true },
+        {
+          label: 'Exam Presets',
+          value: 'SSC Signature (20 KB), UPSC Photo/Sign, JEE & NEET Photo/Sign/PDF, IBPS Photo (50 KB) & Thumb',
+        },
+        {
+          label: 'Privacy for IDs',
+          value: '100% on your device · EXIF GPS location removed automatically · Zero server uploads',
+          highlight: true,
+        },
+        {
+          label: 'Verification note',
+          value: PORTAL_VERIFICATION_NOTICE,
+        },
       ]}
       faqs={[
         {
           question: 'Does Exam Signature clean up gray paper behind my signature?',
-          answer: 'Yes! The Exam Signature preset automatically brightens paper background to clean white while keeping dark pen ink crisp.',
+          answer:
+            'Yes! Signature presets brighten off-white paper backgrounds to clean white while keeping dark ink sharp.',
         },
         {
-          question: 'Why use this instead of uploading my passport photo online?',
-          answer: 'Online converters upload IDs and personal signatures to external servers. Here everything stays strictly inside your own browser.',
+          question: 'How do I know my face is still clear under 50 KB?',
+          answer:
+            'After squeezing, check the sharpness readout ("Still sharp" vs "Getting soft") and drag the 1:1 before/after preview slider before saving.',
         },
       ]}
     >
       <div className="space-y-5">
+        {/* Official Portal Preset Picker + Trust Citation */}
+        <div className="studio-tray">
+          <div className="studio-card p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
+                Official Exam Presets
+              </p>
+              <span className="text-[11px] text-ink-muted">
+                {PORTAL_VERIFICATION_NOTICE}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {PORTAL_PRESETS.map((preset) => {
+                const active = selectedOfficialPreset?.id === preset.id;
+                const kb = Math.round(preset.maxBytes / 1024);
+                return (
+                  <Link
+                    key={preset.id}
+                    href={`/exam/${preset.portalSlug}/${preset.requirementSlug}`}
+                    onClick={() => applyOfficialPreset(preset)}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors ${
+                      active
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'bg-surface border-edge text-ink-muted hover:text-ink hover:border-edge-strong'
+                    }`}
+                  >
+                    {preset.label} · {kb} KB
+                  </Link>
+                );
+              })}
+            </div>
+
+            {selectedOfficialPreset && (
+              <div className="studio-tile p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px]">
+                <div className="space-y-0.5">
+                  <p className="font-bold text-ink">
+                    {selectedOfficialPreset.portalName}: {selectedOfficialPreset.label}
+                  </p>
+                  <p className="text-ink-muted">
+                    {selectedOfficialPreset.minBytes
+                      ? `${Math.round(selectedOfficialPreset.minBytes / 1024)}–${Math.round(selectedOfficialPreset.maxBytes / 1024)} KB`
+                      : `Up to ${Math.round(selectedOfficialPreset.maxBytes / 1024)} KB`}{' '}
+                    · {selectedOfficialPreset.format.toUpperCase()}
+                    {selectedOfficialPreset.physicalSizeNote
+                      ? ` · ${selectedOfficialPreset.physicalSizeNote}`
+                      : ''}
+                  </p>
+                </div>
+                <a
+                  href={selectedOfficialPreset.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline shrink-0"
+                >
+                  <span>Check {new URL(selectedOfficialPreset.sourceUrl).hostname}</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+
         <AnimatedTabs
           ariaLabel="Choose photo or PDF portal limit"
           value={tab}
@@ -272,10 +463,13 @@ export function PortalSqueezerClient() {
               <input
                 ref={imgInputRef}
                 type="file"
+                aria-label="Choose photo or signature file"
                 accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) {
+                    const before = trackUrl(URL.createObjectURL(f));
+                    setImgBeforeUrl(before);
                     setImgFile(f);
                     setImgOut(null);
                     setImgGuidance('');
@@ -294,7 +488,9 @@ export function PortalSqueezerClient() {
                       key={p.id}
                       type="button"
                       onClick={() => {
+                        setSelectedOfficialPreset(null);
                         setPresetId(p.id);
+                        setCustomDims(null);
                         setImgOut(null);
                         setImgGuidance('');
                       }}
@@ -331,6 +527,63 @@ export function PortalSqueezerClient() {
                     onChange={(e) => setCustomKb(Number(e.target.value) || 50)}
                     className="w-28 h-9 px-3 rounded-lg bg-surface-strong border border-edge text-[13px] font-mono text-ink"
                   />
+                  {customDims?.w && customDims?.h && (
+                    <span className="text-[12px] font-mono text-ink-muted">
+                      Target size: {customDims.w}×{customDims.h} px
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Guided Passport Face-Position Framing Helper */}
+              {imgBeforeUrl && isPassportFlow && !isSignatureFlow && (
+                <div className="studio-tile p-4 grid sm:grid-cols-12 gap-4 items-center">
+                  <div className="sm:col-span-4 relative w-36 h-44 mx-auto rounded-lg overflow-hidden bg-white border border-edge">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={imgBeforeUrl}
+                      alt="Passport crop alignment preview"
+                      className="w-full h-full object-cover"
+                      style={{
+                        objectPosition: `50% ${50 - verticalBias * 35}%`,
+                      }}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-4 top-[10%] bottom-[16%] rounded-full border-2 border-dashed border-primary/80"
+                    />
+                    <span className="pointer-events-none absolute bottom-1 inset-x-1 text-center text-[9px] font-semibold text-primary bg-black/65 rounded px-1 py-0.5">
+                      Face guide (70–80%)
+                    </span>
+                  </div>
+
+                  <div className="sm:col-span-8 space-y-2.5">
+                    <div className="flex items-center justify-between text-[12px]">
+                      <label htmlFor="passport-framing" className="font-semibold text-ink">
+                        Guided passport crop (head position)
+                      </label>
+                      <span className="font-mono text-[11px] text-ink-muted">
+                        {verticalBias === 0
+                          ? 'Centered'
+                          : verticalBias > 0
+                          ? 'Shifted down'
+                          : 'Shifted up'}
+                      </span>
+                    </div>
+                    <input
+                      id="passport-framing"
+                      type="range"
+                      min={-1}
+                      max={1}
+                      step={0.1}
+                      value={verticalBias}
+                      onChange={(e) => setVerticalBias(Number(e.target.value))}
+                      className="w-full accent-[var(--primary)]"
+                    />
+                    <p className="text-[11px] text-ink-muted leading-relaxed">
+                      Align your head and shoulders inside the dashed guide (~70–80% of frame height). Squeeze crops to exact portal ratios when running.
+                    </p>
+                  </div>
                 </div>
               )}
 
@@ -389,37 +642,117 @@ export function PortalSqueezerClient() {
               )}
 
               {imgOut && (
-                <div className="studio-tile p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 tab-panel-enter">
-                  <div className="flex items-center gap-3.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={imgOut.url}
-                      alt="Portal output preview"
-                      className="w-14 h-14 rounded-lg object-contain bg-white border border-black/10"
-                    />
-                    <div className="space-y-0.5">
-                      <p className="text-[13px] font-bold text-ink">{imgOut.name}</p>
-                      <p className="text-[12px] text-ink-muted font-mono">
-                        {formatBytes(imgOut.size)} · {imgOut.width}×{imgOut.height} px{' '}
-                        {imgOut.hitTarget && (
-                          <span className="text-accent font-sans font-semibold">
-                            · Fits limit
-                          </span>
-                        )}
-                      </p>
+                <div className="space-y-4 tab-panel-enter">
+                  <div className="studio-tile p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={imgOut.url}
+                        alt="Portal output preview"
+                        className="w-16 h-16 rounded-lg object-contain bg-white border border-black/10"
+                      />
+                      <div className="space-y-1">
+                        <p className="text-[13px] font-bold text-ink">{imgOut.name}</p>
+                        <p className="text-[12px] text-ink font-mono">
+                          {imgOut.width} × {imgOut.height} · {formatBytes(imgOut.size)} · JPG
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          {imgOut.hitTarget && (
+                            <span className="inline-flex items-center gap-1 text-accent font-semibold">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Fits portal limit</span>
+                            </span>
+                          )}
+                          {imgOut.sharpnessLabel && (
+                            <span
+                              className={`inline-flex items-center gap-1 font-semibold ${
+                                imgOut.sharpnessLabel === 'Still sharp'
+                                  ? 'text-accent'
+                                  : 'text-primary'
+                              }`}
+                            >
+                              {imgOut.sharpnessLabel !== 'Still sharp' && (
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                              )}
+                              <span>{imgOut.sharpnessLabel}</span>
+                            </span>
+                          )}
+                          <span className="text-ink-subtle">· GPS location tags removed</span>
+                        </div>
+                      </div>
                     </div>
+
+                    <a
+                      href={imgOut.url}
+                      download={imgOut.name}
+                      className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold shrink-0"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Download JPG</span>
+                    </a>
                   </div>
 
-                  <a
-                    href={imgOut.url}
-                    download={imgOut.name}
-                    className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Download JPG</span>
-                  </a>
+                  {/* Interactive 1:1 Before/After Drag Divider */}
+                  {imgBeforeUrl && (
+                    <div className="studio-tile p-4 space-y-2.5">
+                      <div className="flex items-center justify-between text-[12px]">
+                        <span className="font-semibold text-ink">
+                          Before / After clarity check
+                        </span>
+                        <span className="font-mono text-[11px] text-ink-muted">
+                          Original vs {formatBytes(imgOut.size)} JPG
+                        </span>
+                      </div>
+                      <div className="relative w-full max-w-md mx-auto h-64 rounded-lg overflow-hidden bg-white border border-edge select-none">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={imgOut.url}
+                          alt="Squeezed JPG output"
+                          className="w-full h-full object-contain"
+                        />
+                        <div
+                          className="absolute inset-0 pointer-events-none"
+                          style={{ clipPath: `inset(0 ${100 - splitPercent}% 0 0)` }}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={imgBeforeUrl}
+                            alt="Original uploaded photo"
+                            className="w-full h-full object-contain bg-white"
+                          />
+                        </div>
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-y-0 w-0.5 bg-primary shadow"
+                          style={{ left: `${splitPercent}%` }}
+                        />
+                      </div>
+                      <input
+                        type="range"
+                        aria-label="Compare before and after image clarity"
+                        min={5}
+                        max={95}
+                        value={splitPercent}
+                        onChange={(e) => setSplitPercent(Number(e.target.value))}
+                        className="w-full max-w-md mx-auto block accent-[var(--primary)]"
+                      />
+                    </div>
+                  )}
                 </div>
               )}
+
+              {/* Why Was Mine Rejected Checklist */}
+              <details className="studio-tile p-4 text-[12px] text-ink-muted">
+                <summary className="cursor-pointer font-semibold text-ink inline-flex items-center gap-2 list-none">
+                  <HelpCircle className="w-4 h-4 text-primary shrink-0" />
+                  <span>Why was my photo or signature rejected? (5 quick checks)</span>
+                </summary>
+                <ul className="mt-3 space-y-1.5 list-disc list-inside leading-relaxed">
+                  {REJECTION_CHECKLIST.map((reason) => (
+                    <li key={reason}>{reason}</li>
+                  ))}
+                </ul>
+              </details>
             </div>
           </div>
         ) : (
@@ -445,7 +778,7 @@ export function PortalSqueezerClient() {
               <PdfDropZone
                 onFilesSelected={handlePickPdf}
                 title="Drop your ID or form PDF here"
-                subtitle="Automatically fits your PDF under 200 KB, 500 KB, or 1 MB."
+                subtitle="Automatically fits your PDF under 200 KB, 300 KB, 500 KB, or 1 MB."
               />
             ) : (
               <div className="studio-tray">
@@ -472,8 +805,8 @@ export function PortalSqueezerClient() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2.5">
-                    {[200, 500, 1024].map((kb) => (
+                  <div className="grid grid-cols-4 gap-2.5">
+                    {[200, 300, 500, 1024].map((kb) => (
                       <button
                         key={kb}
                         type="button"

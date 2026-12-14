@@ -13,7 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import type { SupportedFormat } from '@/lib/types';
-import { ALL_TOOLS } from '@/lib/tools-registry';
+import { ALL_TOOLS, scoreFuzzySearchMatch } from '@/lib/tools-registry';
+import { PORTAL_PRESETS } from '@/lib/student/portal-presets';
 
 interface CommandPaletteModalProps {
   isOpen: boolean;
@@ -24,7 +25,7 @@ interface CommandPaletteModalProps {
 
 interface PaletteEntry {
   id: string;
-  categoryLabel: 'Actions' | 'PDF Tools' | 'Student Kit' | 'Image Tools';
+  categoryLabel: 'Actions' | 'PDF Tools' | 'Exam & Portal' | 'Image Tools';
   title: string;
   subtitle: string;
   href?: string;
@@ -38,6 +39,17 @@ export function CommandPaletteModal({
   onClose,
   onOpenSettings,
 }: CommandPaletteModalProps) {
+  const prevFocusedRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      prevFocusedRef.current = document.activeElement as HTMLElement | null;
+    } else if (prevFocusedRef.current) {
+      prevFocusedRef.current.focus?.();
+      prevFocusedRef.current = null;
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
@@ -85,13 +97,35 @@ function CommandPaletteDialog({
       },
     ];
 
+    const mappedPresets: PaletteEntry[] = PORTAL_PRESETS.map((preset) => {
+      const kb = Math.round(preset.maxBytes / 1024);
+      return {
+        id: `preset-${preset.id}`,
+        categoryLabel: 'Exam & Portal',
+        title: `${preset.label} (${kb} KB ${preset.format.toUpperCase()})`,
+        subtitle: `${preset.portalName}${preset.physicalSizeNote ? ` · ${preset.physicalSizeNote}` : ''}`,
+        href: `/exam/${preset.portalSlug}/${preset.requirementSlug}`,
+        badge: `${kb} KB`,
+        keywords: [
+          preset.label.toLowerCase(),
+          preset.portalName.toLowerCase(),
+          preset.portalSlug,
+          preset.category,
+          `${kb}kb`,
+          `${kb} kb`,
+          `under ${kb} kb`,
+          preset.format,
+        ],
+      };
+    });
+
     const mappedTools: PaletteEntry[] = ALL_TOOLS.map((tool) => ({
       id: tool.id,
       categoryLabel:
         tool.category === 'pdf'
           ? 'PDF Tools'
           : tool.category === 'student'
-          ? 'Student Kit'
+          ? 'Exam & Portal'
           : 'Image Tools',
       title: tool.title,
       subtitle: tool.desc,
@@ -100,19 +134,24 @@ function CommandPaletteDialog({
       keywords: tool.keywords,
     }));
 
-    return [...quickActions, ...mappedTools];
+    return [...quickActions, ...mappedTools, ...mappedPresets];
   }, [onOpenSettings]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return entries.slice(0, 12);
-    return entries.filter(
-      (item) =>
-        item.title.toLowerCase().includes(q) ||
-        item.subtitle.toLowerCase().includes(q) ||
-        item.categoryLabel.toLowerCase().includes(q) ||
-        item.keywords.some((kw) => kw.includes(q))
-    );
+    return entries
+      .map((item) => ({
+        item,
+        score: scoreFuzzySearchMatch(q, {
+          title: item.title,
+          subtitle: item.subtitle,
+          keywords: item.keywords,
+        }),
+      }))
+      .filter((row) => row.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((row) => row.item);
   }, [entries, query]);
 
   const safeIndex = filtered.length > 0 ? Math.min(activeIndex, filtered.length - 1) : 0;
@@ -218,7 +257,7 @@ function CommandPaletteDialog({
                         {item.categoryLabel === 'PDF Tools' && (
                           <FileText className="w-3.5 h-3.5" />
                         )}
-                        {item.categoryLabel === 'Student Kit' && (
+                        {item.categoryLabel === 'Exam & Portal' && (
                           <GraduationCap className="w-3.5 h-3.5" />
                         )}
                         {item.categoryLabel === 'Image Tools' && (

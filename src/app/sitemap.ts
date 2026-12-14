@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { SEO_CONVERSION_PAIRS, SEO_COMPRESS_FORMATS } from '@/lib/constants';
 import { ALL_ARTICLES } from '@/lib/articles';
+import { PORTAL_PRESETS } from '@/lib/student/portal-presets';
 
 const BASE_URL = 'https://www.trysqueeze.online';
 
@@ -57,5 +58,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...conversionRoutes, ...compressionRoutes, ...learnRoutes];
+  const examPresetRoutes = PORTAL_PRESETS.map((preset) => ({
+    url: `${BASE_URL}/exam/${preset.portalSlug}/${preset.requirementSlug}`,
+    lastModified: new Date(preset.verifiedOn),
+    changeFrequency: 'monthly' as const,
+    priority: 0.9,
+  }));
+
+  return [
+    ...staticRoutes,
+    ...examPresetRoutes,
+    ...conversionRoutes,
+    ...compressionRoutes,
+    ...learnRoutes,
+  ];
 }

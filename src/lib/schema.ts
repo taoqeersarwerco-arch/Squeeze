@@ -215,3 +215,17 @@ export function generateToolPageSchema({
     '@graph': graph,
   };
 }
+
+export function generateBreadcrumbSchema(breadcrumbs: BreadcrumbItem[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: breadcrumbs.map((crumb, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: crumb.name,
+      ...(crumb.url ? { item: crumb.url } : {}),
+    })),
+  };
+}
+

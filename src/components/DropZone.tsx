@@ -224,7 +224,7 @@ export function DropZone({
                   : targetName
                   ? `Drop images to make ${targetName}`
                   : acceptAllFiles
-                  ? 'Drop any photo, PDF, or ZIP here'
+                  ? "Or drop any file — we'll figure out what to do with it"
                   : 'Drop your photos or icons here'}
               </h2>
               <p className="text-[13px] text-ink-muted">

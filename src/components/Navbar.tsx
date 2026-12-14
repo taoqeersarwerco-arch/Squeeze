@@ -75,8 +75,9 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
   }, []);
 
   const topImageTools = [
-    ...IMAGE_TOOLS.filter((t) => t.group === 'prompt' || t.group === 'compress'),
+    ...IMAGE_TOOLS.filter((t) => t.group === 'compress'),
     ...IMAGE_TOOLS.filter((t) => t.group === 'convert').slice(0, 4),
+    ...IMAGE_TOOLS.filter((t) => t.group === 'more'),
   ];
 
   const groupedDesktopMenu = openMenu
@@ -147,7 +148,7 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
                 }`}
               >
                 <GraduationCap className="w-3.5 h-3.5" />
-                <span>Student Kit</span>
+                <span>Exam &amp; Portal</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 transition-transform duration-200 ${
                     openMenu === 'student' ? 'rotate-180' : ''
@@ -200,7 +201,7 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
               >
                 <Search className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Find tool</span>
-                <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded bg-surface-strong text-[10px] font-mono text-ink-subtle border border-edge">
+                <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-surface-strong text-[10px] font-mono text-ink-subtle border border-edge">
                   ⌘K
                 </kbd>
               </button>
@@ -282,7 +283,7 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
                       {openMenu === 'pdf'
                         ? 'PDF Tools'
                         : openMenu === 'student'
-                        ? 'Student Kit'
+                        ? 'Exam & Portal Tools'
                         : 'Image Tools'}
                     </p>
                     <p className="text-[12px] text-ink-muted">
@@ -390,7 +391,7 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
 
                 <div className="space-y-2">
                   <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary px-1">
-                    Student Kit
+                    Exam &amp; Portal Tools
                   </p>
                   <div className="grid grid-cols-2 gap-1.5">
                     {STUDENT_KIT_TOOLS.map((tool) => (

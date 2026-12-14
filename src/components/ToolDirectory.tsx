@@ -20,6 +20,7 @@ import {
   STUDENT_KIT_TOOLS,
   TOOL_CATEGORIES,
   groupToolsBySpace,
+  scoreFuzzySearchMatch,
   type StudentToolEntry,
   type ToolCategoryId,
 } from '@/lib/tools-registry';
@@ -38,7 +39,7 @@ export function ToolDirectory({
   activeCategory,
   onCategoryChange,
 }: ToolDirectoryProps) {
-  const [internalCat, setInternalCat] = useState<ToolCategoryId>('image');
+  const [internalCat, setInternalCat] = useState<ToolCategoryId>('student');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAllImagePairs, setShowAllImagePairs] = useState(false);
 
@@ -52,25 +53,28 @@ export function ToolDirectory({
 
   const visibleTools = useMemo(() => {
     if (trimmedQuery) {
-      return ALL_TOOLS.filter(
-        (tool) =>
-          tool.title.toLowerCase().includes(trimmedQuery) ||
-          tool.desc.toLowerCase().includes(trimmedQuery) ||
-          tool.spaceLabel.toLowerCase().includes(trimmedQuery) ||
-          tool.keywords.some((kw) => kw.includes(trimmedQuery))
-      );
+      return ALL_TOOLS.map((tool) => ({
+        tool,
+        score: scoreFuzzySearchMatch(trimmedQuery, {
+          title: tool.title,
+          subtitle: tool.desc,
+          keywords: [...tool.keywords, tool.spaceLabel],
+        }),
+      }))
+        .filter((row) => row.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .map((row) => row.tool);
     }
 
     if (selectedCategory === 'pdf') return PDF_TOOLS;
     if (selectedCategory === 'student') return STUDENT_KIT_TOOLS;
 
-    const topTools = IMAGE_TOOLS.filter(
-      (t) => t.group === 'prompt' || t.group === 'compress'
-    );
+    const topTools = IMAGE_TOOLS.filter((t) => t.group === 'compress');
     const convertTools = IMAGE_TOOLS.filter((t) => t.group === 'convert');
+    const moreTools = IMAGE_TOOLS.filter((t) => t.group === 'more');
     return showAllImagePairs
-      ? [...topTools, ...convertTools]
-      : [...topTools, ...convertTools.slice(0, 6)];
+      ? [...topTools, ...convertTools, ...moreTools]
+      : [...topTools, ...convertTools.slice(0, 6), ...moreTools];
   }, [trimmedQuery, selectedCategory, showAllImagePairs]);
 
   const groupedSpaces = useMemo(
@@ -79,7 +83,7 @@ export function ToolDirectory({
   );
 
   const activeCategoryMeta =
-    TOOL_CATEGORIES.find((c) => c.id === selectedCategory) ?? TOOL_CATEGORIES[2];
+    TOOL_CATEGORIES.find((c) => c.id === selectedCategory) ?? TOOL_CATEGORIES[0];
 
   const handleSpotlightMove = (e: React.MouseEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();

@@ -51,7 +51,7 @@ const STAGES: WorkflowStage[] = [
   },
   {
     id: 'student',
-    tabLabel: 'Student Kit',
+    tabLabel: 'Exam & Portal Tools',
     badge: 'Ready to use right now',
     statusTone: 'live',
     title: 'Everyday shortcuts for exams, slides & notes',

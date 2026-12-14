@@ -20,7 +20,7 @@ export type ToolGroupId =
   | 'student-study'
   | 'compress'
   | 'convert'
-  | 'prompt';
+  | 'more';
 
 export interface StudentToolEntry {
   id: string;
@@ -49,6 +49,14 @@ export interface StudentPresetTile {
 
 export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
   {
+    id: 'student',
+    label: 'Exam & Portal Tools',
+    shortLabel: 'Exam & Portal',
+    tagline: 'Passport photos, signatures, scans & handouts',
+    description: 'Hit SSC, UPSC, JEE, NEET, and IBPS upload limits on your phone with zero uploads.',
+    accentLabel: 'Exam & portal helpers',
+  },
+  {
     id: 'pdf',
     label: 'PDF Tools',
     shortLabel: 'PDF',
@@ -57,20 +65,12 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     accentLabel: '7 PDF tools',
   },
   {
-    id: 'student',
-    label: 'Student Kit',
-    shortLabel: 'Student Kit',
-    tagline: 'Forms, lecture slides & notes',
-    description: 'Built for exam uploads, 4-up slide handouts, whiteboard photos, and ZIP folders.',
-    accentLabel: '6 student helpers',
-  },
-  {
     id: 'image',
     label: 'Image Tools',
     shortLabel: 'Images',
-    tagline: 'Resize, shrink, swap formats & prompts',
-    description: 'Convert photos cleanly, shrink file sizes, or turn any reference image into a prompt.',
-    accentLabel: 'Resize, convert & prompt',
+    tagline: 'Resize, shrink & swap image formats',
+    description: 'Convert photos cleanly, shrink file sizes, or pack website icons.',
+    accentLabel: 'Resize & convert',
   },
 ];
 
@@ -118,7 +118,18 @@ export const PDF_TOOLS: StudentToolEntry[] = [
     desc: 'Make bulky PDFs fit under 200 KB, 500 KB, 1 MB, or 2 MB assignment limits.',
     href: '/pdf/compress',
     status: 'live',
-    keywords: ['compress pdf', 'shrink pdf', 'reduce pdf size', 'under 1mb', 'portal limit'],
+    keywords: [
+      'compress pdf',
+      'shrink pdf',
+      'reduce pdf size',
+      'under 1mb',
+      'portal limit',
+      'compress scholarship form',
+      'scholarship pdf',
+      'admit card pdf',
+      '200kb pdf',
+      '500kb pdf',
+    ],
   },
   {
     id: 'pdf-merge',
@@ -205,7 +216,26 @@ export const STUDENT_KIT_TOOLS: StudentToolEntry[] = [
     desc: 'One-click targets for passport photos, signatures, and strict portal size caps.',
     href: '/student/portal-squeezer',
     status: 'live',
-    keywords: ['exam photo', 'passport size', 'signature size', 'kb limit', 'form upload'],
+    keywords: [
+      'exam photo',
+      'passport size',
+      'signature size',
+      'kb limit',
+      'form upload',
+      '50kb',
+      '50 kb',
+      'under 20 kb',
+      '20kb',
+      'signature',
+      'photo size',
+      'ssc',
+      'upsc',
+      'jee',
+      'neet',
+      'ibps',
+      'scholarship form',
+      'thumb impression',
+    ],
   },
   {
     id: 'student-scan',
@@ -270,19 +300,6 @@ export const STUDENT_KIT_TOOLS: StudentToolEntry[] = [
 ];
 
 export const IMAGE_TOOLS: StudentToolEntry[] = [
-  {
-    id: 'image-to-prompt',
-    category: 'image',
-    group: 'prompt',
-    spaceLabel: 'Shrink & Create',
-    title: 'Image to Prompt',
-    shortTitle: 'Image to Prompt',
-    desc: 'Turn any reference picture or artwork into a clear prompt for ChatGPT, Gemini, or Midjourney.',
-    href: '/tools/image-to-prompt',
-    status: 'live',
-    badge: 'Popular',
-    keywords: ['image to prompt', 'describe image', 'chatgpt prompt', 'midjourney prompt', 'recreate image'],
-  },
   // Compressors (live)
   {
     id: 'compress-jpg',
@@ -295,7 +312,7 @@ export const IMAGE_TOOLS: StudentToolEntry[] = [
     href: '/compress/jpg',
     status: 'live',
     targetFormat: 'jpg',
-    keywords: ['compress jpg', 'shrink jpeg', 'reduce photo size', 'smaller jpg'],
+    keywords: ['compress jpg', 'shrink jpeg', 'reduce photo size', 'smaller jpg', 'photo size'],
   },
   {
     id: 'compress-png',
@@ -534,6 +551,18 @@ export const IMAGE_TOOLS: StudentToolEntry[] = [
     targetFormat: 'webp',
     keywords: ['svg to webp'],
   },
+  {
+    id: 'image-to-prompt',
+    category: 'image',
+    group: 'more',
+    spaceLabel: 'More Tools',
+    title: 'Image to Prompt',
+    shortTitle: 'Image to Prompt',
+    desc: 'Turn a reference image into a descriptive prompt for AI image tools.',
+    href: '/tools/image-to-prompt',
+    status: 'live',
+    keywords: ['image to prompt', 'describe image', 'chatgpt prompt', 'midjourney prompt', 'recreate image'],
+  },
 ];
 
 export const ALL_TOOLS: StudentToolEntry[] = [
@@ -562,4 +591,169 @@ export function groupToolsBySpace(tools: StudentToolEntry[]): { space: string; i
 export function getSiblingTools(currentHref: string, limit = 6): StudentToolEntry[] {
   const liveImages = IMAGE_TOOLS.filter((tool) => tool.href !== currentHref);
   return liveImages.slice(0, limit);
+}
+
+export interface NextStepLink {
+  title: string;
+  hint: string;
+  href: string;
+}
+
+const NEXT_STEP_MAP: Record<string, NextStepLink[]> = {
+  '/student/portal-squeezer': [
+    {
+      title: 'Need an SSC 20 KB signature?',
+      hint: 'Pre-configured 10–20 KB JPG preset',
+      href: '/exam/ssc/signature-20kb',
+    },
+    {
+      title: 'Combine forms into one PDF',
+      hint: 'Join admit cards & mark sheets',
+      href: '/pdf/merge',
+    },
+    {
+      title: 'Shrink PDF certificates',
+      hint: 'Hit strict 200 KB – 1 MB form caps',
+      href: '/pdf/compress',
+    },
+  ],
+  '/student/scan-notes': [
+    {
+      title: 'Combine cleaned scans into PDF',
+      hint: 'Merge pages in exact order',
+      href: '/tools/image-to-pdf',
+    },
+    {
+      title: 'Copy text out of your scan',
+      hint: 'Extract printed words locally',
+      href: '/student/ocr',
+    },
+  ],
+  '/student/ocr': [
+    {
+      title: 'Format notes as a study PDF',
+      hint: 'Create printable checklists & sheets',
+      href: '/student/markdown-to-pdf',
+    },
+    {
+      title: 'Brighten dark scans first',
+      hint: 'Remove shadows from pages',
+      href: '/student/scan-notes',
+    },
+  ],
+  '/pdf/merge': [
+    {
+      title: 'Compress finished PDF',
+      hint: 'Fit under portal KB or MB limits',
+      href: '/pdf/compress',
+    },
+    {
+      title: 'Reorder or rotate pages',
+      hint: 'Fix any sideways scan',
+      href: '/pdf/organize',
+    },
+    {
+      title: 'Edit or sign your PDF',
+      hint: 'Add name, date & signature',
+      href: '/pdf/edit',
+    },
+  ],
+  '/pdf/split': [
+    {
+      title: 'Compress extracted PDF',
+      hint: 'Shrink pages for portal upload',
+      href: '/pdf/compress',
+    },
+    {
+      title: 'Merge with another file',
+      hint: 'Combine selected chapters cleanly',
+      href: '/pdf/merge',
+    },
+  ],
+  '/pdf/compress': [
+    {
+      title: 'Need passport photo or signature under KB?',
+      hint: 'Open Exam & Form Squeezer',
+      href: '/student/portal-squeezer',
+    },
+    {
+      title: 'Split oversized pages first',
+      hint: 'Drop unneeded pages before shrinking',
+      href: '/pdf/split',
+    },
+  ],
+  '/pdf/organize': [
+    {
+      title: 'Compress reordered PDF',
+      hint: 'Fit upload limits on forms',
+      href: '/pdf/compress',
+    },
+    {
+      title: 'Fill or sign forms',
+      hint: 'Add handwritten signature or text',
+      href: '/pdf/edit',
+    },
+  ],
+  '/pdf/edit': [
+    {
+      title: 'Shrink signed PDF under KB limit',
+      hint: 'Prepare final file for upload',
+      href: '/pdf/compress',
+    },
+    {
+      title: 'Merge signed pages together',
+      hint: 'Combine with supporting forms',
+      href: '/pdf/merge',
+    },
+  ],
+};
+
+export function getNextStepSuggestions(
+  currentPath: string | undefined,
+  fallback: { title: string; href: string }[]
+): NextStepLink[] {
+  if (currentPath && NEXT_STEP_MAP[currentPath]) {
+    return NEXT_STEP_MAP[currentPath];
+  }
+  return fallback.slice(0, 3).map((item) => ({
+    title: item.title,
+    hint: 'Switch directly without losing privacy',
+    href: item.href,
+  }));
+}
+
+export function scoreFuzzySearchMatch(
+  query: string,
+  fields: { title: string; subtitle: string; keywords: string[] }
+): number {
+  const q = query.trim().toLowerCase();
+  if (!q) return 1;
+  const normalizedQ = q.replace(/\s+/g, ' ');
+  const compactQ = q.replace(/\s+/g, '');
+  const titleLower = fields.title.toLowerCase();
+  const subLower = fields.subtitle.toLowerCase();
+  const allKeywords = fields.keywords.map((k) => k.toLowerCase());
+
+  if (titleLower === normalizedQ || allKeywords.includes(normalizedQ)) return 100;
+  if (titleLower.includes(normalizedQ)) return 85;
+  if (allKeywords.some((k) => k.includes(normalizedQ) || k.replace(/\s+/g, '').includes(compactQ))) {
+    return 75;
+  }
+  if (subLower.includes(normalizedQ)) return 60;
+
+  // Token-level intent matching ("compress scholarship form", "under 20 kb", etc.)
+  const tokens = normalizedQ.split(/\s+/).filter((t) => t.length >= 2);
+  if (tokens.length > 0) {
+    const haystack = `${titleLower} ${subLower} ${allKeywords.join(' ')} ${allKeywords.join(' ').replace(/\s+/g, '')}`;
+    let matchedTokens = 0;
+    for (const token of tokens) {
+      if (haystack.includes(token)) matchedTokens += 1;
+    }
+    if (matchedTokens === tokens.length) return 55;
+    if (matchedTokens > 0 && tokens.length >= 2) {
+      return Math.round((matchedTokens / tokens.length) * 40);
+    }
+  }
+
+  return 0;
 }

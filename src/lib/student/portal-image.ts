@@ -2,6 +2,7 @@
 
 import { fitDimensionsToCanvasArea, getMaxCanvasArea } from '../image/canvas-limits';
 import { decodeNormalizedBitmap } from '../image/heic-decode';
+import { computeSsim, extractLuma } from '../ssim';
 import {
   DPI_LADDER,
   boundedSizeTargetSearch,
@@ -51,7 +52,8 @@ function drawToSizedCanvas(
   targetW: number,
   targetH: number,
   cropMode: 'cover' | 'contain',
-  boostInk: boolean
+  boostInk: boolean,
+  verticalBias: number = 0
 ): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(targetW));
@@ -67,7 +69,9 @@ function drawToSizedCanvas(
     const drawW = bitmap.width * scale;
     const drawH = bitmap.height * scale;
     const dx = (canvas.width - drawW) / 2;
-    const dy = (canvas.height - drawH) / 2;
+    const maxShiftY = Math.max(0, (drawH - canvas.height) / 2);
+    const clampedBias = Math.max(-1, Math.min(1, verticalBias));
+    const dy = (canvas.height - drawH) / 2 + clampedBias * maxShiftY;
     ctx.drawImage(bitmap, dx, dy, drawW, drawH);
   } else {
     const scale = Math.min(canvas.width / bitmap.width, canvas.height / bitmap.height);
@@ -120,6 +124,7 @@ export async function squeezeImageUnderKb(
     targetHeight?: number;
     cropMode?: 'cover' | 'contain';
     boostSignatureContrast?: boolean;
+    verticalBias?: number;
     signal?: AbortSignal;
     onStatus?: (msg: string) => void;
   }
@@ -129,6 +134,8 @@ export async function squeezeImageUnderKb(
   width: number;
   height: number;
   hitTarget: boolean;
+  ssim?: number;
+  sharpnessLabel?: 'Still sharp' | 'Getting soft — try a tighter crop';
   scaledNotice?: string;
 }> {
   const { bitmap, scaledNotice } = await decodeNormalizedBitmap(file, {
@@ -170,8 +177,8 @@ export async function squeezeImageUnderKb(
               canvasState.el.height = 0;
             }
             const scaleFactor = dpi / DPI_LADDER[0];
-            const nextW = Math.max(80, Math.round(baseW * scaleFactor));
-            const nextH = Math.max(60, Math.round(baseH * scaleFactor));
+            const nextW = Math.max(60, Math.round(baseW * scaleFactor));
+            const nextH = Math.max(40, Math.round(baseH * scaleFactor));
             lastWidth = nextW;
             lastHeight = nextH;
             canvasState.dpi = dpi;
@@ -180,7 +187,8 @@ export async function squeezeImageUnderKb(
               nextW,
               nextH,
               mode,
-              Boolean(options.boostSignatureContrast)
+              Boolean(options.boostSignatureContrast),
+              options.verticalBias ?? 0
             );
           }
           const candidate = await encodeJpeg(canvasState.el, quality);
@@ -189,12 +197,55 @@ export async function squeezeImageUnderKb(
       });
 
       const blob = result.payload;
+      let ssimScore: number | undefined;
+      let sharpnessLabel: 'Still sharp' | 'Getting soft — try a tighter crop' | undefined;
+      try {
+        const refCanvas = drawToSizedCanvas(
+          bitmap,
+          lastWidth,
+          lastHeight,
+          mode,
+          Boolean(options.boostSignatureContrast),
+          options.verticalBias ?? 0
+        );
+        const outBmp = await createImageBitmap(blob);
+        const testCanvas = document.createElement('canvas');
+        testCanvas.width = lastWidth;
+        testCanvas.height = lastHeight;
+        const refCtx = refCanvas.getContext('2d');
+        const testCtx = testCanvas.getContext('2d');
+        if (refCtx && testCtx) {
+          testCtx.drawImage(outBmp, 0, 0, lastWidth, lastHeight);
+          const refData = refCtx.getImageData(0, 0, lastWidth, lastHeight);
+          const testData = testCtx.getImageData(0, 0, lastWidth, lastHeight);
+          const refLuma = extractLuma(refData.data, lastWidth, lastHeight);
+          const testLuma = extractLuma(testData.data, lastWidth, lastHeight);
+          ssimScore = computeSsim(
+            refLuma,
+            testLuma,
+            lastWidth,
+            lastHeight
+          );
+          sharpnessLabel =
+            ssimScore >= 0.88 ? 'Still sharp' : 'Getting soft — try a tighter crop';
+        }
+        outBmp.close();
+        refCanvas.width = 0;
+        refCanvas.height = 0;
+        testCanvas.width = 0;
+        testCanvas.height = 0;
+      } catch {
+        // Non-fatal if browser blocks SSIM readback
+      }
+
       return {
         result,
         blob,
         width: lastWidth,
         height: lastHeight,
         hitTarget: result.status === 'hit',
+        ssim: ssimScore,
+        sharpnessLabel,
         scaledNotice:
           scaledNotice ??
           (fitted.scaled

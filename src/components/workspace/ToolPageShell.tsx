@@ -2,13 +2,13 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUp, ChevronRight, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUp, ChevronRight, Sparkles } from 'lucide-react';
 import { useMotionPhysics } from '@/components/motion/SmoothScrollProvider';
 import {
-  PDF_TOOLS,
-  STUDENT_KIT_TOOLS,
+  getNextStepSuggestions,
   type ToolCategoryId,
 } from '@/lib/tools-registry';
+import { BASE_URL, generateBreadcrumbSchema } from '@/lib/schema';
 import { ToolErrorBoundary } from './ToolErrorBoundary';
 import { ToolFeedbackWidget } from '../feedback/ToolFeedbackWidget';
 
@@ -47,21 +47,11 @@ interface ToolPageShellProps {
   children?: React.ReactNode;
 }
 
-const IMAGE_QUICK_SWITCH = [
-  { title: 'Image Converter', href: '/' },
-  { title: 'Image to Prompt', href: '/tools/image-to-prompt' },
-  { title: 'Shrink JPG', href: '/compress/jpg' },
-  { title: 'Shrink PNG', href: '/compress/png' },
-  { title: 'Shrink WebP', href: '/compress/webp' },
-  { title: 'JPG -> WebP', href: '/convert/jpg-to-webp' },
-  { title: 'WebP -> JPG', href: '/convert/webp-to-jpg' },
-];
-
 export function ToolPageShell({
   currentPath,
   category,
   breadcrumbs,
-  siblingTitle = 'Switch to another tool',
+  siblingTitle = 'Next step',
   siblings,
   quickSummaryTitle,
   quickSummaryBody,
@@ -87,66 +77,49 @@ export function ToolPageShell({
     }
   };
 
-  const quickSwitchItems =
-    category === 'pdf'
-      ? PDF_TOOLS.map((t) => ({ title: t.shortTitle, href: t.href }))
-      : category === 'student'
-      ? STUDENT_KIT_TOOLS.map((t) => ({ title: t.shortTitle, href: t.href }))
-      : category === 'image'
-      ? IMAGE_QUICK_SWITCH
-      : [];
+  const nextSteps = getNextStepSuggestions(currentPath, siblings);
+  const breadcrumbJsonLd =
+    breadcrumbs && breadcrumbs.length > 0
+      ? generateBreadcrumbSchema(
+          breadcrumbs.map((b) => ({
+            name: b.label,
+            url: b.href ? `${BASE_URL}${b.href}` : undefined,
+          }))
+        )
+      : null;
 
   return (
     <div className="flex flex-col">
-      {/* Compact Breadcrumb + Smooth Workspace Category Switcher */}
-      {(breadcrumbs?.length || quickSwitchItems.length > 0) && (
-        <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-24 pb-2 space-y-3">
-          {breadcrumbs && breadcrumbs.length > 0 && (
-            <nav
-              aria-label="Breadcrumb"
-              className="flex items-center flex-wrap gap-1.5 text-[12px] font-medium text-ink-muted"
-            >
-              {breadcrumbs.map((crumb, idx) => (
-                <React.Fragment key={`${crumb.label}-${idx}`}>
-                  {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-ink-subtle shrink-0" />}
-                  {crumb.href ? (
-                    <Link
-                      href={crumb.href}
-                      className="hover:text-ink transition-colors whitespace-nowrap"
-                    >
-                      {crumb.label}
-                    </Link>
-                  ) : (
-                    <span className="text-ink font-semibold whitespace-nowrap">{crumb.label}</span>
-                  )}
-                </React.Fragment>
-              ))}
-            </nav>
-          )}
+      {breadcrumbJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        />
+      )}
 
-          {quickSwitchItems.length > 0 && (
-            <nav
-              aria-label="Switch tools in this space"
-              className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"
-            >
-              {quickSwitchItems.map((item) => {
-                const isActive = currentPath === item.href;
-                return (
+      {/* Clean Hierarchy Breadcrumb */}
+      {breadcrumbs && breadcrumbs.length > 0 && (
+        <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-24 pb-2">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center flex-wrap gap-1.5 text-[12px] font-medium text-ink-muted"
+          >
+            {breadcrumbs.map((crumb, idx) => (
+              <React.Fragment key={`${crumb.label}-${idx}`}>
+                {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-ink-subtle shrink-0" />}
+                {crumb.href ? (
                   <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`shrink-0 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all duration-200 active:scale-[0.98] ${
-                      isActive
-                        ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'bg-surface hover:bg-surface-strong border border-edge text-ink-muted hover:text-ink'
-                    }`}
+                    href={crumb.href}
+                    className="hover:text-ink transition-colors whitespace-nowrap"
                   >
-                    {item.title}
+                    {crumb.label}
                   </Link>
-                );
-              })}
-            </nav>
-          )}
+                ) : (
+                  <span className="text-ink font-semibold whitespace-nowrap">{crumb.label}</span>
+                )}
+              </React.Fragment>
+            ))}
+          </nav>
         </div>
       )}
 
@@ -155,29 +128,35 @@ export function ToolPageShell({
         {children}
       </ToolErrorBoundary>
 
-      {/* Sibling Quick-Switch Pills + Plain-English Guide Details */}
+      {/* Contextual Next-Step Rail + Plain-English Guide Details */}
       <div className="section-band-soft py-8 px-4">
         <div className="max-w-4xl mx-auto space-y-8">
-          {/* Quick Sibling Switcher */}
-          {siblings.length > 0 && (
-            <div className="studio-tray">
-              <div className="studio-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-subtle shrink-0">
+          {/* Contextual Next-Step Rail */}
+          {nextSteps.length > 0 && (
+            <section aria-label={siblingTitle} className="studio-tray">
+              <div className="studio-card p-5 space-y-3">
+                <span className="text-[11px] font-bold uppercase tracking-[0.07em] text-primary">
                   {siblingTitle}
                 </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  {siblings.map((sib) => (
+                <div className="grid sm:grid-cols-3 gap-2.5">
+                  {nextSteps.map((step) => (
                     <Link
-                      key={sib.href}
-                      href={sib.href}
-                      className="px-3 py-1.5 rounded-full text-[12px] font-medium text-ink-muted hover:text-ink bg-surface hover:bg-surface-strong border border-edge hover:border-edge-strong active:scale-[0.98] transition-colors"
+                      key={step.href}
+                      href={step.href}
+                      className="studio-tile p-3.5 flex items-center justify-between gap-2 hover:border-primary/60 hover:bg-surface-strong transition-colors group"
                     >
-                      {sib.title}
+                      <div className="min-w-0">
+                        <p className="text-[12px] font-bold text-ink group-hover:text-primary truncate">
+                          {step.title}
+                        </p>
+                        <p className="text-[11px] text-ink-muted truncate">{step.hint}</p>
+                      </div>
+                      <ArrowRight className="w-3.5 h-3.5 text-ink-subtle group-hover:text-primary shrink-0" />
                     </Link>
                   ))}
                 </div>
               </div>
-            </div>
+            </section>
           )}
 
           {/* Quick Plain-English Summary */}

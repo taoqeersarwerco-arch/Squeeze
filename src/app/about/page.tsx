@@ -74,7 +74,7 @@ export default function AboutPage() {
                 <div className="studio-tile p-5 space-y-2">
                   <div className="flex items-center gap-2 text-ink font-semibold text-sm">
                     <GraduationCap className="h-4 w-4 text-primary" />
-                    <span>Student Kit · Ready</span>
+                    <span>Exam &amp; Portal Tools · Ready</span>
                   </div>
                   <p className="text-xs text-ink-muted leading-relaxed">
                     One-click exam photo presets, 4-up lecture slide printouts, cleaned whiteboard scans, and ZIP bundles.

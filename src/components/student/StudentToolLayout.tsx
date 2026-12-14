@@ -33,7 +33,7 @@ interface StudentToolLayoutProps {
 
 export function StudentToolLayout({
   currentPath,
-  badgeText = 'Student Kit',
+  badgeText = 'Exam & Portal Tools',
   title,
   subtitle,
   quickSummaryTitle,
@@ -58,10 +58,10 @@ export function StudentToolLayout({
             category="student"
             breadcrumbs={[
               { label: 'Home', href: '/' },
-              { label: 'Student Kit', href: '/#tools' },
+              { label: 'Exam & Portal Tools', href: '/#tools' },
               { label: title },
             ]}
-            siblingTitle="More Student Kit tools"
+            siblingTitle="Next step"
             siblings={siblings}
             quickSummaryTitle={quickSummaryTitle}
             quickSummaryBody={quickSummaryBody}

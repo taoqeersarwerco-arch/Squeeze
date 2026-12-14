@@ -52,7 +52,7 @@ export function ImageConverterApp({
   const [routedPdfFile, setRoutedPdfFile] = useState<File | null>(null);
   const [routingBusy, setRoutingBusy] = useState(false);
   const [batchWarning, setBatchWarning] = useState('');
-  const [directoryCategory, setDirectoryCategory] = useState<ToolCategoryId>('image');
+  const [directoryCategory, setDirectoryCategory] = useState<ToolCategoryId>('student');
   const [settings, setSettings] = useState<ConversionSettings>(() => ({
     ...DEFAULT_SETTINGS,
     targetFormat: initialTargetFormat || DEFAULT_SETTINGS.targetFormat,
@@ -455,19 +455,19 @@ export function ImageConverterApp({
                         pageTitle
                       ) : (
                         <>
-                          Make photos &amp; study files{' '}
-                          <span className="text-primary">ready to upload.</span>
+                          Fit your photo, signature and documents to{' '}
+                          <span className="text-primary">any exam portal limit</span>
                         </>
                       )}
                     </h1>
 
                     <p className="text-sm sm:text-[15px] text-ink-muted max-w-md leading-relaxed">
                       {pageSubtitle ||
-                        'Shrink oversized images, swap formats cleanly, and get every assignment ready without uploading anything.'}
+                        'Works on your phone. Nothing uploads. No sign-up.'}
                     </p>
                   </div>
 
-                  {/* Quick Student Preset Tiles OR Dedicated Pair Badge */}
+                  {/* Quick Exam Wedge Pills + Offline Proof OR Dedicated Pair Badge */}
                   {initialTargetFormat ? (
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft border border-accent-border px-3.5 py-1.5 text-accent font-semibold">
@@ -485,75 +485,36 @@ export function ImageConverterApp({
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => applyFormatAndGoal('webp', 'size')}
-                          className={`text-left p-3.5 studio-tile active:scale-[0.98] transition-colors space-y-1.5 ${
-                            settings.targetFormat === 'webp'
-                              ? 'border-primary bg-primary-soft'
-                              : 'hover:border-edge-strong hover:bg-surface-strong'
-                          }`}
+                      <div className="flex flex-wrap gap-2">
+                        <Link
+                          href="/exam/ibps/passport-photo-50kb"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-semibold shadow-sm active:scale-[0.98]"
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-ink">Smallest File</span>
-                            <span className="w-2 h-2 rounded-full bg-primary" />
-                          </div>
-                          <span className="block text-[11px] text-ink-muted">
-                            WebP · lightest size
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => applyFormatAndGoal('jpg', 'size')}
-                          className={`text-left p-3.5 studio-tile active:scale-[0.98] transition-colors space-y-1 ${
-                            settings.targetFormat === 'jpg'
-                              ? 'border-primary bg-primary-soft'
-                              : 'hover:border-edge-strong hover:bg-surface-strong'
-                          }`}
+                          <span>Passport photo → 50 KB</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                        <Link
+                          href="/exam/ssc/signature-20kb"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface hover:bg-surface-strong border border-edge hover:border-edge-strong text-[12px] font-semibold text-ink active:scale-[0.98]"
                         >
-                          <span className="block text-xs font-bold text-ink">Portal JPG</span>
-                          <span className="block text-[11px] text-ink-muted">
-                            Accepted by all forms
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => applyFormatAndGoal('png', 'quality')}
-                          className={`text-left p-3.5 studio-tile active:scale-[0.98] transition-colors space-y-1 ${
-                            settings.targetFormat === 'png'
-                              ? 'border-primary bg-primary-soft'
-                              : 'hover:border-edge-strong hover:bg-surface-strong'
-                          }`}
+                          <span>Signature → 20 KB</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-primary" />
+                        </Link>
+                        <Link
+                          href="/pdf/compress"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface hover:bg-surface-strong border border-edge hover:border-edge-strong text-[12px] font-semibold text-ink active:scale-[0.98]"
                         >
-                          <span className="block text-xs font-bold text-ink">Clear PNG</span>
-                          <span className="block text-[11px] text-ink-muted">
-                            Transparent diagrams
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => applyFormatAndGoal('ico', 'quality')}
-                          className={`text-left p-3.5 studio-tile active:scale-[0.98] transition-colors space-y-1 ${
-                            settings.targetFormat === 'ico'
-                              ? 'border-primary bg-primary-soft'
-                              : 'hover:border-edge-strong hover:bg-surface-strong'
-                          }`}
-                        >
-                          <span className="block text-xs font-bold text-ink">Website Icon</span>
-                          <span className="block text-[11px] text-ink-muted">
-                            Browser favicon (.ico)
-                          </span>
-                        </button>
+                          <span>PDF → custom KB</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-primary" />
+                        </Link>
                       </div>
 
-                      {/* Target Format Pills */}
+                      <OfflineProofCard />
+
+                      {/* Subtle Target Format Switch for quick photo drops */}
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
                         <span className="text-[11px] font-medium text-ink-subtle mr-1">
-                          Save as:
+                          Save dropped images as:
                         </span>
                         {Object.values(FORMATS).map((fmt) => {
                           const isSelected = settings.targetFormat === fmt.id;
@@ -573,8 +534,6 @@ export function ImageConverterApp({
                           );
                         })}
                       </div>
-
-                      {!pageTitle && <OfflineProofCard />}
                     </div>
                   )}
                 </div>
