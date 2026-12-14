@@ -17,6 +17,7 @@ import {
   renderPdfThumbnails,
   type RenderedPageThumbnail,
 } from '@/lib/pdf/pdf-render';
+import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
 type SplitMode = 'visual' | 'range' | 'chunks';
 
@@ -162,6 +163,8 @@ export function SplitPdfClient() {
       setBusy(false);
     }
   };
+
+  useWorkspaceHandoff('pdf', (files) => handleFileSelect(files));
 
   return (
     <PdfWorkspaceLayout

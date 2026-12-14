@@ -62,8 +62,9 @@ export function Navbar({ onOpenSettings, onSelectFormat }: NavbarProps) {
   }, []);
 
   const topImageTools = [
+    ...IMAGE_TOOLS.filter((t) => t.id === 'image-to-prompt'),
     ...IMAGE_TOOLS.filter((t) => t.group === 'compress'),
-    ...IMAGE_TOOLS.filter((t) => t.group === 'convert').slice(0, 5),
+    ...IMAGE_TOOLS.filter((t) => t.group === 'convert' && t.id !== 'image-to-prompt').slice(0, 4),
   ];
 
   const closeAllMenus = () => {

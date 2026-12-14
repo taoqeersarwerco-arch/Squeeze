@@ -9,6 +9,7 @@ import { PdfWorkspaceLayout } from '@/components/pdf/PdfWorkspaceLayout';
 import { formatBytes } from '@/lib/engine';
 import { getPdfPageCount } from '@/lib/pdf/pdf-core';
 import { renderPdfPagesToBlobs } from '@/lib/pdf/pdf-render';
+import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
 interface ExportedPageCard {
   pageNumber: number;
@@ -111,6 +112,8 @@ export function PdfToImageClient() {
   };
 
   const baseName = file?.name.replace(/\.pdf$/i, '') || 'page';
+
+  useWorkspaceHandoff('pdf', (files) => handleSelectFile(files));
 
   return (
     <PdfWorkspaceLayout

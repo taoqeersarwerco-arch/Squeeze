@@ -10,9 +10,15 @@ interface DropZoneProps {
   onFilesSelected: (files: File[]) => void;
   hasItems: boolean;
   presetTargetFormat?: SupportedFormat;
+  acceptAllFiles?: boolean;
 }
 
-export function DropZone({ onFilesSelected, hasItems, presetTargetFormat }: DropZoneProps) {
+export function DropZone({
+  onFilesSelected,
+  hasItems,
+  presetTargetFormat,
+  acceptAllFiles = false,
+}: DropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const frontSheetRef = useRef<HTMLDivElement>(null);
@@ -147,7 +153,11 @@ export function DropZone({ onFilesSelected, hasItems, presetTargetFormat }: Drop
         ref={inputRef}
         type="file"
         multiple
-        accept="image/*,.ico,.svg,.webp,.png,.jpg,.jpeg"
+        accept={
+          acceptAllFiles
+            ? 'image/*,.ico,.svg,.webp,.png,.jpg,.jpeg,.pdf,application/pdf,.zip,application/zip'
+            : 'image/*,.ico,.svg,.webp,.png,.jpg,.jpeg'
+        }
         onChange={handleFileInput}
         className="hidden"
       />
@@ -210,13 +220,17 @@ export function DropZone({ onFilesSelected, hasItems, presetTargetFormat }: Drop
             <div className="space-y-1">
               <h2 className="text-lg sm:text-xl font-bold text-ink tracking-tight">
                 {isDragging
-                  ? 'Drop your images right here'
+                  ? 'Drop your files right here'
                   : targetName
                   ? `Drop images to make ${targetName}`
+                  : acceptAllFiles
+                  ? 'Drop any photo, PDF, or ZIP here'
                   : 'Drop your photos or icons here'}
               </h2>
               <p className="text-[13px] text-ink-muted">
-                JPG, PNG, WebP, SVG &amp; Icons (.ico) · Paste screenshots with{' '}
+                {acceptAllFiles
+                  ? 'Photos (JPG, PNG, WebP, SVG), PDFs & ZIPs · Paste with '
+                  : 'JPG, PNG, WebP, SVG & Icons (.ico) · Paste screenshots with '}
                 <kbd className="px-1.5 py-0.5 rounded bg-surface border border-edge font-mono text-[11px] text-ink">
                   Ctrl+V
                 </kbd>

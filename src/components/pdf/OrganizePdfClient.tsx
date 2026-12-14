@@ -21,6 +21,7 @@ import {
   type OrganizedPageOp,
 } from '@/lib/pdf/pdf-core';
 import { renderPdfThumbnails } from '@/lib/pdf/pdf-render';
+import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
 interface EditablePageCard {
   id: string;
@@ -192,6 +193,8 @@ export function OrganizePdfClient() {
       setBusy(false);
     }
   };
+
+  useWorkspaceHandoff('pdf', (files) => handleSelectFile(files));
 
   return (
     <PdfWorkspaceLayout

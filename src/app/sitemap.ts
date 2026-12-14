@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/pdf/edit',
     '/pdf/to-image',
     '/tools/image-to-pdf',
+    '/tools/image-to-prompt',
     '/tools/zip',
     '/student/portal-squeezer',
     '/student/slides-handout',

@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ImageItem, SupportedFormat } from '@/lib/types';
 import { FORMATS } from '@/lib/constants';
 import { formatBytes, formatFileName } from '@/lib/engine';
-import { Download, Trash2, Loader2, AlertCircle, ChevronDown } from 'lucide-react';
+import { savePromptHandoff } from '@/lib/prompt/prompt-handoff';
+import { Download, Trash2, Loader2, AlertCircle, ChevronDown, Sparkles } from 'lucide-react';
 
 interface ConversionQueueProps {
   items: ImageItem[];
@@ -19,9 +21,22 @@ export function ConversionQueue({
   onUpdateTargetFormat,
   slugifyNames,
 }: ConversionQueueProps) {
+  const router = useRouter();
+  const [handingOffId, setHandingOffId] = useState<string | null>(null);
+
   if (items.length === 0) return null;
 
   const formatOptions: SupportedFormat[] = ['jpg', 'png', 'webp', 'ico', 'svg'];
+
+  const handleOpenPrompt = async (item: ImageItem) => {
+    setHandingOffId(item.id);
+    try {
+      await savePromptHandoff(item.outBlob ?? item.file, item.file.name);
+      router.push('/tools/image-to-prompt');
+    } finally {
+      setHandingOffId(null);
+    }
+  };
 
   return (
     <div className="w-full max-w-4xl mx-auto mt-5 space-y-3">
@@ -134,14 +149,27 @@ export function ConversionQueue({
               </div>
 
               {isDone && item.outUrl && (
-                <a
-                  href={item.outUrl}
-                  download={outputName}
-                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-semibold active:scale-[0.98] transition-colors shadow-sm"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Save</span>
-                </a>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenPrompt(item)}
+                    disabled={handingOffId === item.id}
+                    title="Build a ChatGPT or Midjourney prompt from this image"
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-surface hover:bg-surface-strong border border-edge hover:border-primary/50 text-[12px] font-semibold text-ink-muted hover:text-primary active:scale-[0.98] transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-primary" />
+                    <span className="hidden sm:inline">Get Prompt</span>
+                  </button>
+
+                  <a
+                    href={item.outUrl}
+                    download={outputName}
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-semibold active:scale-[0.98] transition-colors shadow-sm"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Save</span>
+                  </a>
+                </>
               )}
 
               <button

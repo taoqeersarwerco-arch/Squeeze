@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
     resolveAlias: {
       canvas: "./src/lib/empty-module.ts",
       "@napi-rs/canvas": "./src/lib/empty-module.ts",
+      "onnxruntime-node": "./src/lib/empty-module.ts",
+      sharp: "./src/lib/empty-module.ts",
     },
     rules: {
       "*.css": {

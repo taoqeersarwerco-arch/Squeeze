@@ -11,6 +11,7 @@ import {
   createSlideHandoutPdf,
   type SlideLayoutPreset,
 } from '@/lib/pdf/pdf-impose';
+import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
 export function SlidesHandoutClient() {
   const [file, setFile] = useState<File | null>(null);
@@ -91,6 +92,8 @@ export function SlidesHandoutClient() {
   const estPages = Math.ceil(Math.max(1, slideCount) / perSheet);
   const savedPct =
     slideCount > 0 ? Math.max(0, Math.round(((slideCount - estPages) / slideCount) * 100)) : 0;
+
+  useWorkspaceHandoff('pdf', (files) => handleSelectFile(files));
 
   return (
     <StudentToolLayout

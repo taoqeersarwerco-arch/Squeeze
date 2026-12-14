@@ -9,6 +9,7 @@ import { PdfWorkspaceLayout } from '@/components/pdf/PdfWorkspaceLayout';
 import { formatBytes } from '@/lib/engine';
 import { getPdfPageCount } from '@/lib/pdf/pdf-core';
 import { compressPdf, type PdfCompressionMode } from '@/lib/pdf/pdf-compress';
+import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
 const PORTAL_CAPS = [
   { kb: 200, label: 'Under 200 KB', hint: 'Strict ID / scholarship cap' },
@@ -116,6 +117,8 @@ export function CompressPdfClient() {
       setStatusLabel('');
     }
   };
+
+  useWorkspaceHandoff('pdf', (files) => handleSelectFile(files));
 
   return (
     <PdfWorkspaceLayout

@@ -19,6 +19,7 @@ import { PdfResultBanner } from '@/components/pdf/PdfResultBanner';
 import { PdfWorkspaceLayout } from '@/components/pdf/PdfWorkspaceLayout';
 import { renderPdfPagesToBlobs } from '@/lib/pdf/pdf-render';
 import { commitPdfAnnotations, type PdfAnnotation } from '@/lib/pdf/pdf-edit';
+import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
 type EditTool = 'text' | 'highlight' | 'whiteout' | 'ink' | 'signature';
 
@@ -338,6 +339,8 @@ export function EditPdfClient() {
 
   const currentPage = pages[pageIdx];
   const currentAnnotations = annotations.filter((a) => a.pageIndex === pageIdx);
+
+  useWorkspaceHandoff('pdf', (files) => handleSelectFile(files));
 
   return (
     <PdfWorkspaceLayout

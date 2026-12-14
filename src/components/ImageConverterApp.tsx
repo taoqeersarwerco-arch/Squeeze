@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { ImageItem, SupportedFormat, ConversionSettings } from '@/lib/types';
 import { DEFAULT_SETTINGS, FORMATS } from '@/lib/constants';
-import { detectFormat, getEngine } from '@/lib/engine';
+import { detectFormat, formatBytes, getEngine } from '@/lib/engine';
+import { classifyDroppedBatch } from '@/lib/workspace/smart-router';
+import { saveWorkspaceHandoff } from '@/lib/workspace/file-handoff';
 import { Navbar } from './Navbar';
 import { DropZone } from './DropZone';
 import { ConversionQueue } from './ConversionQueue';
@@ -16,7 +19,7 @@ import { ToolDirectory } from './ToolDirectory';
 import { WorkflowShowcase } from './WorkflowShowcase';
 import type { ToolCategoryId } from '@/lib/tools-registry';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight, FileText, X } from 'lucide-react';
 
 interface ImageConverterAppProps {
   initialTargetFormat?: SupportedFormat;
@@ -34,7 +37,10 @@ export function ImageConverterApp({
   breadcrumbs,
   children,
 }: ImageConverterAppProps) {
+  const router = useRouter();
   const [items, setItems] = useState<ImageItem[]>([]);
+  const [routedPdfFile, setRoutedPdfFile] = useState<File | null>(null);
+  const [routingBusy, setRoutingBusy] = useState(false);
   const [directoryCategory, setDirectoryCategory] = useState<ToolCategoryId>('image');
   const [settings, setSettings] = useState<ConversionSettings>(() => ({
     ...DEFAULT_SETTINGS,
@@ -140,7 +146,36 @@ export function ImageConverterApp({
   );
 
   const handleFilesSelected = useCallback(
-    (files: File[]) => {
+    async (files: File[]) => {
+      // Smart file routing on `/` (auto-routes dropped PDFs, mixed batches, or ZIPs)
+      if (!initialTargetFormat) {
+        const classified = classifyDroppedBatch(files);
+        if (classified.route === 'single-pdf') {
+          setRoutedPdfFile(classified.pdfs[0]);
+          return;
+        }
+        if (classified.route === 'merge-pdfs') {
+          setRoutingBusy(true);
+          try {
+            await saveWorkspaceHandoff([...classified.pdfs, ...classified.images], 'merge');
+            router.push('/pdf/merge');
+          } finally {
+            setRoutingBusy(false);
+          }
+          return;
+        }
+        if (classified.route === 'zip') {
+          setRoutingBusy(true);
+          try {
+            await saveWorkspaceHandoff([classified.zips[0]], 'zip');
+            router.push('/tools/zip');
+          } finally {
+            setRoutingBusy(false);
+          }
+          return;
+        }
+      }
+
       const newItems: ImageItem[] = [];
 
       files.forEach((file) => {
@@ -182,8 +217,19 @@ export function ImageConverterApp({
         });
       }
     },
-    [initialTargetFormat, settings, processItem]
+    [initialTargetFormat, settings, processItem, router]
   );
+
+  const openRoutedPdfIn = async (path: string, kind: 'pdf' | 'merge' = 'pdf') => {
+    if (!routedPdfFile || routingBusy) return;
+    setRoutingBusy(true);
+    try {
+      await saveWorkspaceHandoff([routedPdfFile], kind);
+      router.push(path);
+    } finally {
+      setRoutingBusy(false);
+    }
+  };
 
   const handleRemoveItem = useCallback((id: string) => {
     setItems((prev) => {
@@ -496,13 +542,79 @@ export function ImageConverterApp({
                   )}
                 </div>
 
-                {/* Right 7 Cols: Concentric Studio DropZone */}
+                {/* Right 7 Cols: Concentric Studio DropZone OR Smart PDF Action Router */}
                 <div className="lg:col-span-7">
-                  <DropZone
-                    onFilesSelected={handleFilesSelected}
-                    hasItems={false}
-                    presetTargetFormat={initialTargetFormat}
-                  />
+                  {routedPdfFile ? (
+                    <div className="studio-tray tab-panel-enter">
+                      <div className="studio-card p-6 sm:p-7 space-y-5">
+                        <div className="flex items-start justify-between gap-3 pb-4 border-b border-edge">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-10 h-10 rounded-[var(--radius-inner)] bg-primary-soft border border-primary-border flex items-center justify-center text-primary shrink-0">
+                              <FileText className="w-5 h-5" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-[14px] font-bold text-ink truncate">
+                                {routedPdfFile.name}
+                              </p>
+                              <p className="text-[12px] text-ink-muted font-mono">
+                                {formatBytes(routedPdfFile.size)} · Ready to open
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setRoutedPdfFile(null)}
+                            aria-label="Choose a different file"
+                            className="w-8 h-8 rounded-full bg-surface border border-edge flex items-center justify-center text-ink-muted hover:text-ink"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="space-y-2">
+                          <p className="text-[13px] font-semibold text-ink">
+                            What would you like to do with this PDF?
+                          </p>
+                          <div className="grid grid-cols-2 gap-2">
+                            {[
+                              { label: 'Compress PDF', hint: 'Fit KB / MB limits', href: '/pdf/compress', kind: 'pdf' as const },
+                              { label: 'Split / Extract', hint: 'Pick pages or ranges', href: '/pdf/split', kind: 'pdf' as const },
+                              { label: 'Reorder & Rotate', hint: 'Fix sideways scans', href: '/pdf/organize', kind: 'pdf' as const },
+                              { label: 'Edit & Sign PDF', hint: 'Type, highlight, sign', href: '/pdf/edit', kind: 'pdf' as const },
+                              { label: '4-Up Slide Handout', hint: 'Save printing paper', href: '/student/slides-handout', kind: 'pdf' as const },
+                              { label: 'PDF to Images', hint: 'Save pages as PNG/JPG', href: '/pdf/to-image', kind: 'pdf' as const },
+                              { label: 'Merge with More', hint: 'Combine PDFs & photos', href: '/pdf/merge', kind: 'merge' as const },
+                            ].map((opt) => (
+                              <button
+                                key={opt.href}
+                                type="button"
+                                disabled={routingBusy}
+                                onClick={() => openRoutedPdfIn(opt.href, opt.kind)}
+                                className="studio-tile p-3 text-left hover:border-primary/60 hover:bg-surface-strong transition-colors flex items-center justify-between gap-2 group"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-[12px] font-bold text-ink group-hover:text-primary truncate">
+                                    {opt.label}
+                                  </p>
+                                  <p className="text-[11px] text-ink-muted truncate">
+                                    {opt.hint}
+                                  </p>
+                                </div>
+                                <ArrowRight className="w-3.5 h-3.5 text-ink-subtle group-hover:text-primary shrink-0" />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <DropZone
+                      onFilesSelected={handleFilesSelected}
+                      hasItems={false}
+                      presetTargetFormat={initialTargetFormat}
+                      acceptAllFiles={!initialTargetFormat}
+                    />
+                  )}
                 </div>
               </div>
 
@@ -532,8 +644,14 @@ export function ImageConverterApp({
                       onClick={() => jumpToTools('image')}
                       className="px-3 py-1 rounded-full bg-accent-soft border border-accent-border text-accent font-semibold active:scale-[0.98] transition-colors"
                     >
-                      18 Image Tools · Ready
+                      19 Image Tools · Ready
                     </button>
+                    <Link
+                      href="/tools/image-to-prompt"
+                      className="px-3 py-1 rounded-full bg-primary-soft border border-primary-border text-primary font-semibold active:scale-[0.98] transition-colors"
+                    >
+                      Image to Prompt · New
+                    </Link>
                     <a
                       href="#faq"
                       className="px-3 py-1 rounded-full bg-surface hover:bg-surface-strong border border-edge text-ink-muted hover:text-ink font-medium transition-colors"

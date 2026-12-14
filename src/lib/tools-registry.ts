@@ -260,6 +260,18 @@ export const STUDENT_KIT_TOOLS: StudentToolEntry[] = [
 ];
 
 export const IMAGE_TOOLS: StudentToolEntry[] = [
+  {
+    id: 'image-to-prompt',
+    category: 'image',
+    group: 'convert',
+    title: 'Image to Detailed Prompt',
+    shortTitle: 'Image to Prompt',
+    desc: 'Read colors, lighting, framing & style from any image into a ready ChatGPT or Midjourney prompt.',
+    href: '/tools/image-to-prompt',
+    status: 'live',
+    badge: 'New',
+    keywords: ['image to prompt', 'describe image', 'chatgpt prompt', 'midjourney prompt', 'recreate image', 'reverse prompt'],
+  },
   // Compressors (live)
   {
     id: 'compress-jpg',

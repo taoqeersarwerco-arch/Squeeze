@@ -22,6 +22,7 @@ import {
   normalizeImageFileForPdf,
   type MergeSourceItem,
 } from '@/lib/pdf/pdf-core';
+import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
 interface QueuedMergeItem {
   id: string;
@@ -161,6 +162,8 @@ export function MergePdfClient() {
   };
 
   const totalPagesEstimate = queue.reduce((sum, q) => sum + q.pages, 0);
+
+  useWorkspaceHandoff('merge', (files) => handleAddFiles(files));
 
   return (
     <PdfWorkspaceLayout

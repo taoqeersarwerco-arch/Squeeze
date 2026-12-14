@@ -6,6 +6,7 @@ import { Archive, Download, FolderOpen, Loader2, Plus, Trash2 } from 'lucide-rea
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { StudentToolLayout } from '@/components/student/StudentToolLayout';
 import { formatBytes } from '@/lib/engine';
+import { useWorkspaceHandoff } from '@/lib/workspace/useWorkspaceHandoff';
 
 interface UnpackedEntry {
   name: string;
@@ -92,6 +93,13 @@ export function ZipToolClient() {
       setBusy(false);
     }
   };
+
+  useWorkspaceHandoff('zip', (files) => {
+    if (files[0]) {
+      setMode('unpack');
+      handleInspectZip(files[0]);
+    }
+  });
 
   return (
     <StudentToolLayout
