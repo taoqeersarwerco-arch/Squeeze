@@ -96,7 +96,7 @@ export function CompressPdfClient() {
       } else if (out.usedRasterCompression) {
         note = 'Pages were compactly resaved as images so your file fits comfortably under the size limit.';
       } else {
-        note = 'Text and vector diagrams stayed 100% sharp without flattening.';
+        note = 'Text and drawings stayed sharp and selectable.';
       }
 
       setResult({
@@ -230,7 +230,7 @@ export function CompressPdfClient() {
                   </div>
                 ) : (
                   <div className="studio-tile p-4 text-[13px] text-ink-muted tab-panel-enter">
-                    Rebuilds PDF streams cleanly and trims unused data while keeping every word and vector line selectable.
+                    Shrinks extra file weight cleanly while keeping words selectable and sharp.
                   </div>
                 )}
 

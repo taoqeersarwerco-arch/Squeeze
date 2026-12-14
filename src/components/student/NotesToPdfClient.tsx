@@ -45,13 +45,13 @@ export function NotesToPdfClient() {
     <StudentToolLayout
       currentPath="/student/markdown-to-pdf"
       title="Notes to PDF"
-      subtitle="Type or paste clean Markdown study notes and export a crisp, print-ready PDF handout using your browser's vector print engine."
+      subtitle="Type or paste clean Markdown study notes and export a crisp, print-ready PDF handout directly from your browser."
       quickSummaryTitle="Turn Markdown study sheets into crisp printable PDFs"
       quickSummaryBody="Write headings, bullet points, checklists, and code/formula snippets on the left, preview your clean paper handout on the right, and click Print / Save as PDF."
       specsHeading="Notes to PDF at a glance"
       specs={[
         { label: 'Supported formatting', value: 'Headings (#), Bold (**), Lists, Checklists ([x]), Blockquotes, Code' },
-        { label: 'PDF quality', value: 'Crisp selectable text (native browser vector PDF)', highlight: true },
+        { label: 'PDF quality', value: 'Crisp, selectable text PDF', highlight: true },
         { label: 'Privacy', value: '100% inside your browser · Nothing uploaded' },
       ]}
       faqs={[

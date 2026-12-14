@@ -107,7 +107,7 @@ export function ToolDirectory({
 
         <div className="flex items-center justify-between text-[12px] font-semibold pt-1">
           <span className={tool.status === 'live' ? 'text-primary' : 'text-ink-subtle'}>
-            {tool.status === 'live' ? 'Open tool' : 'Included in Phase 4'}
+            {tool.status === 'live' ? 'Open tool' : 'Coming soon'}
           </span>
           {tool.status === 'live' && (
             <ArrowRight className="w-3.5 h-3.5 text-primary transition-transform duration-200 group-hover:translate-x-0.5" />

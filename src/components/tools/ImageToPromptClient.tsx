@@ -99,7 +99,7 @@ export function ImageToPromptClient() {
   const [byokProvider, setByokProvider] = useState<ByokProvider>(() => loadSavedByokConfig().provider);
   const [byokKey, setByokKey] = useState(() => loadSavedByokConfig().apiKey);
   const [byokBusy, setByokBusy] = useState(false);
-  const subjectInputRef = useRef<HTMLInputElement>(null);
+  const subjectInputRef = useRef<HTMLTextAreaElement>(null);
 
   // Copy feedback
   const [copiedPrompt, setCopiedPrompt] = useState(false);
@@ -251,7 +251,7 @@ export function ImageToPromptClient() {
     setError('');
     setLocalAiBusy(true);
     setLocalAiPct(8);
-    setLocalAiStatus('Preparing Florence-2 vision model...');
+    setLocalAiStatus('Starting reader...');
     try {
       const caption = await describeImageLocally(file, (label, pct) => {
         setLocalAiStatus(label);
@@ -263,7 +263,7 @@ export function ImageToPromptClient() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Could not run on-device AI vision cleanly in this browser.'
+          : 'Could not finish reading this image in your browser.'
       );
     } finally {
       setLocalAiBusy(false);
@@ -328,10 +328,10 @@ export function ImageToPromptClient() {
           quickSummaryBody="Squeeze reads your picture's framing, lighting, contrast, color palette (#HEX), texture style, and optional visible text right on your device—then builds tailored prompts for ChatGPT, Midjourney, Gemini, or Flux."
           specsHeading="Image to Prompt at a glance"
           specs={[
-            { label: 'What it reads automatically', value: 'Aspect ratio, focal framing, top-5 color swatches, lighting mood, and medium style' },
-            { label: 'Supported generators', value: 'ChatGPT / GPT Image, Midjourney (--ar / --no), Gemini / Flux, and JSON' },
-            { label: 'Optional text scan', value: 'Click Read Text to copy signs, labels, or typography into your prompt' },
-            { label: 'Privacy', value: '100% inside your browser · Nothing uploaded to any AI server', highlight: true },
+            { label: 'What it reads automatically', value: 'Aspect ratio, framing, top-5 base & accent colors, and directional lighting' },
+            { label: 'Prompt formats', value: 'ChatGPT, Midjourney, Gemini / Flux, and Structured format' },
+            { label: 'Scan visible wording', value: 'Click Scan Text to pull words from signs or slides into your prompt' },
+            { label: 'Privacy', value: '100% on your device · Never uploaded to external servers', highlight: true },
           ]}
           faqs={[
             {
@@ -518,7 +518,7 @@ export function ImageToPromptClient() {
                         <div className="flex flex-wrap gap-1.5 text-[11px]">
                           {[
                             {
-                              label: dna.lightingProfile.replace('-', ' ') + ' light',
+                              label: dna.lightingChipLabel,
                               active: includeLighting,
                               toggle: () => {
                                 setManualPromptEdit(null);
@@ -526,7 +526,7 @@ export function ImageToPromptClient() {
                               },
                             },
                             {
-                              label: dna.compositionLabel,
+                              label: dna.compositionChipLabel,
                               active: includeComposition,
                               toggle: () => {
                                 setManualPromptEdit(null);
@@ -534,7 +534,7 @@ export function ImageToPromptClient() {
                               },
                             },
                             {
-                              label: `${dna.overallTemperature} colors`,
+                              label: dna.paletteChipLabel,
                               active: includePalette,
                               toggle: () => {
                                 setManualPromptEdit(null);
@@ -542,7 +542,7 @@ export function ImageToPromptClient() {
                               },
                             },
                             {
-                              label: dna.mediumGuess.replace('-', ' '),
+                              label: dna.mediumChipLabel,
                               active: includeMedium,
                               toggle: () => {
                                 setManualPromptEdit(null);
@@ -554,7 +554,7 @@ export function ImageToPromptClient() {
                               key={chip.label}
                               type="button"
                               onClick={chip.toggle}
-                              className={`px-2.5 py-1 rounded-full font-semibold capitalize transition-colors ${
+                              className={`px-2.5 py-1 rounded-full font-semibold transition-colors ${
                                 chip.active
                                   ? 'bg-accent-soft border border-accent-border text-accent'
                                   : 'bg-surface border border-edge text-ink-subtle line-through'
@@ -576,20 +576,20 @@ export function ImageToPromptClient() {
                           htmlFor="subject-input"
                           className="block text-[12px] font-semibold text-ink"
                         >
-                          What is the main subject?{' '}
-                          <span className="text-ink-subtle font-normal">(optional boost)</span>
+                          What&apos;s in this image?{' '}
+                          <span className="text-ink-subtle font-normal">(auto-filled or editable)</span>
                         </label>
-                        <input
+                        <textarea
                           ref={subjectInputRef}
                           id="subject-input"
-                          type="text"
+                          rows={3}
                           value={subject}
                           onChange={(e) => {
                             setManualPromptEdit(null);
                             setSubject(e.target.value);
                           }}
-                          placeholder="Auto-filled by Florence-2 AI or type your own..."
-                          className="w-full h-10 px-3.5 rounded-[var(--radius-inner)] bg-surface border border-edge text-[13px] text-ink placeholder:text-ink-subtle focus:outline-none focus:border-primary/60"
+                          placeholder="Click Read Image or type what you see..."
+                          className="w-full p-3 rounded-[var(--radius-inner)] bg-surface border border-edge text-[13px] text-ink placeholder:text-ink-subtle leading-relaxed focus:outline-none focus:border-primary/60 resize-y"
                         />
                       </div>
 
@@ -621,11 +621,10 @@ export function ImageToPromptClient() {
                         </div>
                       </div>
 
-                      {/* Optional Visible Text Scan & Opt-in AI Vision Assist */}
                       <div className="pt-2 border-t border-edge space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-[12px] font-semibold text-ink">
-                            Optional AI subject &amp; text tools
+                            Image helpers
                           </span>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <button
@@ -641,7 +640,7 @@ export function ImageToPromptClient() {
                               )}
                               <span>
                                 {ocrBusy
-                                  ? `OCR (${ocrProgress}%)`
+                                  ? `Reading text (${ocrProgress}%)`
                                   : 'Scan Text'}
                               </span>
                             </button>
@@ -650,7 +649,6 @@ export function ImageToPromptClient() {
                               type="button"
                               onClick={handleDescribeLocally}
                               disabled={localAiBusy}
-                              title="Downloads ~120MB model once to your browser cache — zero uploads"
                               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-soft border border-primary-border text-[11px] font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
                             >
                               {localAiBusy ? (
@@ -659,7 +657,7 @@ export function ImageToPromptClient() {
                                 <Cpu className="w-3 h-3" />
                               )}
                               <span>
-                                {localAiBusy ? 'Running AI...' : 'Auto-Describe (Local)'}
+                                {localAiBusy ? 'Processing...' : 'Read Image'}
                               </span>
                             </button>
                           </div>
@@ -684,7 +682,7 @@ export function ImageToPromptClient() {
                           />
                         )}
 
-                        {/* Collapsible BYOK Own-API-Key Option */}
+                        {/* Collapsible Own-Key Option */}
                         <div className="pt-1">
                           <button
                             type="button"
@@ -692,7 +690,7 @@ export function ImageToPromptClient() {
                             className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted hover:text-ink"
                           >
                             <KeyRound className="w-3 h-3 text-primary" />
-                            <span>Use own Gemini / OpenAI key (optional)</span>
+                            <span>Use my own AI key (optional)</span>
                             <ChevronDown
                               className={`w-3 h-3 transition-transform duration-200 ${
                                 showByok ? 'rotate-180' : ''
@@ -704,7 +702,7 @@ export function ImageToPromptClient() {
                             <div className="mt-2.5 studio-tile p-3 space-y-2.5 tab-panel-enter">
                               <div className="flex items-center gap-2 text-[11px]">
                                 <select
-                                  aria-label="Vision API provider"
+                                  aria-label="AI Provider"
                                   value={byokProvider}
                                   onChange={(e) => {
                                     const p = e.target.value as ByokProvider;
@@ -714,7 +712,7 @@ export function ImageToPromptClient() {
                                   className="h-8 px-2 rounded-lg bg-surface-strong border border-edge text-ink font-semibold"
                                 >
                                   <option value="gemini">Google Gemini</option>
-                                  <option value="openai">OpenAI GPT-4o mini</option>
+                                  <option value="openai">OpenAI ChatGPT</option>
                                 </select>
                                 <input
                                   type="password"
@@ -723,8 +721,8 @@ export function ImageToPromptClient() {
                                     setByokKey(e.target.value);
                                     saveByokConfig(byokProvider, e.target.value);
                                   }}
-                                  placeholder="Paste your API key..."
-                                  aria-label="Your own API key"
+                                  placeholder="Paste your key..."
+                                  aria-label="Your own AI key"
                                   className="flex-1 h-8 px-2.5 rounded-lg bg-surface-strong border border-edge text-ink font-mono text-[11px]"
                                 />
                               </div>
@@ -738,7 +736,7 @@ export function ImageToPromptClient() {
                                   }}
                                   className="text-[10px] text-ink-subtle hover:text-ink"
                                 >
-                                  Forget key
+                                  Clear key
                                 </button>
                                 <button
                                   type="button"
@@ -747,11 +745,11 @@ export function ImageToPromptClient() {
                                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold disabled:opacity-50"
                                 >
                                   {byokBusy && <Loader2 className="w-3 h-3 animate-spin" />}
-                                  <span>{byokBusy ? 'Describing...' : 'Describe with Key'}</span>
+                                  <span>{byokBusy ? 'Processing...' : 'Read with Key'}</span>
                                 </button>
                               </div>
                               <p className="text-[10px] text-ink-subtle">
-                                Stored only in this browser tab (`sessionStorage`) and sent directly to your chosen provider.
+                                Kept only in this browser tab while you work and sent straight to your chosen service.
                               </p>
                             </div>
                           )}
@@ -769,27 +767,27 @@ export function ImageToPromptClient() {
                         <div className="space-y-2">
                           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent-soft text-accent text-[11px] font-semibold">
                             <Sparkles className="w-3 h-3" />
-                            <span>Colors, lighting &amp; framing extracted locally</span>
+                            <span>Colors, lighting &amp; framing ready</span>
                           </div>
                           <h2 className="text-xl font-bold text-ink tracking-tight">
-                            Next: Read what&apos;s inside the image
+                            Next: Let Squeeze read what&apos;s in your picture
                           </h2>
                           <p className="text-[13px] text-ink-muted leading-relaxed">
-                            Pixel math alone sees colors (<span className="text-ink font-medium">{dna.palette.slice(0, 3).map((p) => p.name).join(', ')}</span>) and lighting (<span className="text-ink font-medium">{dna.lightingDescription}</span>), but cannot identify characters, poses, or art medium accurately without AI vision.
+                            Click <strong className="text-ink">Read Image &amp; Build Prompt</strong> below to read the subjects, style, and setting privately on your device—or type a quick description yourself.
                           </p>
                         </div>
 
                         <div className="studio-tile p-4 space-y-2 text-[12px]">
-                          <p className="font-semibold text-ink">Verified visual traits ready to combine:</p>
+                          <p className="font-semibold text-ink">Already detected:</p>
                           <ul className="space-y-1 text-ink-muted">
                             <li>
-                              • <strong className="text-ink">Aspect &amp; Framing:</strong> {dna.aspectRatioLabel} ({dna.orientationLabel}, {dna.focalHint})
+                              • <strong className="text-ink">Shape &amp; Framing:</strong> {dna.aspectRatioLabel} ({dna.orientationLabel})
                             </li>
                             <li>
-                              • <strong className="text-ink">Lighting Read:</strong> {dna.lightingDescription}
+                              • <strong className="text-ink">Lighting:</strong> {dna.lightingDescription}
                             </li>
                             <li>
-                              • <strong className="text-ink">Key Colors:</strong>{' '}
+                              • <strong className="text-ink">Main Colors:</strong>{' '}
                               {dna.palette.map((p) => `${p.name} (${p.hex})`).join(', ')}
                             </li>
                           </ul>
@@ -824,8 +822,8 @@ export function ImageToPromptClient() {
                             )}
                             <span>
                               {localAiBusy
-                                ? 'Reading scene with Florence-2...'
-                                : 'Read Image with Free Local AI (Florence-2)'}
+                                ? 'Reading image...'
+                                : 'Read Image & Build Prompt'}
                             </span>
                           </button>
 
@@ -835,7 +833,7 @@ export function ImageToPromptClient() {
                             className="inline-flex items-center gap-1.5 h-11 px-4 rounded-full bg-surface hover:bg-surface-strong border border-edge text-[12px] font-semibold text-ink transition-colors"
                           >
                             <KeyRound className="w-3.5 h-3.5 text-primary" />
-                            <span>Use own Gemini / OpenAI key</span>
+                            <span>Use my own AI key</span>
                           </button>
 
                           <button
@@ -843,12 +841,12 @@ export function ImageToPromptClient() {
                             onClick={() => subjectInputRef.current?.focus()}
                             className="text-[12px] font-semibold text-ink-muted hover:text-ink underline underline-offset-4 px-1"
                           >
-                            Or type subject manually
+                            Type manually
                           </button>
                         </div>
 
                         <p className="text-[11px] text-ink-subtle">
-                          Free Local AI downloads Florence-2 (~250 MB) once into your browser cache and runs privately on your device with $0 upload or API cost.
+                          Downloads the reader once on first use, works privately on your device, and costs nothing to run.
                         </p>
                       </div>
                     ) : (
@@ -866,7 +864,7 @@ export function ImageToPromptClient() {
                               { id: 'chatgpt', label: 'ChatGPT' },
                               { id: 'midjourney', label: 'Midjourney' },
                               { id: 'gemini', label: 'Gemini / Flux' },
-                              { id: 'json', label: 'JSON' },
+                              { id: 'structured', label: 'Structured' },
                             ]}
                           />
 
@@ -951,7 +949,7 @@ export function ImageToPromptClient() {
                             rows={12}
                             aria-label="Generated image prompt"
                             className={`w-full p-4 rounded-[var(--radius-inner)] bg-surface border border-edge text-[13px] text-ink leading-relaxed focus:outline-none focus:border-primary/60 resize-y ${
-                              target === 'json' ? 'font-mono text-[12px]' : ''
+                              target === 'structured' ? 'font-mono text-[12px]' : ''
                             }`}
                           />
                         </div>

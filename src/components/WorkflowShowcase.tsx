@@ -64,7 +64,7 @@ const STAGES: WorkflowStage[] = [
     bullets: [
       'Exam & ID presets for passport photos, signatures, and strict caps',
       'Fit 2, 4, or 6 lecture slides onto one clean sheet (with note lines)',
-      'Clean whiteboard scans, ZIP folder packer, and opt-in OCR reader',
+      'Clean whiteboard scans, ZIP folder packer, and photo text reader',
     ],
     ctaLabel: 'Open Exam & Form Squeezer',
     paperHeader: 'Week06_Slides_4Up_Handout.pdf',

@@ -46,7 +46,7 @@ export function OcrClient() {
     setError('');
     setBusy(true);
     setProgressPct(5);
-    setStatusText('Loading text reader engine...');
+    setStatusText('Downloading text reader...');
 
     try {
       // Strictly lazy-loaded ONLY when user explicitly clicks Run Text Reader
@@ -57,7 +57,14 @@ export function OcrClient() {
             setProgressPct(Math.max(5, Math.round(m.progress * 100)));
           }
           if (m.status) {
-            setStatusText(m.status);
+            const raw = m.status.toLowerCase();
+            if (raw.includes('download') || raw.includes('load')) {
+              setStatusText('Downloading reader...');
+            } else if (raw.includes('initial')) {
+              setStatusText('Starting reader...');
+            } else {
+              setStatusText('Reading text...');
+            }
           }
         },
       });
@@ -100,11 +107,11 @@ export function OcrClient() {
   return (
     <StudentToolLayout
       currentPath="/student/ocr"
-      badgeText="Opt-in Tool · Loads only when clicked"
+      badgeText="Loads only when needed · Stays on your device"
       title="Copy Text from Photo"
-      subtitle="Pull typed text out of screenshots, textbook quotes, or lecture slide images right in your browser—only loads the reader engine when you click start."
+      subtitle="Pull typed text out of screenshots, textbook quotes, or lecture slide images right in your browser."
       quickSummaryTitle="Turn screenshots and book photos into editable text"
-      quickSummaryBody="To keep Squeeze lightning fast on everyday visits, the text reader engine never pre-loads on page open. Drop your image and click Read Text when you actually need it."
+      quickSummaryBody="To keep Squeeze fast on everyday visits, the text reader only downloads the first time you click Start Reading."
       specsHeading="Copy Text from Photo at a glance"
       specs={[
         { label: 'Bundle policy', value: 'Opt-in only (loads zero extra bytes until you click Read Text)', highlight: true },
@@ -172,7 +179,7 @@ export function OcrClient() {
                     className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold shadow-sm"
                   >
                     {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-                    <span>{busy ? `Reading (${progressPct}%)...` : 'Load Engine & Read Text'}</span>
+                    <span>{busy ? `Reading text (${progressPct}%)...` : 'Read Text from Photo'}</span>
                   </button>
                 )}
               </div>
@@ -236,7 +243,7 @@ export function OcrClient() {
                     placeholder={
                       busy
                         ? 'Reading words from your image...'
-                        : 'Click "Load Engine & Read Text" above to pull copyable text from this photo.'
+                        : 'Click "Read Text from Photo" above to pull copyable text from this image.'
                     }
                     rows={10}
                     className="w-full flex-1 p-3 rounded-lg bg-surface-strong border border-edge text-[13px] text-ink leading-relaxed focus:outline-none"
@@ -255,7 +262,7 @@ export function OcrClient() {
 
         <p className="inline-flex items-center gap-1.5 text-[12px] text-ink-subtle">
           <ShieldCheck className="w-4 h-4 text-accent" />
-          <span>Your photos are read directly inside your browser—never sent to an external OCR cloud.</span>
+          <span>Your photos stay on your device—nothing is uploaded.</span>
         </p>
       </div>
     </StudentToolLayout>

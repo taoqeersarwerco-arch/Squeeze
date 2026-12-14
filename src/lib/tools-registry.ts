@@ -251,10 +251,10 @@ export const STUDENT_KIT_TOOLS: StudentToolEntry[] = [
     group: 'student',
     title: 'Copy Text from Photo',
     shortTitle: 'Image text reader',
-    desc: 'Pull selectable text out of screenshots or textbook scans when you choose to load it.',
+    desc: 'Pull typed text out of screenshots or textbook photos right in your browser.',
     href: '/student/ocr',
     status: 'live',
-    badge: 'Opt-in',
+    badge: 'Ready',
     keywords: ['ocr', 'copy text from image', 'scan to text', 'screenshot text'],
   },
 ];

@@ -186,7 +186,7 @@ export function SplitPdfClient() {
         },
         {
           question: 'Will splitting affect text search or quality?',
-          answer: 'No. Extracted pages copy directly with original fonts, crisp vectors, and selectable text intact.',
+          answer: 'No. Every saved page keeps original fonts, drawings, and selectable text intact.',
         },
       ]}
     >

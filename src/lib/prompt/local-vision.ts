@@ -32,7 +32,7 @@ export async function describeImageLocally(
   file: File | Blob,
   onProgress?: (label: string, pct?: number) => void
 ): Promise<string> {
-  onProgress?.('Preparing on-device Florence-2 vision engine...', 8);
+  onProgress?.('Starting reader...', 8);
 
   if (!cachedFlorence) {
     cachedFlorence = (async () => {
@@ -66,11 +66,11 @@ export async function describeImageLocally(
           }) => {
             if (typeof info.progress === 'number') {
               onProgress?.(
-                `Downloading vision AI to browser cache (${Math.round(info.progress)}%)...`,
+                `Downloading reader (${Math.round(info.progress)}%)...`,
                 Math.min(92, Math.max(10, Math.round(info.progress)))
               );
             } else if (info.status === 'ready') {
-              onProgress?.('Reading objects, clothing & scene details...', 95);
+              onProgress?.('Reading image...', 95);
             }
           },
         }
@@ -86,7 +86,7 @@ export async function describeImageLocally(
 
   try {
     const bundle = await cachedFlorence;
-    onProgress?.('Analyzing scene composition & details...', 96);
+    onProgress?.('Reading image details...', 96);
 
     const image = await bundle.RawImage.fromBlob(file);
     const task = '<MORE_DETAILED_CAPTION>';

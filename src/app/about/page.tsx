@@ -64,7 +64,7 @@ export default function AboutPage() {
                 <div className="studio-tile p-5 space-y-2">
                   <div className="flex items-center gap-2 text-ink font-semibold text-sm">
                     <FileText className="h-4 w-4 text-primary" />
-                    <span>PDF Tools · Phase 4</span>
+                    <span>PDF Tools · Ready</span>
                   </div>
                   <p className="text-xs text-ink-muted leading-relaxed">
                     Shrink heavy PDFs to fit portal limits, combine class reports, split long chapters, and sign forms without uploading them.
@@ -74,7 +74,7 @@ export default function AboutPage() {
                 <div className="studio-tile p-5 space-y-2">
                   <div className="flex items-center gap-2 text-ink font-semibold text-sm">
                     <GraduationCap className="h-4 w-4 text-primary" />
-                    <span>Student Kit · Phase 4</span>
+                    <span>Student Kit · Ready</span>
                   </div>
                   <p className="text-xs text-ink-muted leading-relaxed">
                     One-click exam photo presets, 4-up lecture slide printouts, cleaned whiteboard scans, and ZIP bundles.

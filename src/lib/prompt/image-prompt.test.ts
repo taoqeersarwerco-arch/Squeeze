@@ -40,19 +40,22 @@ test('describeColorName labels dark charcoal, warm amber, and slate blue accurat
   assert.equal(describeColorName(40, 100, 210).temperature, 'cool');
 });
 
-test('analyzePixelBuffer extracts dominant background tones AND small vivid hero accents + warm-cool split lighting', () => {
-  // 88% deep cobalt blue sky/water + 6% bright upper-left amber sunbeam + 6% crimson cape accent
-  const w = 50;
-  const h = 50;
+test('analyzePixelBuffer captures warm golden + crimson hero accents over blue sky AND upper-left light direction', () => {
+  // Simulate cobalt/navy painted sky + dark mountain corners + upper-left warm sunburst + right crimson cape
+  const w = 60;
+  const h = 60;
   const data = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const idx = (y * w + x) * 4;
-      let rgb: [number, number, number] = [40, 72, 130]; // cobalt sky
-      if (x < 12 && y < 12) {
-        rgb = [245, 178, 62]; // bright warm golden sunbeam in upper-left
-      } else if (x > 34 && y > 34) {
-        rgb = [180, 48, 38]; // crimson cape accent
+      let rgb: [number, number, number] = [42, 74, 134]; // dominant cobalt blue
+      if (y > 44) {
+        rgb = [38, 40, 48]; // dark rock/water base
+      }
+      if (x >= 4 && x < 16 && y >= 2 && y < 14) {
+        rgb = [245, 182, 66]; // bright warm golden sunburst in upper-left
+      } else if (x >= 38 && x < 48 && y >= 20 && y < 38) {
+        rgb = [184, 52, 42]; // crimson cape focal accent
       }
       data[idx] = rgb[0];
       data[idx + 1] = rgb[1];
@@ -65,22 +68,22 @@ test('analyzePixelBuffer extracts dominant background tones AND small vivid hero
   assert.equal(dna.aspectRatioLabel, '16:9');
   assert.equal(dna.lightingProfile, 'warm-cool-split');
   assert.match(dna.lightingDescription, /upper-left/);
-  assert.ok(dna.palette.some((p) => p.role === 'accent'));
-  assert.ok(dna.palette.some((p) => p.temperature === 'warm'));
-  assert.ok(dna.palette.some((p) => p.temperature === 'cool'));
+  assert.equal(dna.overallTemperature, 'mixed');
+  assert.equal(dna.paletteChipLabel, 'Warm & Cool Mix');
+  assert.ok(dna.palette.some((p) => p.role === 'accent' && p.temperature === 'warm'));
 });
 
-test('compileDetailedPrompt generates ChatGPT, Midjourney, Gemini, and JSON formats cleanly', () => {
+test('compileDetailedPrompt builds cohesive prose for ChatGPT, Midjourney, Gemini, and Structured formats', () => {
   const buf = makeSolidBuffer(40, 40, [245, 240, 230], [220, 140, 60]);
   const dna = analyzePixelBuffer(buf, 40, 40, 1080, 1350);
 
   const baseInput = {
     dna,
-    subject: 'ceramic pour-over coffee dripper on oak counter',
-    sceneType: 'product' as const,
+    subject: 'A painting of a mossy stone warrior holding a bell in calm river water',
+    sceneType: 'auto' as const,
     extractedText: 'KOTO',
     includeHexColors: true,
-    cleanBackdrop: true,
+    cleanBackdrop: false,
     avoidArtifacts: true,
     includeLighting: true,
     includeComposition: true,
@@ -93,9 +96,10 @@ test('compileDetailedPrompt generates ChatGPT, Midjourney, Gemini, and JSON form
     target: 'chatgpt',
     detailLevel: 'balanced',
   });
-  assert.match(gpt, /Subject: ceramic pour-over coffee dripper/);
+  assert.match(gpt, /digital painting/i);
+  assert.match(gpt, /mossy stone warrior/);
   assert.match(gpt, /4:5/);
-  assert.match(gpt, /KOTO/);
+  assert.doesNotMatch(gpt, /^- Subject:/m);
 
   const mj = compileDetailedPrompt({
     ...baseInput,
@@ -110,14 +114,14 @@ test('compileDetailedPrompt generates ChatGPT, Midjourney, Gemini, and JSON form
     target: 'gemini',
     detailLevel: 'balanced',
   });
-  assert.match(gem, /studio product photography/);
+  assert.match(gem, /digital painting/i);
 
-  const rawJson = compileDetailedPrompt({
+  const rawStructured = compileDetailedPrompt({
     ...baseInput,
-    target: 'json',
+    target: 'structured',
     detailLevel: 'concise',
   });
-  const parsed = JSON.parse(rawJson);
+  const parsed = JSON.parse(rawStructured);
   assert.equal(parsed.aspect_ratio, '4:5');
   assert.equal(parsed.visible_text, 'KOTO');
 });

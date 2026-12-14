@@ -26,7 +26,7 @@ const FAQS = [
   },
   {
     q: 'Are PDF Tools, Lecture Slides, and Exam Presets all free too?',
-    a: 'Yes! Compress PDF, Merge, Split, Edit & Sign, 4-Up Slide Handouts, Scan Cleanup, Exam Presets, ZIP Maker, and Opt-In OCR all run directly in your browser for free.',
+    a: 'Yes! Compress PDF, Merge, Split, Edit & Sign, 4-Up Slide Handouts, Scan Cleanup, Exam Presets, ZIP Maker, and Photo Text Reader all run directly in your browser for free.',
   },
 ];
 
