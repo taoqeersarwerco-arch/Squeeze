@@ -25,8 +25,8 @@ const FAQS = [
     a: 'Yes. By default, converting or shrinking photos removes hidden camera and GPS location details before you share them.',
   },
   {
-    q: 'When are PDF Tools and the Student Kit coming?',
-    a: 'PDF shrinking, merging, splitting, and 4-up lecture handouts are next in Phase 4. You can preview the upcoming tools right below the cockpit.',
+    q: 'Are PDF Tools, Lecture Slides, and Exam Presets all free too?',
+    a: 'Yes! Compress PDF, Merge, Split, Edit & Sign, 4-Up Slide Handouts, Scan Cleanup, Exam Presets, ZIP Maker, and Opt-In OCR all run directly in your browser for free.',
   },
 ];
 

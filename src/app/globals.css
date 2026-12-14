@@ -339,6 +339,16 @@ button:active:not(:disabled), a[role="button"]:active:not(:disabled) {
   }
 }
 
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #181a20 !important;
+  }
+}
+
 .spotlight-card {
   position: relative;
   --mx: 50%;

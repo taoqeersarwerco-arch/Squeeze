@@ -14,6 +14,7 @@ const LIVE_PDF_SIBLINGS = [
   { title: 'Merge PDFs', href: '/pdf/merge' },
   { title: 'Split PDF', href: '/pdf/split' },
   { title: 'Reorder & Rotate', href: '/pdf/organize' },
+  { title: 'Edit & Sign PDF', href: '/pdf/edit' },
   { title: 'PDF to Images', href: '/pdf/to-image' },
   { title: 'Images to PDF', href: '/tools/image-to-pdf' },
 ];

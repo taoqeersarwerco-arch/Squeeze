@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowRight, ArrowUp, Check, FileText, GraduationCap, Image as ImageIcon } from 'lucide-react';
+import { ArrowRight, ArrowUp, Check, FileText, GraduationCap, Image as ImageIcon } from 'lucide-react';
 import type { SupportedFormat } from '@/lib/types';
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { useMotionPhysics } from '@/components/motion/SmoothScrollProvider';
@@ -13,7 +13,6 @@ gsap.registerPlugin(ScrollTrigger);
 
 interface WorkflowShowcaseProps {
   onSelectFormat?: (targetFormat: SupportedFormat) => void;
-  onJumpToDirectoryCategory?: (category: 'pdf' | 'student' | 'image') => void;
 }
 
 interface WorkflowStage {
@@ -57,17 +56,17 @@ const STAGES: WorkflowStage[] = [
   {
     id: 'student',
     tabLabel: 'Student Kit',
-    badge: 'Coming next · Phase 4',
-    statusTone: 'upcoming',
+    badge: 'Ready to use right now',
+    statusTone: 'live',
     title: 'Everyday shortcuts for exams, slides & notes',
     description:
-      'Save printing money with multi-slide handouts, clean up gray whiteboard photos, and hit exact exam photo limits in one click.',
+      'Save printing paper with 4-up slide handouts, brighten dark whiteboard photos, hit strict portal KB caps, and turn Markdown notes into PDFs.',
     bullets: [
-      'Exam & ID presets for passport photos and signatures',
-      'Fit 2, 4, or 6 lecture slides onto one clean page',
-      'Brighten notebook photos and bundle assignments into ZIPs',
+      'Exam & ID presets for passport photos, signatures, and strict caps',
+      'Fit 2, 4, or 6 lecture slides onto one clean sheet (with note lines)',
+      'Clean whiteboard scans, ZIP folder packer, and opt-in OCR reader',
     ],
-    ctaLabel: 'See Student Kit tools',
+    ctaLabel: 'Open Exam & Form Squeezer',
     paperHeader: 'Week06_Slides_4Up_Handout.pdf',
     paperRows: [
       { left: 'Original deck', right: '24 slides · 24 sheets' },
@@ -104,7 +103,6 @@ const STAGES: WorkflowStage[] = [
 
 export function WorkflowShowcase({
   onSelectFormat,
-  onJumpToDirectoryCategory,
 }: WorkflowShowcaseProps) {
   const [activeId, setActiveId] = useState<'pdf' | 'student' | 'image'>('pdf');
   const sectionRef = useRef<HTMLElement>(null);
@@ -140,19 +138,12 @@ export function WorkflowShowcase({
   const currentStage = STAGES.find((s) => s.id === activeId) ?? STAGES[0];
 
   const handleStageAction = () => {
-    if (currentStage.id === 'image') {
-      onSelectFormat?.('webp');
-      if (motion) {
-        motion.scrollToTop();
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      return;
+    onSelectFormat?.('webp');
+    if (motion) {
+      motion.scrollToTop();
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-
-    onJumpToDirectoryCategory?.(currentStage.id);
-    const el = document.getElementById('tools');
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
@@ -233,6 +224,14 @@ export function WorkflowShowcase({
                     <span>{currentStage.ctaLabel}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
+                ) : currentStage.id === 'student' ? (
+                  <Link
+                    href="/student/portal-squeezer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold active:scale-[0.98] transition-colors shadow-sm"
+                  >
+                    <span>{currentStage.ctaLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 ) : (
                   <button
                     type="button"
@@ -240,11 +239,7 @@ export function WorkflowShowcase({
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold active:scale-[0.98] transition-colors shadow-sm"
                   >
                     <span>{currentStage.ctaLabel}</span>
-                    {currentStage.id === 'image' ? (
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    ) : (
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    )}
+                    <ArrowUp className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>

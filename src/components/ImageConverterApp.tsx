@@ -518,14 +518,14 @@ export function ImageConverterApp({
                       onClick={() => jumpToTools('pdf')}
                       className="px-3 py-1 rounded-full bg-accent-soft border border-accent-border text-accent font-semibold active:scale-[0.98] transition-colors"
                     >
-                      PDF Tools · 6 Ready
+                      PDF Tools · 7 Ready
                     </button>
                     <button
                       type="button"
                       onClick={() => jumpToTools('student')}
-                      className="px-3 py-1 rounded-full bg-surface hover:bg-surface-strong border border-edge text-ink font-semibold active:scale-[0.98] transition-colors"
+                      className="px-3 py-1 rounded-full bg-accent-soft border border-accent-border text-accent font-semibold active:scale-[0.98] transition-colors"
                     >
-                      Student Kit <span className="text-primary font-normal">· Next</span>
+                      Student Kit · 6 Ready
                     </button>
                     <button
                       type="button"
@@ -596,10 +596,7 @@ export function ImageConverterApp({
 
           {/* Smooth Tabbed Studio Preview (Zero Scroll Trap) */}
           {!initialTargetFormat && (
-            <WorkflowShowcase
-              onSelectFormat={(fmt) => applyFormatAndGoal(fmt)}
-              onJumpToDirectoryCategory={(cat) => setDirectoryCategory(cat)}
-            />
+            <WorkflowShowcase onSelectFormat={(fmt) => applyFormatAndGoal(fmt)} />
           )}
 
           {/* Categorized PDF / Student Kit / Image Tools Directory */}
